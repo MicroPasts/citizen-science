@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Importers\FlickrAlbumImporter;
 use App\Importers\GenericApiImporter;
 use App\Importers\IiifChangeDiscoveryImporter;
 use App\Importers\IiifManifestImporter;
@@ -33,7 +34,7 @@ class ProjectWebController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'short_name' => ['nullable', 'string', 'max:100', 'alpha_dash', 'unique:projects,short_name'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'theme' => ['nullable', 'in:default,dark,museum,ocean,forest,high-contrast'],
+            'theme' => ['nullable', 'string', 'max:64'],
             'license' => ['nullable', 'string', 'max:64'],
             'presenter_type' => ['nullable', 'in:react,custom_html'],
             'presenter_config' => ['nullable', 'array'],
@@ -81,8 +82,27 @@ class ProjectWebController extends Controller
             'collaborators:id,name,email,avatar_url',
         ]);
 
+        $taskSearch = trim((string) $request->query('task_search', ''));
+
+        $tasks = $project->tasks()
+            ->when($taskSearch !== '', function ($q) use ($taskSearch) {
+                $q->where(function ($sub) use ($taskSearch) {
+                    if (ctype_digit($taskSearch)) {
+                        $sub->orWhere('id', (int) $taskSearch);
+                    }
+                    $sub->orWhere('source_uri', 'ilike', "%{$taskSearch}%")
+                        ->orWhereRaw('info::text ILIKE ?', ["%{$taskSearch}%"]);
+                });
+            })
+            ->withCount('taskRuns')
+            ->latest('id')
+            ->paginate(25, ['id', 'state', 'n_answers', 'source_uri', 'license', 'info', 'created_at'], 'tasks_page')
+            ->withQueryString();
+
         return Inertia::render('Projects/Manage', [
             'project' => $project,
+            'tasks' => $tasks,
+            'taskSearch' => $taskSearch,
         ]);
     }
 
@@ -98,7 +118,12 @@ class ProjectWebController extends Controller
             'attribution' => ['nullable', 'string', 'max:500'],
             'goal_description' => ['nullable', 'string', 'max:3000'],
             'help_steps' => ['nullable', 'array'],
-            'theme' => ['nullable', 'in:default,dark,museum,ocean,forest,high-contrast'],
+            'pre_enrichment' => ['nullable', 'array'],
+            'pre_enrichment.gemini_htr' => ['nullable', 'boolean'],
+            'pre_enrichment.gemini_vision_tags' => ['nullable', 'boolean'],
+            'pre_enrichment.htr_prompt' => ['nullable', 'string', 'max:1000'],
+            'pre_enrichment.webhook_url' => ['nullable', 'url', 'max:2048'],
+            'theme' => ['nullable', 'string', 'max:64'],
             'visibility' => ['nullable', 'in:public,unlisted,invite_only,draft'],
             'theme_tokens' => ['nullable', 'array'],
             'theme_tokens.bg' => ['nullable', 'string', 'max:32'],
@@ -121,7 +146,10 @@ class ProjectWebController extends Controller
             $tokens = array_filter($validated['theme_tokens'] ?? [], fn ($v) => filled($v));
             $info['theme_tokens'] = $tokens ?: null;
         }
-        unset($validated['theme_tokens']);
+        if (array_key_exists('pre_enrichment', $validated)) {
+            $info['pre_enrichment'] = $validated['pre_enrichment'];
+        }
+        unset($validated['theme_tokens'], $validated['pre_enrichment']);
         $validated['info'] = $info;
 
         $project->update($validated);
@@ -398,6 +426,41 @@ class ProjectWebController extends Controller
         );
 
         return back()->with('success', 'Image URL list import queued!');
+    }
+
+    public function importFlickr(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $validated = $request->validate([
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'album_url' => ['nullable', 'string', 'max:1000'],
+            'commons_query' => ['nullable', 'string', 'max:255'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:250'],
+            'question' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if (empty($validated['api_key']) && empty(config('services.flickr.api_key'))) {
+            return back()->withErrors([
+                'api_key' => 'Please enter your personal Flickr API key (or configure FLICKR_API_KEY in .env).',
+            ]);
+        }
+
+        if (empty($validated['album_url']) && empty($validated['commons_query'])) {
+            return back()->withErrors([
+                'album_url' => 'Provide either a Flickr Album URL or a Flickr Commons search query.',
+            ]);
+        }
+
+        RunTaskImporter::dispatch($project->id, FlickrAlbumImporter::class, [
+            'api_key' => $validated['api_key'] ?? null,
+            'album_url' => $validated['album_url'] ?? '',
+            'commons_query' => $validated['commons_query'] ?? '',
+            'limit' => $validated['limit'] ?? 50,
+            'question' => $validated['question'] ?? '',
+        ]);
+
+        return back()->with('success', 'Flickr / Commons import queued via Horizon.');
     }
 
     public function contribute(Request $request, Project $project): Response

@@ -49,6 +49,8 @@ const PRESENTER_LABELS: Record<string, string> = {
     inaturalist_observation: 'Biodiversity / iNat',
     medical_histology: 'Medical / Histology',
     aerial_cropmarks: 'Aerial Crop Marks',
+    ocr_transcription: 'OCR / HTR (Transkribus)',
+    audio_transcription: 'Audio Transcription',
     text_transcription: 'Transcription',
     image_classification: 'Classification',
     custom_html: 'Custom Presenter',
@@ -174,6 +176,8 @@ export default function Home({
                             <option value="inaturalist_observation">iNaturalist Biodiversity</option>
                             <option value="medical_histology">Medical / Cancer Cell Spotting</option>
                             <option value="aerial_cropmarks">Aerial Archaeology Crop Marks</option>
+                            <option value="ocr_transcription">OCR / HTR Document Transcription</option>
+                            <option value="audio_transcription">Audio / Oral History Transcription</option>
                             <option value="image_classification">Image Classification</option>
                             <option value="custom_html">Custom HTML / JS</option>
                         </select>

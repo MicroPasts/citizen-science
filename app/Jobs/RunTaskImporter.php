@@ -94,7 +94,8 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
                 continue;
             }
 
-            $info = $preEnricher->enrich($rawInfo, $this->config);
+            $enrichOptions = array_merge($project->info['pre_enrichment'] ?? [], $this->config);
+            $info = $preEnricher->enrich($rawInfo, $enrichOptions);
 
             $batch[] = [
                 'project_id' => $project->id,

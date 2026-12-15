@@ -43,19 +43,27 @@ interface ManagedProject {
     results_count: number;
     invitations?: ProjectInvitation[];
     collaborators?: ProjectCollaborator[];
+    info?: {
+        pre_enrichment?: {
+            gemini_htr?: boolean;
+            gemini_vision_tags?: boolean;
+            htr_prompt?: string;
+            webhook_url?: string;
+        } | null;
+    } | null;
 }
 
 const STARTER_HTML = `<div style="max-width:600px;margin:0 auto;">
   <h2 id="question">Loading…</h2>
   <img id="photo" style="max-width:100%;border-radius:8px;margin:12px 0;display:none;" />
   <div style="display:flex;gap:8px;margin-top:16px;">
-    <button onclick="window.pybossaSave({ choice: 'Yes' })" style="padding:8px 16px;background:#2c1f6d;color:#fff;border:none;border-radius:8px;">Yes</button>
-    <button onclick="window.pybossaSave({ choice: 'No' })" style="padding:8px 16px;background:#475569;color:#fff;border:none;border-radius:8px;">No</button>
-    <button onclick="window.pybossaSkip()" style="padding:8px 16px;margin-left:auto;">Skip</button>
+    <button onclick="window.citsciSave({ choice: 'Yes' })" style="padding:8px 16px;background:#2c1f6d;color:#fff;border:none;border-radius:8px;">Yes</button>
+    <button onclick="window.citsciSave({ choice: 'No' })" style="padding:8px 16px;background:#475569;color:#fff;border:none;border-radius:8px;">No</button>
+    <button onclick="window.citsciSkip()" style="padding:8px 16px;margin-left:auto;">Skip</button>
   </div>
 </div>
 <script>
-  const info = (window.PYBOSSA_TASK && window.PYBOSSA_TASK.info) || {};
+  const info = (window.CITSCI_TASK && window.CITSCI_TASK.info) || {};
   document.getElementById('question').textContent = info.question || 'Classify this task';
   if (info.image_url) {
     const img = document.getElementById('photo');
@@ -73,13 +81,53 @@ const primaryBtnClass =
 const secondaryBtnClass =
     'inline-flex items-center justify-center px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] hover:bg-[#fafbf9] cursor-pointer transition';
 
-export default function ManageProject({ project }: { project: ManagedProject }) {
-    const [section, setSection] = useState<'presenter' | 'import' | 'export' | 'settings'>('presenter');
+interface ProjectTaskPreview {
+    id: number;
+    state: string;
+    n_answers: number;
+    task_runs_count: number;
+    source_uri: string | null;
+    license: string | null;
+    info: Record<string, unknown> | null;
+    created_at: string;
+}
+
+interface PaginatedProjectTasks {
+    data: ProjectTaskPreview[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: { url: string | null; label: string; active: boolean }[];
+}
+
+export default function ManageProject({
+    project,
+    tasks,
+    taskSearch: initialTaskSearch = '',
+}: {
+    project: ManagedProject;
+    tasks?: PaginatedProjectTasks;
+    taskSearch?: string;
+}) {
+    const hasTaskQuery =
+        typeof window !== 'undefined' &&
+        (window.location.search.includes('tasks_page=') ||
+            window.location.search.includes('task_search='));
+    const [section, setSection] = useState<'presenter' | 'tasks' | 'import' | 'export' | 'settings'>(
+        hasTaskQuery ? 'tasks' : 'presenter'
+    );
+    const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
+    const [taskSearch, setTaskSearch] = useState(initialTaskSearch);
     const [rawMode, setRawMode] = useState(false);
     const [rawJson, setRawJson] = useState('');
     const [rawError, setRawError] = useState<string | null>(null);
+    const [expandedFields, setExpandedFields] = useState<Record<number, boolean>>({});
+    const [dragIndex, setDragIndex] = useState<number | null>(null);
+    const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
     const [importTab, setImportTab] = useState<
-        'museum' | 'iiif' | 'change_discovery' | 'linked_art' | 'csv' | 'json' | 'google' | 'url_list' | 'api'
+        'museum' | 'iiif' | 'change_discovery' | 'linked_art' | 'flickr' | 'csv' | 'json' | 'google' | 'url_list' | 'api'
     >('museum');
 
     const initialConfig = project.presenter_config ?? {};
@@ -98,6 +146,12 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
         attribution: project.attribution ?? '',
         goal_description: project.goal_description ?? '',
         help_steps: (project.help_steps ?? []) as CustomHelpStep[],
+        pre_enrichment: {
+            gemini_htr: Boolean(project.info?.pre_enrichment?.gemini_htr),
+            gemini_vision_tags: Boolean(project.info?.pre_enrichment?.gemini_vision_tags),
+            htr_prompt: project.info?.pre_enrichment?.htr_prompt ?? '',
+            webhook_url: project.info?.pre_enrichment?.webhook_url ?? '',
+        },
         theme: project.theme || 'default',
         visibility: project.visibility ?? (project.published ? 'public' : 'draft'),
         presenter_type: project.presenter_type || 'react',
@@ -146,6 +200,13 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
     const discoveryForm = useForm({
         stream_url: '',
         max_manifests: 10,
+        question: '',
+    });
+    const flickrForm = useForm({
+        api_key: '',
+        album_url: '',
+        commons_query: '',
+        limit: 50,
         question: '',
     });
 
@@ -232,6 +293,7 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                     {(
                         [
                             ['presenter', 'Presenter Studio'],
+                            ['tasks', `Tasks & Data (${project.tasks_count})`],
                             ['import', 'Import Tasks'],
                             ['export', 'Export Data'],
                             ['settings', 'Project Settings'],
@@ -477,20 +539,71 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                                         field.type === 'select' ||
                                                         field.type === 'radio' ||
                                                         field.type === 'multiselect';
+                                                    const hasExtraConfig = needsOptions || field.type === 'geopoint';
+                                                    const isExpanded = Boolean(expandedFields[idx]);
+                                                    const toggleExpanded = () =>
+                                                        setExpandedFields((prev) => ({
+                                                            ...prev,
+                                                            [idx]: !prev[idx],
+                                                        }));
 
                                                     return (
                                                         <div
                                                             key={`${field.key}-${idx}`}
-                                                            className="p-3 bg-slate-50 border border-slate-200 space-y-2.5"
+                                                            draggable
+                                                            onDragStart={(e) => {
+                                                                setDragIndex(idx);
+                                                                e.dataTransfer.effectAllowed = 'move';
+                                                            }}
+                                                            onDragOver={(e) => {
+                                                                e.preventDefault();
+                                                                if (dragOverIndex !== idx) setDragOverIndex(idx);
+                                                            }}
+                                                            onDrop={(e) => {
+                                                                e.preventDefault();
+                                                                if (dragIndex === null || dragIndex === idx) return;
+                                                                const next = [
+                                                                    ...(settingsForm.data.presenter_config.schema ?? []),
+                                                                ];
+                                                                const [moved] = next.splice(dragIndex, 1);
+                                                                next.splice(idx, 0, moved);
+                                                                settingsForm.setData('presenter_config', {
+                                                                    ...settingsForm.data.presenter_config,
+                                                                    schema: next,
+                                                                });
+                                                                setExpandedFields({});
+                                                                setDragIndex(null);
+                                                                setDragOverIndex(null);
+                                                            }}
+                                                            onDragEnd={() => {
+                                                                setDragIndex(null);
+                                                                setDragOverIndex(null);
+                                                            }}
+                                                            className={`p-3 bg-slate-50 border space-y-2.5 transition ${
+                                                                dragIndex === idx
+                                                                    ? 'opacity-50 border-[#2c1f6d] border-dashed'
+                                                                    : dragOverIndex === idx
+                                                                      ? 'border-t-2 border-t-[#f59e0b] border-slate-300 bg-[#fafbf9]'
+                                                                      : 'border-slate-200'
+                                                            }`}
                                                         >
                                                             <div className="grid grid-cols-12 gap-2 items-center">
-                                                                <input
-                                                                    type="text"
-                                                                    value={field.label}
-                                                                    onChange={(e) => updateField({ label: e.target.value })}
-                                                                    placeholder="Field label"
-                                                                    className="col-span-4 px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
-                                                                />
+                                                                <div className="col-span-4 flex items-center gap-1.5">
+                                                                    <span
+                                                                        title="Drag to reorder field"
+                                                                        className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-[#2c1f6d] select-none px-1 text-sm leading-none"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        ⋮⋮
+                                                                    </span>
+                                                                    <input
+                                                                        type="text"
+                                                                        value={field.label}
+                                                                        onChange={(e) => updateField({ label: e.target.value })}
+                                                                        placeholder="Field label"
+                                                                        className="w-full px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                    />
+                                                                </div>
                                                                 <select
                                                                     value={field.type}
                                                                     onChange={(e) => {
@@ -505,6 +618,17 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                                                             patch.options = ['Option 1', 'Option 2'];
                                                                         }
                                                                         updateField(patch);
+                                                                        if (
+                                                                            nextType === 'select' ||
+                                                                            nextType === 'radio' ||
+                                                                            nextType === 'multiselect' ||
+                                                                            nextType === 'geopoint'
+                                                                        ) {
+                                                                            setExpandedFields((prev) => ({
+                                                                                ...prev,
+                                                                                [idx]: true,
+                                                                            }));
+                                                                        }
                                                                     }}
                                                                     className="col-span-3 px-2 py-1.5 border border-slate-200 bg-white text-xs"
                                                                 >
@@ -556,7 +680,35 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                                                 </button>
                                                             </div>
 
-                                                            {needsOptions && (
+                                                            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                                                <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={Boolean(field.required)}
+                                                                        onChange={(e) =>
+                                                                            updateField({ required: e.target.checked })
+                                                                        }
+                                                                    />
+                                                                    <span>Required field</span>
+                                                                </label>
+
+                                                                {hasExtraConfig && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={toggleExpanded}
+                                                                        className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2c1f6d] hover:underline cursor-pointer"
+                                                                    >
+                                                                        <span>
+                                                                            {field.type === 'geopoint'
+                                                                                ? `Map Settings (${field.mapConfig?.center?.[0]?.toFixed(2) ?? '51.51'}, ${field.mapConfig?.center?.[1]?.toFixed(2) ?? '-0.13'} · z${field.mapConfig?.zoom ?? 6})`
+                                                                                : `Edit Choices (${(field.options ?? []).length})`}
+                                                                        </span>
+                                                                        <span>{isExpanded ? '▴' : '▾'}</span>
+                                                                    </button>
+                                                                )}
+                                                            </div>
+
+                                                            {needsOptions && isExpanded && (
                                                                 <div className="pt-2 border-t border-slate-200/80 space-y-2">
                                                                     <div className="flex flex-wrap gap-1.5">
                                                                         {(field.options ?? []).map((opt, optIdx) => (
@@ -609,7 +761,7 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                                                     </div>
                                                                 </div>
                                                             )}
-                                                            {field.type === 'geopoint' && (
+                                                            {field.type === 'geopoint' && isExpanded && (
                                                                 <div className="pt-2 border-t border-slate-200/80 space-y-2">
                                                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                                                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#2c1f6d]">
@@ -770,9 +922,9 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                             <div className="space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                                     <span>
-                                        Globals: <code className="px-1.5 py-0.5 rounded bg-slate-100">window.PYBOSSA_TASK</code>,{' '}
-                                        <code className="px-1.5 py-0.5 rounded bg-slate-100">window.pybossaSave(answer)</code>,{' '}
-                                        <code className="px-1.5 py-0.5 rounded bg-slate-100">window.pybossaSkip()</code>
+                                        Globals: <code className="px-1.5 py-0.5 rounded bg-slate-100">window.CITSCI_TASK</code>,{' '}
+                                        <code className="px-1.5 py-0.5 rounded bg-slate-100">window.citsciSave(answer)</code>,{' '}
+                                        <code className="px-1.5 py-0.5 rounded bg-slate-100">window.citsciSkip()</code>
                                     </span>
                                     <button
                                         type="button"
@@ -798,6 +950,16 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                     }
                                     className="w-full p-4 rounded-xl border border-slate-200 bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/40"
                                 />
+                            </div>
+                        )}
+
+                        {Object.keys(settingsForm.errors).length > 0 && (
+                            <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-700 space-y-1">
+                                {Object.entries(settingsForm.errors).map(([k, msg]) => (
+                                    <p key={k}>
+                                        <strong>{k}:</strong> {msg}
+                                    </p>
+                                ))}
                             </div>
                         )}
 
@@ -845,6 +1007,158 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                     </section>
                 )}
 
+                {/* SECTION 1B: TASKS & DATA INSPECTOR */}
+                {section === 'tasks' && (
+                    <section className="p-6 sm:p-8 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-xl font-bold tracking-tight">Tasks &amp; Stored Data Inspector</h2>
+                                <p className="text-sm text-slate-500 mt-0.5">
+                                    Inspect the exact JSON payload (<code className="text-xs">task.info</code>), source URI, license, and run counts held on each task
+                                    {tasks && tasks.total > 0
+                                        ? ` (showing ${tasks.from ?? 0}–${tasks.to ?? 0} of ${tasks.total.toLocaleString()})`
+                                        : ''}.
+                                </p>
+                            </div>
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    router.get(
+                                        `/projects/${project.short_name}/manage`,
+                                        { task_search: taskSearch || undefined },
+                                        { preserveScroll: true, preserveState: true }
+                                    );
+                                }}
+                                className="flex items-center gap-2 w-full sm:w-auto"
+                            >
+                                <input
+                                    type="search"
+                                    value={taskSearch}
+                                    onChange={(e) => setTaskSearch(e.target.value)}
+                                    placeholder="Search ID, URI, or JSON…"
+                                    className="w-full sm:w-64 px-3 py-2 border border-slate-300 bg-white text-xs"
+                                />
+                                <button type="submit" className={secondaryBtnClass}>
+                                    Search
+                                </button>
+                            </form>
+                        </div>
+
+                        {!tasks || tasks.data.length === 0 ? (
+                            <div className="p-8 text-center text-sm text-slate-500 border border-dashed border-slate-300">
+                                {taskSearch
+                                    ? 'No tasks match your search query.'
+                                    : 'No tasks imported yet. Use the Import Tasks tab to add tasks.'}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="divide-y divide-slate-200 border border-slate-200">
+                                    {tasks.data.map((t) => {
+                                        const open = expandedTaskId === t.id;
+                                        const infoTitle =
+                                            typeof t.info?.title === 'string'
+                                                ? t.info.title
+                                                : typeof t.info?.question === 'string'
+                                                  ? t.info.question
+                                                  : null;
+                                        return (
+                                            <div key={t.id} className="bg-white">
+                                                <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70">
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="font-mono text-xs font-bold text-[#2c1f6d]">
+                                                                #{t.id}
+                                                            </span>
+                                                            <span
+                                                                className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                                                                    t.state === 'completed'
+                                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                                                                }`}
+                                                            >
+                                                                {t.state}
+                                                            </span>
+                                                            <span className="text-xs font-mono text-slate-500">
+                                                                {t.task_runs_count} / {t.n_answers} runs
+                                                            </span>
+                                                            {t.license && (
+                                                                <span className="text-[11px] font-mono text-slate-500">
+                                                                    · {t.license}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {infoTitle && (
+                                                            <p className="text-xs font-semibold text-slate-800 truncate">
+                                                                {infoTitle}
+                                                            </p>
+                                                        )}
+                                                        {t.source_uri && (
+                                                            <p className="text-[11px] font-mono text-slate-500 truncate">
+                                                                {t.source_uri}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setExpandedTaskId(open ? null : t.id)}
+                                                        className={secondaryBtnClass}
+                                                    >
+                                                        {open ? 'Hide JSON ▴' : 'Inspect JSON ▾'}
+                                                    </button>
+                                                </div>
+
+                                                {open && (
+                                                    <div className="px-4 pb-4 pt-1 bg-slate-50 border-t border-slate-100 space-y-2">
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                                                Stored task.info JSON Payload
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    navigator.clipboard?.writeText(
+                                                                        JSON.stringify(t.info ?? {}, null, 2)
+                                                                    )
+                                                                }
+                                                                className="text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
+                                                            >
+                                                                Copy JSON
+                                                            </button>
+                                                        </div>
+                                                        <pre className="p-3.5 bg-slate-950 text-slate-100 text-xs font-mono overflow-x-auto max-h-80 leading-relaxed">
+                                                            {JSON.stringify(t.info ?? {}, null, 2)}
+                                                        </pre>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {tasks.last_page > 1 && (
+                                    <div className="pt-2 flex flex-wrap justify-center gap-1.5">
+                                        {tasks.links.map((link, idx) => (
+                                            <Link
+                                                key={idx}
+                                                href={link.url || '#'}
+                                                preserveScroll
+                                                preserveState
+                                                className={`px-3 py-1.5 text-xs font-semibold border transition ${
+                                                    link.active
+                                                        ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
+                                                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                                                } ${!link.url ? 'opacity-40 pointer-events-none' : ''}`}
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </section>
+                )}
+
                 {/* SECTION 2: IMPORT TASKS */}
                 {section === 'import' && (
                     <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-6">
@@ -870,6 +1184,7 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                     ['iiif', 'IIIF Manifest'],
                                     ['change_discovery', 'IIIF Discovery'],
                                     ['linked_art', 'Linked Art'],
+                                    ['flickr', 'Flickr / Commons'],
                                     ['csv', 'CSV'],
                                     ['json', 'JSON'],
                                     ['google', 'Google Docs / Sheets'],
@@ -1008,6 +1323,98 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                     className={primaryBtnClass}
                                 >
                                     {discoveryForm.processing ? 'Queuing…' : 'Queue Discovery Sync'}
+                                </button>
+                            </form>
+                        )}
+
+                        {importTab === 'flickr' && (
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    flickrForm.post(`/projects/${project.short_name}/import/flickr`, {
+                                        preserveScroll: true,
+                                    });
+                                }}
+                                className="space-y-4 max-w-xl"
+                            >
+                                <p className="text-xs text-slate-600">
+                                    Import photos from a <strong>Flickr Album / Photoset</strong> or search <strong>Flickr Commons</strong> institutions. Provide your personal Flickr API key below (never stored in the database; falls back to <code>FLICKR_API_KEY</code> in <code>.env</code> if configured).
+                                </p>
+                                <div>
+                                    <label className="block text-sm font-semibold mb-1.5">
+                                        Your Flickr API Key
+                                    </label>
+                                    <input
+                                        type="password"
+                                        value={flickrForm.data.api_key}
+                                        onChange={(e) => flickrForm.setData('api_key', e.target.value)}
+                                        placeholder="Paste your personal Flickr API key (optional if server key is set)"
+                                        className={inputClass}
+                                    />
+                                    {flickrForm.errors.api_key && (
+                                        <p className="text-xs text-red-600 mt-1">{flickrForm.errors.api_key}</p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold mb-1.5">
+                                        Flickr Album / Photoset URL (or ID)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={flickrForm.data.album_url}
+                                        onChange={(e) => flickrForm.setData('album_url', e.target.value)}
+                                        placeholder="https://www.flickr.com/photos/britishlibrary/albums/72157638589589015"
+                                        className={inputClass}
+                                    />
+                                    {flickrForm.errors.album_url && (
+                                        <p className="text-xs text-red-600 mt-1">{flickrForm.errors.album_url}</p>
+                                    )}
+                                </div>
+                                <div className="grid sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-sm font-semibold mb-1.5">
+                                            Or Flickr Commons Search Query
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={flickrForm.data.commons_query}
+                                            onChange={(e) => flickrForm.setData('commons_query', e.target.value)}
+                                            placeholder="e.g. archaeology, roman coin, herbarium"
+                                            className={inputClass}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-semibold mb-1.5">
+                                            Max Photos (1–250)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            max={250}
+                                            value={flickrForm.data.limit}
+                                            onChange={(e) => flickrForm.setData('limit', Number(e.target.value))}
+                                            className={inputClass}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold mb-1.5">
+                                        Optional Question Prompt
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={flickrForm.data.question}
+                                        onChange={(e) => flickrForm.setData('question', e.target.value)}
+                                        placeholder="Describe or tag this archival photograph"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={flickrForm.processing}
+                                    className={primaryBtnClass}
+                                >
+                                    {flickrForm.processing ? 'Queuing…' : 'Queue Flickr / Commons Import'}
                                 </button>
                             </form>
                         )}
@@ -1639,6 +2046,94 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                     Allow anonymous contributors
                                 </label>
                             </div>
+
+                            {/* Opt-In Pre-Enrichment (Gemini Vision HTR / AI Tagging / Webhook) */}
+                            <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-[#192036]">
+                                        Opt-In Pre-Enrichment on Import (AI / HTR / Webhook)
+                                    </h3>
+                                    <p className="text-xs text-slate-500">
+                                        Runs once per newly imported task inside the Horizon queue worker. Requires{' '}
+                                        <code className="px-1 py-0.5 bg-white border border-slate-200">GEMINI_API_KEY</code>{' '}
+                                        in <code>.env</code> for Gemini Vision features.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-2 text-xs">
+                                    <label className="flex items-start gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={settingsForm.data.pre_enrichment.gemini_htr}
+                                            onChange={(e) =>
+                                                settingsForm.setData('pre_enrichment', {
+                                                    ...settingsForm.data.pre_enrichment,
+                                                    gemini_htr: e.target.checked,
+                                                })
+                                            }
+                                            className="mt-0.5"
+                                        />
+                                        <span>
+                                            <strong className="text-slate-800">Gemini Vision HTR / OCR Draft</strong> — automatically transcribes incoming archival images into{' '}
+                                            <code>ocr_draft</code> for volunteers to proofread.
+                                        </span>
+                                    </label>
+
+                                    {settingsForm.data.pre_enrichment.gemini_htr && (
+                                        <div className="pl-6">
+                                            <input
+                                                type="text"
+                                                value={settingsForm.data.pre_enrichment.htr_prompt}
+                                                onChange={(e) =>
+                                                    settingsForm.setData('pre_enrichment', {
+                                                        ...settingsForm.data.pre_enrichment,
+                                                        htr_prompt: e.target.value,
+                                                    })
+                                                }
+                                                placeholder="Optional custom HTR prompt (e.g. 'Transcribe 17th-century Latin charter line-by-line')"
+                                                className={inputClass}
+                                            />
+                                        </div>
+                                    )}
+
+                                    <label className="flex items-start gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={settingsForm.data.pre_enrichment.gemini_vision_tags}
+                                            onChange={(e) =>
+                                                settingsForm.setData('pre_enrichment', {
+                                                    ...settingsForm.data.pre_enrichment,
+                                                    gemini_vision_tags: e.target.checked,
+                                                })
+                                            }
+                                            className="mt-0.5"
+                                        />
+                                        <span>
+                                            <strong className="text-slate-800">Gemini Vision Archival Caption &amp; Tags</strong> — generates{' '}
+                                            <code>ai_caption</code> and <code>ai_tags</code> metadata for discovery &amp; triage.
+                                        </span>
+                                    </label>
+
+                                    <div className="pt-1">
+                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                            External Pre-Enrichment Webhook URL (Optional — Transkribus / eScriptorium / Custom CV)
+                                        </label>
+                                        <input
+                                            type="url"
+                                            value={settingsForm.data.pre_enrichment.webhook_url}
+                                            onChange={(e) =>
+                                                settingsForm.setData('pre_enrichment', {
+                                                    ...settingsForm.data.pre_enrichment,
+                                                    webhook_url: e.target.value,
+                                                })
+                                            }
+                                            placeholder="https://htr-sidecar.internal/enrich"
+                                            className={inputClass}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
                             <button
                                 type="submit"
                                 disabled={settingsForm.processing}

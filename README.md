@@ -65,7 +65,8 @@ flowchart TB
 | **Crowdsourcing Engine** | Headless Task Assignment & Leasing | Atomic Redis task-claim leases (`TaskClaimService`) backed by PostgreSQL state, replication/retirement (`n_answers`), timeouts, and cursor pagination. |
 | **Consensus & Spatial** | Two-Tier Consensus Reducers | PostGIS `ST_ClusterDBSCAN` spatial clustering (`PostgisSpatialReducer`) on Horizon `critical` queue + optional stateless Python sidecar (`HttpPythonReducerClient`) with local fallback. |
 | **2D / 3D Heritage Viewers** | Native MicroPasts React Ecosystem | `@micropasts/iiif-viewer` (light DOM, 800px stage, W3C region annotator), Shadow DOM-isolated `@micropasts/glb-model-viewer` (with W3C 3D spatial annotations) & `@micropasts/splat-viewer`. |
-| **Adaptive Forms & Maps** | Multi-Step Forms & Geo-Tagging | Declarative JSON schema templates with multi-step wizard tabs, sticky specimen viewer, multi-select tags, Leaflet/OSM `GeoMapPicker`, and in-browser Studio + raw JSON editor. |
+| **Adaptive Forms & Maps** | Visual Studio, Multi-Step Forms & Validation | Declarative JSON schema templates with drag-and-drop field reordering, collapsible `select`/`radio`/`multiselect` choice chips, visual `GeoMapPicker` centre/zoom/basemap settings, multi-step wizard tabs, and client + server-side required-field validation & anti-XSS sanitization. |
+| **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` runs once per newly imported task in Horizon: opt-in **Gemini Vision HTR** (`ocr_draft`), **Gemini Vision Archival Caption & Tags**, or external HTR/CV webhooks (Transkribus / eScriptorium / Python). |
 | **Project Governance** | Visibility, Invitations & Co-Creators | `public`, `unlisted`, `invite_only` (email allowlist), and `draft` modes; shared ownership via `project_collaborators`; Markdown descriptions & goals; per-project Driver.js tour builder. |
 | **Security & Auth** | TOTP MFA & Social Login | Encrypted TOTP 2FA (`google2fa` + inline SVG QR + 8 recovery codes), GitHub & Google OAuth (`laravel/socialite`), safe raster-only custom avatars + circular expandable lightbox. |
 | **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
@@ -88,6 +89,8 @@ flowchart TB
 | `inaturalist_observation` | Biodiversity / Wildlife | Taxonomic group, species ID, confidence, life stage/phenology, habitat tags, and UK map pin. |
 | `medical_histology` | Medical Science | Cell Slider-style cancer cell presence, IHC/H&E stain intensity, and morphology scoring. |
 | `aerial_cropmarks` | Aerial Archaeology | Crop mark & earthwork identification, suspected period, plough risk, and map pinning. |
+| `ocr_transcription` | OCR / HTR Manuscripts | Transkribus-style line-numbered editor, HTR draft proofreading, paleography tags, zoom/rotate/Ink Boost, supports 2D images & IIIF. |
+| `audio_transcription` | Oral History & Audio | Inspired by `BritishMuseumDH/audioTranscribe` — HTML5 player, ±5s skip, variable speed (`0.5×–1.5×`), one-click `[MM:SS]` timecode insertion, speaker tags. |
 | `image_classification` | General Classification | Configurable choice buttons with keyboard-friendly submission. |
 | `custom_html` | Custom HTML/JS | Sandboxed iframe runner exposing `window.CITSCI_TASK`, `window.citsciSave()`, `window.citsciSkip()` (with legacy `PYBOSSA_*` aliases). |
 
@@ -157,6 +160,10 @@ GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+
+# Optional Opt-In AI Pre-Enrichment (Gemini Vision HTR & Archival Tagging)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
 ```
 
 See [`themes/README.md`](themes/README.md) for creating custom institutional themes.

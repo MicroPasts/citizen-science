@@ -13,6 +13,8 @@ export interface PresenterField {
     options?: string[];
     width?: 'half' | 'full';
     step?: string;
+    required?: boolean;
+    maxLength?: number;
     mapConfig?: MapFieldConfig;
 }
 

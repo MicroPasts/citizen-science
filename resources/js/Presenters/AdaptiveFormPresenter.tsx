@@ -32,6 +32,7 @@ export default function AdaptiveFormPresenter({
         useTaskPresenter<GenericTaskInfo, Record<string, unknown>>(projectShortName);
 
     const [values, setValues] = useState<Record<string, unknown>>({});
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [rotation, setRotation] = useState(0);
     const [currentStep, setCurrentStep] = useState(0);
 
@@ -71,10 +72,34 @@ export default function AdaptiveFormPresenter({
     const info = task.info ?? {};
     const imageUrl = info.image_url || info.url_b || info.url_m;
 
+    const validateFields = (fieldsToCheck: PresenterField[]): boolean => {
+        const nextErrors: Record<string, string> = {};
+        for (const f of fieldsToCheck) {
+            if (!f.required) continue;
+            const val = values[f.key];
+            const empty =
+                f.type === 'multiselect'
+                    ? !Array.isArray(val) || val.length === 0
+                    : f.type === 'geopoint'
+                      ? !val ||
+                        typeof val !== 'object' ||
+                        !(val as { lat?: string; lon?: string }).lat ||
+                        !(val as { lat?: string; lon?: string }).lon
+                      : val === undefined || val === null || String(val).trim() === '';
+            if (empty) {
+                nextErrors[f.key] = `${f.label} is required.`;
+            }
+        }
+        setFieldErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validateFields(schema)) return;
         await submitAnswer(values);
         setValues({});
+        setFieldErrors({});
         setRotation(0);
         setCurrentStep(0);
     };
@@ -169,6 +194,11 @@ export default function AdaptiveFormPresenter({
                             >
                                 <label className="block text-xs font-semibold mb-1">
                                     {field.label}
+                                    {field.required && (
+                                        <span className="text-red-600 ml-1" aria-hidden="true">
+                                            *
+                                        </span>
+                                    )}
                                 </label>
                                 {field.type === 'textarea' ? (
                                     <textarea
@@ -278,11 +308,17 @@ export default function AdaptiveFormPresenter({
                                         type="text"
                                         value={String(values[field.key] ?? '')}
                                         placeholder={field.placeholder}
+                                        maxLength={field.maxLength ?? 500}
                                         onChange={(e) =>
                                             setValues((p) => ({ ...p, [field.key]: e.target.value }))
                                         }
                                         className={inputCls}
                                     />
+                                )}
+                                {fieldErrors[field.key] && (
+                                    <p className="text-xs font-medium text-red-600 mt-1">
+                                        {fieldErrors[field.key]}
+                                    </p>
                                 )}
                             </div>
                         ))}
@@ -301,7 +337,10 @@ export default function AdaptiveFormPresenter({
                         {isMultiStep && safeStep < steps.length - 1 ? (
                             <button
                                 type="button"
-                                onClick={() => setCurrentStep((s) => Math.min(steps.length - 1, s + 1))}
+                                onClick={() => {
+                                    if (!validateFields(activeFields)) return;
+                                    setCurrentStep((s) => Math.min(steps.length - 1, s + 1));
+                                }}
                                 className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] cursor-pointer transition"
                             >
                                 Next Step →

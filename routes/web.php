@@ -63,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:short_name}/import/api', [ProjectWebController::class, 'importApi'])->name('projects.import.api');
     Route::post('/projects/{project:short_name}/import/museum-api', [ProjectWebController::class, 'importMuseumApi'])->name('projects.import.museum_api');
     Route::post('/projects/{project:short_name}/import/change-discovery', [ProjectWebController::class, 'importChangeDiscovery'])->name('projects.import.change_discovery');
+    Route::post('/projects/{project:short_name}/import/flickr', [ProjectWebController::class, 'importFlickr'])->name('projects.import.flickr');
 
     Route::get('/projects/{project:short_name}/export/tasks/{format}', [ProjectExportController::class, 'tasks'])->name('projects.export.tasks');
     Route::get('/projects/{project:short_name}/export/task-runs/{format}', [ProjectExportController::class, 'taskRuns'])->name('projects.export.task_runs');

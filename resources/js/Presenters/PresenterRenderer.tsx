@@ -4,6 +4,8 @@ import CustomHtmlPresenter from './CustomHtmlPresenter';
 import AdaptiveFormPresenter from './AdaptiveFormPresenter';
 import IiifAnnotatorPresenter from './IiifAnnotatorPresenter';
 import Heritage3dPresenter from './Heritage3dPresenter';
+import OcrTranscriptionPresenter from './OcrTranscriptionPresenter';
+import AudioTranscriptionPresenter from './AudioTranscriptionPresenter';
 import { PresenterField, TEMPLATE_PRESETS } from './templatePresets';
 
 export type PresenterTemplateName =
@@ -16,6 +18,8 @@ export type PresenterTemplateName =
     | 'inaturalist_observation'
     | 'medical_histology'
     | 'aerial_cropmarks'
+    | 'ocr_transcription'
+    | 'audio_transcription'
     | 'iiif_annotator'
     | 'heritage_3d';
 
@@ -56,6 +60,14 @@ export default function PresenterRenderer({
 
     if (template === 'heritage_3d') {
         return <Heritage3dPresenter projectShortName={projectShortName} />;
+    }
+
+    if (template === 'ocr_transcription') {
+        return <OcrTranscriptionPresenter projectShortName={projectShortName} />;
+    }
+
+    if (template === 'audio_transcription') {
+        return <AudioTranscriptionPresenter projectShortName={projectShortName} />;
     }
 
     if (template !== 'image_classification') {

@@ -153,14 +153,14 @@ class DemoProjectsSeeder extends Seeder
   <p id="meta" style="margin:0 0 12px;font-size:13px;color:#475569;"></p>
   <img id="photo" style="width:100%;max-height:380px;object-fit:contain;background:#f1f5f9;display:none;margin-bottom:14px;" />
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-    <button onclick="window.pybossaSave({ assessment: 'High Priority' })" style="padding:10px 16px;background:#2c1f6d;color:#fff;border:none;font-weight:600;">High Priority</button>
-    <button onclick="window.pybossaSave({ assessment: 'Standard' })" style="padding:10px 16px;background:#f59e0b;color:#0f172b;border:none;font-weight:600;">Standard</button>
-    <button onclick="window.pybossaSave({ assessment: 'Needs Conservation' })" style="padding:10px 16px;background:#334155;color:#fff;border:none;font-weight:600;">Needs Conservation</button>
-    <button onclick="window.pybossaSkip()" style="padding:10px 14px;margin-left:auto;background:#fff;border:1px solid #cbd5e1;">Skip</button>
+    <button onclick="window.citsciSave({ assessment: 'High Priority' })" style="padding:10px 16px;background:#2c1f6d;color:#fff;border:none;font-weight:600;">High Priority</button>
+    <button onclick="window.citsciSave({ assessment: 'Standard' })" style="padding:10px 16px;background:#f59e0b;color:#0f172b;border:none;font-weight:600;">Standard</button>
+    <button onclick="window.citsciSave({ assessment: 'Needs Conservation' })" style="padding:10px 16px;background:#334155;color:#fff;border:none;font-weight:600;">Needs Conservation</button>
+    <button onclick="window.citsciSkip()" style="padding:10px 14px;margin-left:auto;background:#fff;border:1px solid #cbd5e1;">Skip</button>
   </div>
 </div>
 <script>
-  const info = (window.PYBOSSA_TASK && window.PYBOSSA_TASK.info) || {};
+  const info = (window.CITSCI_TASK && window.CITSCI_TASK.info) || {};
   document.getElementById('title').textContent = info.title || 'Museum Artefact';
   document.getElementById('meta').textContent = [info.date, info.place, info.license].filter(Boolean).join(' · ');
   if (info.image_url) {
@@ -174,7 +174,7 @@ HTML;
         $this->seedDemoProject($owner, [
             'short_name' => 'demo-custom-html',
             'name' => 'Demo: Custom HTML / JS Presenter',
-            'description' => 'Sandboxed custom HTML/JS presenter using window.PYBOSSA_TASK and window.pybossaSave() with live V&A Museum records.',
+            'description' => 'Sandboxed custom HTML/JS presenter using window.CITSCI_TASK and window.citsciSave() with live V&A Museum records.',
             'license' => 'CC-BY-4.0',
             'presenter_type' => 'custom_html',
             'presenter_config' => [

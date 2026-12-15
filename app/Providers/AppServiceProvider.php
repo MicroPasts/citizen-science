@@ -4,8 +4,8 @@ namespace App\Providers;
 
 use App\Contracts\PythonReducerClient;
 use App\Contracts\TaskPreEnricher;
+use App\Services\CompositePreEnricher;
 use App\Services\Consensus\HttpPythonReducerClient;
-use App\Services\WebhookPreEnricher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -14,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(TaskPreEnricher::class, WebhookPreEnricher::class);
+        $this->app->bind(TaskPreEnricher::class, CompositePreEnricher::class);
         $this->app->bind(PythonReducerClient::class, HttpPythonReducerClient::class);
     }
 
