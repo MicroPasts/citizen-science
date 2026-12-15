@@ -1,0 +1,17 @@
+{
+  "name": "MicroPasts CitSci Default",
+  "slug": "default",
+  "description": "Clean modern Tailwind theme for citizen science and crowdsourcing platforms.",
+  "author": "MicroPasts",
+  "version": "1.0.0",
+  "brand_name": "MicroPasts CitSci",
+  "tokens": {
+    "bg": "#f8fafc",
+    "fg": "#0f172a",
+    "muted": "#64748b",
+    "accent": "#2563eb",
+    "accent-fg": "#ffffff",
+    "surface": "#ffffff",
+    "border": "rgba(15, 23, 42, 0.1)"
+  }
+}

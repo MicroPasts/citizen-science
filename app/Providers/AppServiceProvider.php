@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Providers;
+
+use App\Contracts\PythonReducerClient;
+use App\Contracts\TaskPreEnricher;
+use App\Services\Consensus\HttpPythonReducerClient;
+use App\Services\WebhookPreEnricher;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(TaskPreEnricher::class, WebhookPreEnricher::class);
+        $this->app->bind(PythonReducerClient::class, HttpPythonReducerClient::class);
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for('museum-api', function (object $job) {
+            return Limit::perMinute(30)->by($job->config['provider'] ?? 'museum-api');
+        });
+
+        RateLimiter::for('iiif-fetch', function () {
+            return Limit::perMinute(60)->by('iiif-fetch');
+        });
+    }
+}

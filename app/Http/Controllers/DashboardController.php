@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function home(Request $request): Response
+    {
+        $search = trim((string) $request->query('search', ''));
+        $type = trim((string) $request->query('type', ''));
+        $license = trim((string) $request->query('license', ''));
+        $sort = trim((string) $request->query('sort', 'latest'));
+
+        $query = Project::query()
+            ->where('visibility', 'public')
+            ->with('owner:id,name')
+            ->withCount(['tasks', 'taskRuns']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ilike', "%{$search}%")
+                    ->orWhere('description', 'ilike', "%{$search}%");
+            });
+        }
+
+        if ($type !== '') {
+            if ($type === 'custom_html') {
+                $query->where('presenter_type', 'custom_html');
+            } else {
+                $query->where('presenter_type', 'react')
+                    ->whereRaw("presenter_config->>'template' = ?", [$type]);
+            }
+        }
+
+        if ($license !== '') {
+            $query->where('license', $license);
+        }
+
+        match ($sort) {
+            'most_active' => $query->orderByDesc('task_runs_count')->orderByDesc('id'),
+            'most_tasks' => $query->orderByDesc('tasks_count')->orderByDesc('id'),
+            default => $query->latest(),
+        };
+
+        $projects = $query->paginate(6)->withQueryString();
+
+        return Inertia::render('Home', [
+            'projects' => $projects,
+            'filters' => [
+                'search' => $search,
+                'type' => $type,
+                'license' => $license,
+                'sort' => $sort,
+            ],
+        ]);
+    }
+
+    public function index(Request $request): Response
+    {
+        $userId = $request->user()->id;
+
+        $projects = Project::query()
+            ->where(function ($q) use ($userId) {
+                $q->where('owner_id', $userId)
+                    ->orWhereHas('collaborators', fn ($c) => $c->where('users.id', $userId));
+            })
+            ->withCount([
+                'tasks',
+                'tasks as completed_tasks_count' => fn ($q) => $q->where('state', 'completed'),
+                'taskRuns',
+            ])
+            ->latest()
+            ->get();
+
+        return Inertia::render('Dashboard', [
+            'projects' => $projects,
+        ]);
+    }
+}

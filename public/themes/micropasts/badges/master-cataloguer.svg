@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="goldFlan" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </radialGradient>
+  </defs>
+  <!-- Struck imperial gold aureus flan -->
+  <circle cx="70" cy="70" r="64" fill="url(#goldFlan)" stroke="#5c2805" stroke-width="3.5"/>
+  <!-- Double pelleted border -->
+  <circle cx="70" cy="70" r="56" fill="none" stroke="#fffbeb" stroke-opacity="0.85" stroke-width="3" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
+  <circle cx="70" cy="70" r="49" fill="none" stroke="#5c2805" stroke-opacity="0.45" stroke-width="1"/>
+  <!-- Imperial Aquila Eagle with outspread wings -->
+  <path d="M70 36C66 36 64 40 65 44L56 50C44 44 34 46 28 54C36 58 44 62 54 64L50 78L62 72L66 86H74L78 72L90 78L86 64C96 62 104 58 112 54C106 46 96 44 84 50L75 44C76 40 74 36 70 36Z" fill="#451a03"/>
+  <!-- Thunderbolt / wreath beneath talons -->
+  <path d="M46 90H94" stroke="#451a03" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="70" cy="27" r="3" fill="#451a03"/>
+  <!-- Legend -->
+  <text x="70" y="114" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="8.5" letter-spacing="2" fill="#451a03">AUREUS · CCL</text>
+</svg>

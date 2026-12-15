@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Badge;
+use App\Models\BadgeAssertion;
+use App\Models\Project;
+use App\Models\TaskRun;
+use App\Models\User;
+use Illuminate\Support\Str;
+
+class OpenBadgesService
+{
+    public function ensureStarterBadges(): void
+    {
+        $starters = [
+            [
+                'slug' => 'first-contribution',
+                'name' => 'First Contribution',
+                'description' => 'Completed your very first open-heritage crowdsourcing task.',
+                'criteria' => 'Submit at least 1 task run on any published project.',
+                'threshold_runs' => 1,
+                'icon' => '/themes/micropasts/badges/first-contribution.svg',
+            ],
+            [
+                'slug' => 'citizen-scientist',
+                'name' => 'Dedicated Citizen Scientist',
+                'description' => 'Contributed 10 verified task runs to open heritage research.',
+                'criteria' => 'Submit at least 10 task runs across the platform.',
+                'threshold_runs' => 10,
+                'icon' => '/themes/micropasts/badges/citizen-scientist.svg',
+            ],
+            [
+                'slug' => 'heritage-champion',
+                'name' => 'Heritage Champion',
+                'description' => 'Contributed 50 task runs helping unlock museum and archive collections.',
+                'criteria' => 'Submit at least 50 task runs across the platform.',
+                'threshold_runs' => 50,
+                'icon' => '/themes/micropasts/badges/heritage-champion.svg',
+            ],
+            [
+                'slug' => 'master-cataloguer',
+                'name' => 'Master Cataloguer',
+                'description' => 'Reached 250 contributions — an extraordinary milestone in open research.',
+                'criteria' => 'Submit at least 250 task runs across the platform.',
+                'threshold_runs' => 250,
+                'icon' => '/themes/micropasts/badges/master-cataloguer.svg',
+            ],
+        ];
+
+        foreach ($starters as $data) {
+            Badge::firstOrCreate(['slug' => $data['slug']], $data);
+        }
+    }
+
+    /**
+     * Evaluate and issue any newly earned Open Badges for a user.
+     */
+    public function evaluateForUser(User $user, ?Project $project = null): void
+    {
+        $totalRuns = TaskRun::where('user_id', $user->id)->count();
+        $eligibleBadges = Badge::where('threshold_runs', '<=', $totalRuns)->get();
+
+        foreach ($eligibleBadges as $badge) {
+            BadgeAssertion::firstOrCreate(
+                ['badge_id' => $badge->id, 'user_id' => $user->id],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'project_id' => $project?->id,
+                    'evidence_url' => $project ? url("/projects/{$project->short_name}/contribute") : url('/leaderboard'),
+                    'issued_at' => now(),
+                ]
+            );
+        }
+    }
+}

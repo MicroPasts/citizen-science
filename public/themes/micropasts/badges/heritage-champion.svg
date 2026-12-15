@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="brassFlan" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#f7e1a0"/>
+      <stop offset="55%" stop-color="#c99a3b"/>
+      <stop offset="100%" stop-color="#785312"/>
+    </radialGradient>
+  </defs>
+  <!-- Struck orichalcum sestertius flan -->
+  <circle cx="70" cy="70" r="64" fill="url(#brassFlan)" stroke="#4a3208" stroke-width="3"/>
+  <!-- Pelleted Roman border -->
+  <circle cx="70" cy="70" r="56" fill="none" stroke="#fef3c7" stroke-opacity="0.8" stroke-width="3" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
+  <circle cx="70" cy="70" r="49" fill="none" stroke="#4a3208" stroke-opacity="0.4" stroke-width="1"/>
+  <!-- Engraved Roman Hexastyle Temple -->
+  <polygon points="70,32 102,50 38,50" fill="#3b2606"/>
+  <rect x="42" y="54" width="6" height="30" fill="#3b2606"/>
+  <rect x="55" y="54" width="6" height="30" fill="#3b2606"/>
+  <rect x="67" y="54" width="6" height="30" fill="#3b2606"/>
+  <rect x="79" y="54" width="6" height="30" fill="#3b2606"/>
+  <rect x="92" y="54" width="6" height="30" fill="#3b2606"/>
+  <rect x="36" y="86" width="68" height="5" fill="#3b2606"/>
+  <rect x="32" y="92" width="76" height="4" fill="#3b2606"/>
+  <!-- Legend -->
+  <text x="70" y="114" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="8.5" letter-spacing="2" fill="#3b2606">SESTERTIUS · L</text>
+</svg>

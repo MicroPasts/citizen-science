@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Contracts\TaskPreEnricher;
+use App\Importers\IiifChangeDiscoveryImporter;
+use App\Importers\IiifManifestImporter;
+use App\Importers\MuseumApiImporter;
+use App\Importers\TaskImporter;
+use App\Models\Project;
+use App\Models\Task;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\RateLimited;
+
+class RunTaskImporter implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable;
+
+    /**
+     * Strictly less than config/queue.php redis.retry_after (180s).
+     */
+    public int $timeout = 120;
+
+    public int $tries = 3;
+
+    public int $uniqueFor = 300;
+
+    /**
+     * @param  class-string<TaskImporter>  $importerClass
+     * @param  array<string, mixed>  $config
+     */
+    public function __construct(
+        public int $projectId,
+        public string $importerClass,
+        public array $config,
+        public ?int $nAnswers = null,
+        public ?int $stageId = null,
+    ) {
+        $this->onQueue(match ($importerClass) {
+            MuseumApiImporter::class => 'low',
+            IiifManifestImporter::class, IiifChangeDiscoveryImporter::class => 'default',
+            default => 'default',
+        });
+    }
+
+    public function uniqueId(): string
+    {
+        return implode(':', [
+            'import',
+            $this->projectId,
+            class_basename($this->importerClass),
+            md5(json_encode($this->config)),
+        ]);
+    }
+
+    /**
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return match ($this->importerClass) {
+            MuseumApiImporter::class => [new RateLimited('museum-api')],
+            IiifManifestImporter::class, IiifChangeDiscoveryImporter::class => [new RateLimited('iiif-fetch')],
+            default => [],
+        };
+    }
+
+    public function handle(TaskPreEnricher $preEnricher): void
+    {
+        $project = Project::findOrFail($this->projectId);
+        /** @var TaskImporter $importer */
+        $importer = app($this->importerClass);
+
+        $nAnswers = $this->nAnswers ?? $project->n_answers_default;
+        $stageId = $this->stageId ?? $project->stages()->orderBy('position')->value('id');
+        $now = now();
+        $batch = [];
+
+        // Idempotency: skip tasks whose source_uri already exists in this project
+        $existingUris = Task::where('project_id', $project->id)
+            ->whereNotNull('source_uri')
+            ->pluck('source_uri')
+            ->flip()
+            ->all();
+
+        foreach ($importer->extract($this->config) as $rawInfo) {
+            $sourceUri = isset($rawInfo['source_uri']) ? (string) $rawInfo['source_uri'] : (
+                isset($rawInfo['canvas_id']) ? (string) $rawInfo['canvas_id'] : null
+            );
+
+            if ($sourceUri && isset($existingUris[$sourceUri])) {
+                continue;
+            }
+
+            $info = $preEnricher->enrich($rawInfo, $this->config);
+
+            $batch[] = [
+                'project_id' => $project->id,
+                'stage_id' => $stageId,
+                'state' => 'ongoing',
+                'n_answers' => $nAnswers,
+                'priority_0' => 0.0,
+                'source_uri' => $sourceUri,
+                'license' => $info['license'] ?? $project->license ?? 'CC-BY-4.0',
+                'info' => json_encode($info, JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+
+            if ($sourceUri) {
+                $existingUris[$sourceUri] = true;
+            }
+
+            if (count($batch) >= 500) {
+                Task::insert($batch);
+                $batch = [];
+            }
+        }
+
+        if ($batch !== []) {
+            Task::insert($batch);
+        }
+    }
+}

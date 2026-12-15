@@ -1,0 +1,299 @@
+import React, { useMemo, useState } from 'react';
+import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import type { PresenterField } from './templatePresets';
+import GeoMapPicker from './GeoMapPicker';
+import TaskProgressIndicator from './TaskProgressIndicator';
+
+interface GenericTaskInfo {
+    image_url?: string;
+    url_b?: string;
+    url_m?: string;
+    text?: string;
+    question?: string;
+}
+
+interface Props {
+    projectShortName: string;
+    title?: string;
+    defaultQuestion?: string;
+    schema: PresenterField[];
+}
+
+const inputCls =
+    'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/30';
+
+export default function AdaptiveFormPresenter({
+    projectShortName,
+    title = 'Task',
+    defaultQuestion = 'Complete the fields below',
+    schema,
+}: Props) {
+    const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
+        useTaskPresenter<GenericTaskInfo, Record<string, unknown>>(projectShortName);
+
+    const [values, setValues] = useState<Record<string, unknown>>({});
+    const [rotation, setRotation] = useState(0);
+    const [currentStep, setCurrentStep] = useState(0);
+
+    const steps = useMemo(() => {
+        const hasSteps = schema.some((f) => Boolean(f.step));
+        if (!hasSteps) {
+            return [{ label: 'Details', fields: schema }];
+        }
+        const map = new Map<string, PresenterField[]>();
+        for (const field of schema) {
+            const label = field.step || 'General';
+            if (!map.has(label)) map.set(label, []);
+            map.get(label)!.push(field);
+        }
+        return Array.from(map.entries()).map(([label, fields]) => ({ label, fields }));
+    }, [schema]);
+
+    const isMultiStep = steps.length > 1;
+    const safeStep = Math.min(currentStep, steps.length - 1);
+    const activeFields = steps[safeStep]?.fields ?? schema;
+
+    if (loading) return <div className="p-8 text-center opacity-70">Loading next task…</div>;
+    if (error) return <div className="p-6 rounded-xl bg-red-50 text-red-700">{error}</div>;
+    if (completedAll || !task) {
+        return (
+            <div className="p-8 text-center space-y-2 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)]">
+                <h2 className="text-2xl font-bold">All tasks completed!</h2>
+                <p className="text-sm opacity-75">
+                    {progress.total === 0
+                        ? 'This project has no tasks yet. Import tasks from the Manage page to get started.'
+                        : `You have completed ${progress.done} of ${progress.total} tasks.`}
+                </p>
+            </div>
+        );
+    }
+
+    const info = task.info ?? {};
+    const imageUrl = info.image_url || info.url_b || info.url_m;
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await submitAnswer(values);
+        setValues({});
+        setRotation(0);
+        setCurrentStep(0);
+    };
+
+    return (
+        <div className="space-y-4">
+            <TaskProgressIndicator
+                label={title}
+                taskId={task.id}
+                done={progress.done}
+                total={progress.total}
+            />
+
+            <div className="grid lg:grid-cols-2 gap-6 items-start">
+                {/* Sticky Media Viewer */}
+                <div className="lg:sticky lg:top-20 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-3">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Source Item
+                        </span>
+                        {imageUrl && (
+                            <button
+                                type="button"
+                                onClick={() => setRotation((r) => (r + 90) % 360)}
+                                className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                            >
+                                Rotate 90°
+                            </button>
+                        )}
+                    </div>
+                    {imageUrl && (
+                        <div className="overflow-hidden rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
+                            <img
+                                src={imageUrl}
+                                alt={`Task ${task.id}`}
+                                style={{ transform: `rotate(${rotation}deg)` }}
+                                className="max-h-[520px] w-auto object-contain transition-transform duration-200"
+                            />
+                        </div>
+                    )}
+                    {info.text && (
+                        <blockquote className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm leading-relaxed whitespace-pre-wrap">
+                            {info.text}
+                        </blockquote>
+                    )}
+                    {!imageUrl && !info.text && (
+                        <div className="p-8 text-center text-xs text-slate-400">
+                            No image_url or text on this task
+                        </div>
+                    )}
+                </div>
+
+                {/* Adaptive Form */}
+                <form
+                    onSubmit={handleSubmit}
+                    className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4"
+                >
+                    <h2 className="text-lg font-bold">{info.question ?? defaultQuestion}</h2>
+
+                    {isMultiStep && (
+                        <div className="border-b border-slate-200 pb-3">
+                            <div className="flex flex-wrap gap-1.5">
+                                {steps.map((s, idx) => {
+                                    const active = idx === safeStep;
+                                    const done = idx < safeStep;
+                                    return (
+                                        <button
+                                            key={s.label}
+                                            type="button"
+                                            onClick={() => setCurrentStep(idx)}
+                                            className={`px-3 py-1.5 text-xs font-semibold border cursor-pointer transition ${
+                                                active
+                                                    ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
+                                                    : done
+                                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:border-emerald-400'
+                                                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                                            }`}
+                                        >
+                                            {idx + 1}. {s.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        {activeFields.map((field) => (
+                            <div
+                                key={field.key}
+                                className={field.width === 'half' ? '' : 'sm:col-span-2'}
+                            >
+                                <label className="block text-xs font-semibold mb-1">
+                                    {field.label}
+                                </label>
+                                {field.type === 'textarea' ? (
+                                    <textarea
+                                        rows={3}
+                                        value={String(values[field.key] ?? '')}
+                                        placeholder={field.placeholder}
+                                        onChange={(e) =>
+                                            setValues((p) => ({ ...p, [field.key]: e.target.value }))
+                                        }
+                                        className={inputCls}
+                                    />
+                                ) : field.type === 'select' ? (
+                                    <select
+                                        value={String(values[field.key] ?? '')}
+                                        onChange={(e) =>
+                                            setValues((p) => ({ ...p, [field.key]: e.target.value }))
+                                        }
+                                        className={inputCls}
+                                    >
+                                        <option value="">Select…</option>
+                                        {(field.options ?? []).map((opt) => (
+                                            <option key={opt} value={opt}>
+                                                {opt}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : field.type === 'multiselect' ? (
+                                    <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                                        {(field.options ?? []).map((opt) => {
+                                            const selected = Array.isArray(values[field.key])
+                                                ? (values[field.key] as string[]).includes(opt)
+                                                : false;
+                                            return (
+                                                <button
+                                                    key={opt}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const prev = Array.isArray(values[field.key])
+                                                            ? (values[field.key] as string[])
+                                                            : [];
+                                                        const next = selected
+                                                            ? prev.filter((v) => v !== opt)
+                                                            : [...prev, opt];
+                                                        setValues((p) => ({ ...p, [field.key]: next }));
+                                                    }}
+                                                    className={`px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition ${
+                                                        selected
+                                                            ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-xs'
+                                                            : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
+                                                    }`}
+                                                >
+                                                    {opt}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                ) : field.type === 'geopoint' ? (
+                                    <GeoMapPicker
+                                        value={
+                                            (values[field.key] as { lat: string; lon: string }) ?? {
+                                                lat: '',
+                                                lon: '',
+                                            }
+                                        }
+                                        mapConfig={field.mapConfig}
+                                        onChange={(coords) =>
+                                            setValues((p) => ({ ...p, [field.key]: coords }))
+                                        }
+                                    />
+                                ) : (
+                                    <input
+                                        type="text"
+                                        value={String(values[field.key] ?? '')}
+                                        placeholder={field.placeholder}
+                                        onChange={(e) =>
+                                            setValues((p) => ({ ...p, [field.key]: e.target.value }))
+                                        }
+                                        className={inputCls}
+                                    />
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
+                        {isMultiStep && safeStep > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
+                                className="px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] cursor-pointer transition"
+                            >
+                                ← Back
+                            </button>
+                        )}
+                        {isMultiStep && safeStep < steps.length - 1 ? (
+                            <button
+                                type="button"
+                                onClick={() => setCurrentStep((s) => Math.min(steps.length - 1, s + 1))}
+                                className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] cursor-pointer transition"
+                            >
+                                Next Step →
+                            </button>
+                        ) : (
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
+                            >
+                                {submitting ? 'Submitting…' : 'Submit'}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => {
+                                setCurrentStep(0);
+                                skipTask();
+                            }}
+                            className="ml-auto px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] cursor-pointer transition"
+                        >
+                            Skip
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}

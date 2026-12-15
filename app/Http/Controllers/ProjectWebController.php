@@ -1,0 +1,415 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Importers\GenericApiImporter;
+use App\Importers\IiifChangeDiscoveryImporter;
+use App\Importers\IiifManifestImporter;
+use App\Importers\ImageUrlListImporter;
+use App\Importers\LinkedArtImporter;
+use App\Importers\MuseumApiImporter;
+use App\Jobs\ImportTasksFromCsv;
+use App\Jobs\ImportTasksFromGoogle;
+use App\Jobs\ImportTasksFromJson;
+use App\Jobs\RunTaskImporter;
+use App\Models\Project;
+use App\Models\ProjectInvitation;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProjectWebController extends Controller
+{
+    public function create(): Response
+    {
+        return Inertia::render('Projects/Create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'short_name' => ['nullable', 'string', 'max:100', 'alpha_dash', 'unique:projects,short_name'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'theme' => ['nullable', 'in:default,dark,museum,ocean,forest,high-contrast'],
+            'license' => ['nullable', 'string', 'max:64'],
+            'presenter_type' => ['nullable', 'in:react,custom_html'],
+            'presenter_config' => ['nullable', 'array'],
+            'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
+            'allow_anonymous_contributors' => ['boolean'],
+            'published' => ['boolean'],
+        ]);
+
+        $shortName = $validated['short_name'] ?: Str::slug($validated['name']);
+        if (Project::where('short_name', $shortName)->exists()) {
+            $shortName .= '-'.Str::lower(Str::random(4));
+        }
+
+        $project = Project::create([
+            'owner_id' => $request->user()->id,
+            'name' => $validated['name'],
+            'short_name' => $shortName,
+            'description' => $validated['description'] ?? null,
+            'theme' => $validated['theme'] ?? 'default',
+            'license' => $validated['license'] ?? 'CC-BY-4.0',
+            'n_answers_default' => $validated['n_answers_default'],
+            'allow_anonymous_contributors' => $validated['allow_anonymous_contributors'] ?? true,
+            'published' => $validated['published'] ?? false,
+            'presenter_type' => $validated['presenter_type'] ?? 'react',
+            'presenter_config' => $validated['presenter_config'] ?? ['template' => 'image_classification'],
+        ]);
+
+        return redirect()
+            ->route('projects.manage', $project)
+            ->with('success', 'Project created! You can now import tasks.');
+    }
+
+    public function manage(Request $request, Project $project): Response
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $project->loadCount([
+            'tasks',
+            'tasks as completed_tasks_count' => fn ($q) => $q->where('state', 'completed'),
+            'taskRuns',
+            'results',
+        ]);
+        $project->load([
+            'invitations' => fn ($q) => $q->latest(),
+            'collaborators:id,name,email,avatar_url',
+        ]);
+
+        return Inertia::render('Projects/Manage', [
+            'project' => $project,
+        ]);
+    }
+
+    public function update(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'logo_url' => ['nullable', 'string', 'max:2048'],
+            'website_url' => ['nullable', 'url', 'max:2048'],
+            'attribution' => ['nullable', 'string', 'max:500'],
+            'goal_description' => ['nullable', 'string', 'max:3000'],
+            'help_steps' => ['nullable', 'array'],
+            'theme' => ['nullable', 'in:default,dark,museum,ocean,forest,high-contrast'],
+            'visibility' => ['nullable', 'in:public,unlisted,invite_only,draft'],
+            'theme_tokens' => ['nullable', 'array'],
+            'theme_tokens.bg' => ['nullable', 'string', 'max:32'],
+            'theme_tokens.fg' => ['nullable', 'string', 'max:32'],
+            'theme_tokens.accent' => ['nullable', 'string', 'max:32'],
+            'theme_tokens.surface' => ['nullable', 'string', 'max:32'],
+            'presenter_type' => ['nullable', 'in:react,custom_html'],
+            'presenter_config' => ['nullable', 'array'],
+            'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
+            'allow_anonymous_contributors' => ['boolean'],
+            'published' => ['boolean'],
+        ]);
+
+        if (isset($validated['visibility'])) {
+            $validated['published'] = $validated['visibility'] === 'public';
+        }
+
+        $info = $project->info ?? [];
+        if (array_key_exists('theme_tokens', $validated)) {
+            $tokens = array_filter($validated['theme_tokens'] ?? [], fn ($v) => filled($v));
+            $info['theme_tokens'] = $tokens ?: null;
+        }
+        unset($validated['theme_tokens']);
+        $validated['info'] = $info;
+
+        $project->update($validated);
+
+        return back()->with('success', 'Project settings updated.');
+    }
+
+    public function addCollaborator(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $collaborator = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower($validated['email'])])->first();
+        if (! $collaborator) {
+            return back()->withErrors(['collaborator_email' => 'No registered account found with that email address.']);
+        }
+
+        if ($collaborator->id === $project->owner_id) {
+            return back()->with('error', "{$collaborator->name} is already the primary owner of this project.");
+        }
+
+        $project->collaborators()->syncWithoutDetaching([
+            $collaborator->id => ['role' => 'co_creator'],
+        ]);
+
+        return back()->with('success', "Added {$collaborator->name} as a co-creator.");
+    }
+
+    public function removeCollaborator(Request $request, Project $project, \App\Models\User $user): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $project->collaborators()->detach($user->id);
+
+        return back()->with('success', "Removed {$user->name} from project co-creators.");
+    }
+
+    public function destroy(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $name = $project->name;
+        $project->delete();
+
+        return redirect()->route('dashboard')->with('success', "Deleted project: {$name}.");
+    }
+
+    public function inviteUser(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        ProjectInvitation::firstOrCreate(
+            ['project_id' => $project->id, 'email' => $email],
+            ['invited_by' => $request->user()->id]
+        );
+
+        return back()->with('success', "Invited {$email} to {$project->name}.");
+    }
+
+    public function revokeInvitation(Request $request, Project $project, ProjectInvitation $invitation): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+        abort_unless($invitation->project_id === $project->id, 404);
+
+        $email = $invitation->email;
+        $invitation->delete();
+
+        return back()->with('success', "Revoked invitation for {$email}.");
+    }
+
+    public function importCsv(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:51200'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $path = $validated['file']->store('imports');
+        ImportTasksFromCsv::dispatch($project->id, $path, $validated['n_answers'] ?? null);
+
+        return back()->with('success', 'CSV import queued! Tasks will appear shortly.');
+    }
+
+    public function importJson(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:json,txt', 'max:51200'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $path = $validated['file']->store('imports');
+        ImportTasksFromJson::dispatch($project->id, $path, $validated['n_answers'] ?? null);
+
+        return back()->with('success', 'JSON import queued! Tasks will appear shortly.');
+    }
+
+    public function importGoogle(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'source_type' => ['required', 'in:sheet,doc'],
+            'document_id' => ['required', 'string', 'max:255'],
+            'gid' => ['nullable', 'string', 'max:64'],
+            'access_token' => ['nullable', 'string'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        ImportTasksFromGoogle::dispatch(
+            $project->id,
+            $validated['source_type'],
+            $validated['document_id'],
+            $validated['access_token'] ?? null,
+            $validated['gid'] ?? null,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'Google '.ucfirst($validated['source_type']).' import queued!');
+    }
+
+    public function importIiif(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'manifest_url' => ['required', 'url', 'max:2048'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            IiifManifestImporter::class,
+            $validated,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'IIIF Manifest import queued! Canvases will appear as tasks shortly.');
+    }
+
+    public function importLinkedArt(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'url' => ['nullable', 'url', 'max:2048', 'required_without_all:file,files'],
+            'file' => ['nullable', 'file', 'mimes:json,txt', 'max:51200'],
+            'files' => ['nullable', 'array'],
+            'files.*' => ['file', 'mimes:json,txt', 'max:51200'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $config = [
+            'url' => $validated['url'] ?? null,
+            'question' => $validated['question'] ?? null,
+        ];
+
+        if ($request->hasFile('files')) {
+            $paths = [];
+            foreach ($request->file('files') as $uploaded) {
+                $paths[] = $uploaded->store('imports');
+            }
+            $config['storage_paths'] = $paths;
+        } elseif ($request->hasFile('file')) {
+            $config['storage_path'] = $request->file('file')->store('imports');
+        }
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            LinkedArtImporter::class,
+            $config,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'Linked Art (JSON-LD) batch import queued!');
+    }
+
+    public function importApi(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'url' => ['required', 'url', 'max:2048'],
+            'items_path' => ['nullable', 'string', 'max:255'],
+            'auth_header' => ['nullable', 'string', 'max:512'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            GenericApiImporter::class,
+            $validated,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'REST API import queued!');
+    }
+
+    public function importMuseumApi(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'provider' => ['required', 'in:vna,aic,cleveland,rijksmuseum,smithsonian,europeana'],
+            'query' => ['required', 'string', 'max:255'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'pre_enricher_url' => ['nullable', 'url', 'max:2048'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            MuseumApiImporter::class,
+            $validated,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', strtoupper($validated['provider']).' Museum API sync queued on Horizon (low priority)!');
+    }
+
+    public function importChangeDiscovery(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'stream_url' => ['required', 'url', 'max:2048'],
+            'max_manifests' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            IiifChangeDiscoveryImporter::class,
+            $validated,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'IIIF Change Discovery stream import queued on Horizon!');
+    }
+
+    public function importUrlList(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'urls' => ['required', 'string'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'n_answers' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        RunTaskImporter::dispatch(
+            $project->id,
+            ImageUrlListImporter::class,
+            $validated,
+            $validated['n_answers'] ?? null,
+        );
+
+        return back()->with('success', 'Image URL list import queued!');
+    }
+
+    public function contribute(Request $request, Project $project): Response
+    {
+        abort_unless(
+            $project->canBeContributedToBy($request->user()),
+            403,
+            'This project is restricted to invited contributors or project administrators.'
+        );
+
+        return Inertia::render('Projects/Contribute', [
+            'project' => $project,
+        ]);
+    }
+}

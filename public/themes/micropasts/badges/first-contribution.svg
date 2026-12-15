@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="bronzeFlan" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#d4956a"/>
+      <stop offset="55%" stop-color="#9c5a34"/>
+      <stop offset="100%" stop-color="#5c2f18"/>
+    </radialGradient>
+  </defs>
+  <!-- Struck coin flan -->
+  <circle cx="70" cy="70" r="64" fill="url(#bronzeFlan)" stroke="#3d1e0e" stroke-width="3"/>
+  <!-- Pelleted / beaded Roman coin border -->
+  <circle cx="70" cy="70" r="56" fill="none" stroke="#f5d0b5" stroke-opacity="0.75" stroke-width="3" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
+  <circle cx="70" cy="70" r="49" fill="none" stroke="#3d1e0e" stroke-opacity="0.45" stroke-width="1"/>
+  <!-- Laurel wreath -->
+  <path d="M46 96C34 82 32 56 46 40C52 33 60 29 66 28" stroke="#f5d0b5" stroke-width="3" stroke-linecap="round"/>
+  <path d="M94 96C106 82 108 56 94 40C88 33 80 29 74 28" stroke="#f5d0b5" stroke-width="3" stroke-linecap="round"/>
+  <path d="M56 102L70 94L84 102" stroke="#f5d0b5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Engraved S · C (Senatus Consulto) -->
+  <text x="70" y="75" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="24" letter-spacing="3" fill="#fbe4d2">S·C</text>
+  <text x="70" y="114" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="8.5" letter-spacing="2" fill="#f5d0b5">AS · I</text>
+</svg>

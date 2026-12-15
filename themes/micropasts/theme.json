@@ -1,0 +1,61 @@
+{
+  "name": "MicroPasts",
+  "slug": "micropasts",
+  "description": "Official MicroPasts branding theme — rich blue (#2c1f6d), deep navy (#192036), crisp square logo, institutional partner strip, and full footer.",
+  "author": "MicroPasts",
+  "version": "1.2.0",
+  "brand_name": "MicroPasts",
+  "tokens": {
+    "bg": "#fafbf9",
+    "fg": "#0f172a",
+    "muted": "#475569",
+    "accent": "#2c1f6d",
+    "accent-fg": "#ffffff",
+    "surface": "#ffffff",
+    "border": "#e2e8f0"
+  },
+  "partners": {
+    "heading": "Who we have worked with",
+    "logos": [
+      { "name": "UCL Institute of Archaeology", "src": "/themes/micropasts/logos/UCL-Logo.png" },
+      { "name": "British Museum", "src": "/themes/micropasts/logos/british-museum-logo-vector.png" },
+      { "name": "AHRC", "src": "/themes/micropasts/logos/AHRC_new.jpg" },
+      { "name": "Egypt Exploration Society", "src": "/themes/micropasts/logos/egypt-exploration-society-logo-final-logo.png" },
+      { "name": "Palestine Exploration Fund", "src": "/themes/micropasts/logos/PEF-Logo-Black-Transparent.png" },
+      { "name": "University of Stirling", "src": "/themes/micropasts/logos/university-of-stirling.png" },
+      { "name": "University of Oxford", "src": "/themes/micropasts/logos/oxford.png" },
+      { "name": "National Museums Scotland", "src": "/themes/micropasts/logos/nms.png" },
+      { "name": "English Heritage", "src": "/themes/micropasts/logos/english-heritage-vector-logo.png" },
+      { "name": "Durham University", "src": "/themes/micropasts/logos/Durham_University_Logo.png" },
+      { "name": "Society of Antiquaries of London", "src": "/themes/micropasts/logos/Society_of_Antiquaries_of_London_logomark.png" },
+      { "name": "Mary Rose Trust", "src": "/themes/micropasts/logos/mary-rose.jpg" }
+    ]
+  },
+  "footer": {
+    "bg": "#192036",
+    "social": [
+      { "label": "Facebook", "href": "https://facebook.com/micropasts" },
+      { "label": "GitHub", "href": "https://github.com/micropasts" },
+      { "label": "YouTube", "href": "https://www.youtube.com/@micropasts3076/" },
+      { "label": "Sketchfab", "href": "https://sketchfab.com/micropasts" }
+    ],
+    "about_heading": "MicroPasts",
+    "about_lead": "Crowd-sourced, crowd-fuelled, open-access, heritage research.",
+    "about_body": "Join us on our mission to enable high quality digitally enabled research into archaeology, history and heritage.",
+    "links_heading": "Projects",
+    "links": [
+      { "label": "Crowdsourcing", "href": "/" },
+      { "label": "Our news and blog", "href": "https://blog.micropasts.org", "external": true },
+      { "label": "Bronze Age Index", "href": "https://bronze-age-index.micropasts.org", "external": true },
+      { "label": "3D modelling", "href": "https://sketchfab.com/micropasts", "external": true }
+    ],
+    "contact_heading": "Contact",
+    "contact_lines": [
+      "Institute of Archaeology,",
+      "31-34 Gordon Square,",
+      "London",
+      "WC1H 0PY"
+    ],
+    "contact_email": "info@micropasts.org"
+  }
+}

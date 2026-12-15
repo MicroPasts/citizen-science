@@ -1,0 +1,173 @@
+import React from 'react';
+import { Link } from '@inertiajs/react';
+import AppLayout from '../../Layouts/AppLayout';
+
+interface ProjectMeta {
+    id: number;
+    name: string;
+    short_name: string;
+    published: boolean;
+    license: string;
+    n_answers_default: number;
+}
+
+interface ProjectStats {
+    tasks: number;
+    completed_tasks: number;
+    completion_pct: number;
+    task_runs: number;
+    avg_runs_per_task: number;
+    results: number;
+    annotations: number;
+    volunteers: number;
+    badges_issued: number;
+}
+
+interface DayPoint {
+    day: string;
+    label: string;
+    runs: number;
+}
+
+interface Contributor {
+    id: number;
+    name: string;
+    runs: number;
+}
+
+export default function ProjectDashboard({
+    project,
+    stats,
+    dailyVelocity,
+    topContributors,
+}: {
+    project: ProjectMeta;
+    stats: ProjectStats;
+    dailyVelocity: DayPoint[];
+    topContributors: Contributor[];
+}) {
+    const maxRuns = Math.max(1, ...dailyVelocity.map((d) => d.runs));
+
+    return (
+        <AppLayout>
+            <div className="max-w-5xl mx-auto space-y-8">
+                {/* Header */}
+                <div className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                            <Link href="/dashboard" className="hover:underline font-medium">
+                                Workspace
+                            </Link>
+                            <span>/</span>
+                            <Link
+                                href={`/projects/${project.short_name}/manage`}
+                                className="hover:underline font-medium"
+                            >
+                                {project.short_name}
+                            </Link>
+                            <span>/</span>
+                            <span>Analytics</span>
+                        </div>
+                        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
+                            {project.name} — Health &amp; Participation
+                        </h1>
+                        <p className="text-xs text-slate-500 mt-1">
+                            License: {project.license} · Target redundancy: {project.n_answers_default} answers/task
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                        <Link
+                            href={`/projects/${project.short_name}/manage`}
+                            className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
+                        >
+                            Manage Studio
+                        </Link>
+                        <Link
+                            href={`/projects/${project.short_name}/contribute`}
+                            className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg transition"
+                        >
+                            Open Presenter →
+                        </Link>
+                    </div>
+                </div>
+
+                {/* KPI Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    {[
+                        { label: 'Tasks', value: stats.tasks, sub: `${stats.completed_tasks} completed (${stats.completion_pct}%)` },
+                        { label: 'Task Runs', value: stats.task_runs, sub: `${stats.avg_runs_per_task} avg / task` },
+                        { label: 'Volunteers', value: stats.volunteers, sub: `${stats.badges_issued} badges earned` },
+                        { label: 'W3C Annotations', value: stats.annotations, sub: `${stats.results} consensus results` },
+                    ].map((kpi) => (
+                        <div
+                            key={kpi.label}
+                            className="p-5 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-xs"
+                        >
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                {kpi.label}
+                            </p>
+                            <p className="text-3xl font-bold mt-1.5">{kpi.value}</p>
+                            <p className="text-xs text-slate-500 mt-1">{kpi.sub}</p>
+                        </div>
+                    ))}
+                </div>
+
+                {/* 14-Day Velocity */}
+                <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                    <h2 className="text-lg font-bold">14-Day Contribution Velocity</h2>
+                    <div className="grid grid-cols-14 gap-2 items-end h-36 pt-4">
+                        {dailyVelocity.map((d) => {
+                            const heightPct = Math.max(6, Math.round((d.runs / maxRuns) * 100));
+                            return (
+                                <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                                    <span className="text-[10px] font-mono text-slate-500">{d.runs}</span>
+                                    <div
+                                        className="w-full rounded-t-lg bg-[var(--theme-accent)]/85 transition-all"
+                                        style={{ height: `${heightPct}%` }}
+                                    />
+                                    <span className="text-[9px] text-slate-400 truncate max-w-full">
+                                        {d.label}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* Top Contributors for This Project */}
+                <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                    <h2 className="text-lg font-bold">Top Project Contributors</h2>
+                    {topContributors.length === 0 ? (
+                        <p className="text-sm text-slate-500">
+                            No authenticated contributions recorded for this project yet.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                        <th className="py-2 pr-4">Rank</th>
+                                        <th className="py-2 pr-4">Contributor</th>
+                                        <th className="py-2">Task Runs</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {topContributors.map((c, idx) => (
+                                        <tr key={c.id}>
+                                            <td className="py-2.5 pr-4 font-bold text-slate-500">#{idx + 1}</td>
+                                            <td className="py-2.5 pr-4 font-semibold">{c.name}</td>
+                                            <td className="py-2.5 font-mono font-bold text-[var(--theme-accent)]">
+                                                {c.runs}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+            </div>
+        </AppLayout>
+    );
+}

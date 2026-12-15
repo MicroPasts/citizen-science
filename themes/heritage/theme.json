@@ -1,0 +1,17 @@
+{
+  "name": "Heritage Archive",
+  "slug": "heritage",
+  "description": "Editorial museum & cultural heritage theme with warm paper tones and serif headings.",
+  "author": "Custom Example",
+  "version": "1.0.0",
+  "brand_name": "MicroPasts Archive",
+  "tokens": {
+    "bg": "#f6f1e7",
+    "fg": "#1c1917",
+    "muted": "#6b6258",
+    "accent": "#9a3412",
+    "accent-fg": "#ffffff",
+    "surface": "#fffdf9",
+    "border": "rgba(28, 25, 23, 0.14)"
+  }
+}

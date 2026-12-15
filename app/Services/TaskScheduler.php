@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\ReduceTaskConsensus;
+use App\Models\Annotation;
+use App\Models\Project;
+use App\Models\Result;
+use App\Models\Task;
+use App\Models\TaskRun;
+use App\Models\User;
+use Clickbar\Magellan\Data\Geometries\Point;
+use Illuminate\Support\Facades\DB;
+
+class TaskScheduler
+{
+    public function __construct(
+        private TaskClaimService $claims,
+        private OpenBadgesService $badges,
+    ) {}
+
+    /**
+     * Fetch the next available ongoing task for a contributor,
+     * excluding tasks they have already completed and preferring unclaimed tasks.
+     */
+    public function nextTask(Project $project, ?User $user, ?string $userIp, int $offset = 0): ?Task
+    {
+        $baseQuery = Task::query()
+            ->where('project_id', $project->id)
+            ->where('state', 'ongoing')
+            ->whereDoesntHave('taskRuns', function ($query) use ($user, $userIp) {
+                if ($user) {
+                    $query->where('user_id', $user->id);
+                } elseif ($userIp) {
+                    $query->whereNull('user_id')->where('user_ip', $userIp);
+                }
+            })
+            ->orderByDesc('priority_0')
+            ->orderBy('id');
+
+        $task = (clone $baseQuery)
+            ->where(function ($q) {
+                $q->whereNull('claimed_until')->orWhere('claimed_until', '<', now());
+            })
+            ->offset($offset)
+            ->first()
+            ?? $baseQuery->offset($offset)->first();
+
+        if ($task) {
+            $claimer = $user ? "user:{$user->id}" : 'ip:'.($userIp ?? 'anon');
+            $this->claims->acquire($task, $claimer);
+        }
+
+        return $task;
+    }
+
+    /**
+     * Record a TaskRun and complete the Task (creating a Result)
+     * once the required redundancy (n_answers) is reached.
+     */
+    public function submitRun(
+        Project $project,
+        Task $task,
+        array $info,
+        ?User $user,
+        ?string $userIp
+    ): TaskRun {
+        return DB::transaction(function () use ($project, $task, $info, $user, $userIp) {
+            $lockedTask = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+
+            $geom = $this->extractPoint($info);
+
+            $taskRun = TaskRun::create([
+                'project_id' => $project->id,
+                'stage_id' => $lockedTask->stage_id,
+                'task_id' => $lockedTask->id,
+                'user_id' => $user?->id,
+                'user_ip' => $user ? null : $userIp,
+                'info' => $info,
+                'geom' => $geom,
+                'finish_time' => now(),
+            ]);
+
+            Annotation::create([
+                'project_id' => $project->id,
+                'stage_id' => $lockedTask->stage_id,
+                'task_id' => $lockedTask->id,
+                'task_run_id' => $taskRun->id,
+                'user_id' => $user?->id,
+                'annotation_type' => $geom ? 'georeference_gcp' : 'w3c_2d',
+                'target_uri' => $lockedTask->source_uri ?? ($lockedTask->info['canvas_id'] ?? $lockedTask->info['image_url'] ?? null),
+                'body' => $info,
+                'target' => [
+                    'source' => $lockedTask->source_uri ?? ($lockedTask->info['image_url'] ?? null),
+                ],
+                'geom' => $geom,
+                'is_consensus' => false,
+            ]);
+
+            $runCount = $lockedTask->taskRuns()->count();
+
+            if ($lockedTask->state !== 'completed' && $runCount >= $lockedTask->n_answers) {
+                $lockedTask->update(['state' => 'completed']);
+                ReduceTaskConsensus::dispatch($lockedTask->id);
+            }
+
+            $this->claims->release($lockedTask);
+
+            if ($user) {
+                $this->badges->evaluateForUser($user, $project);
+            }
+
+            return $taskRun;
+        });
+    }
+
+    private function extractPoint(array $info): ?Point
+    {
+        $lat = $info['location']['lat'] ?? $info['lat'] ?? null;
+        $lon = $info['location']['lon'] ?? $info['lon'] ?? null;
+
+        if (is_numeric($lat) && is_numeric($lon)) {
+            $latF = (float) $lat;
+            $lonF = (float) $lon;
+            if ($latF >= -90 && $latF <= 90 && $lonF >= -180 && $lonF <= 180) {
+                return Point::makeGeodetic($latF, $lonF);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return contributor progress for a project.
+     */
+    public function userProgress(Project $project, ?User $user, ?string $userIp): array
+    {
+        $total = $project->tasks()->count();
+
+        $done = TaskRun::query()
+            ->where('project_id', $project->id)
+            ->when(
+                $user,
+                fn ($q) => $q->where('user_id', $user->id),
+                fn ($q) => $q->whereNull('user_id')->where('user_ip', $userIp)
+            )
+            ->distinct('task_id')
+            ->count('task_id');
+
+        return [
+            'done' => $done,
+            'total' => $total,
+        ];
+    }
+}

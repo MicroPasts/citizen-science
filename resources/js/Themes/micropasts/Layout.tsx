@@ -1,0 +1,292 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import type { SystemTheme } from '../../Layouts/AppLayout';
+import PartnerStrip from '../components/PartnerStrip';
+import ThemeFooter from '../components/ThemeFooter';
+import UserAvatar from '../../Components/UserAvatar';
+
+interface ThemeLayoutProps {
+    children: React.ReactNode;
+    brandName: string;
+    user: {
+        id: number;
+        name: string;
+        email: string;
+        role?: string;
+        is_admin?: boolean;
+        avatar_url?: string | null;
+    } | null;
+    flash: { success?: string | null; error?: string | null };
+    systemTheme?: SystemTheme;
+}
+
+export default function MicroPastsLayout({
+    children,
+    brandName,
+    user,
+    flash,
+    systemTheme,
+}: ThemeLayoutProps) {
+    const currentUrl = usePage().url;
+    const isHome = currentUrl === '/';
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setMenuOpen(false);
+    }, [currentUrl]);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+        const onClickOutside = (e: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', onClickOutside);
+        return () => document.removeEventListener('mousedown', onClickOutside);
+    }, [menuOpen]);
+
+    const navClass = (path: string) =>
+        `px-3 py-1.5 text-sm font-medium transition ${
+            currentUrl === path || (path !== '/' && currentUrl.startsWith(path))
+                ? 'text-white font-semibold'
+                : 'text-white/80 hover:text-white'
+        }`;
+
+    return (
+        <div className="min-h-screen flex flex-col bg-[#fafbf9] text-[#0f172a]">
+            {/* Main MicroPasts Navbar (#192036) */}
+            <header className="sticky top-0 z-30 bg-[#192036] text-white">
+                <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+                    <Link href="/" className="flex items-center gap-3">
+                        <img
+                            src="/themes/micropasts/logos/MP_SOCIALMEDIA.jpg"
+                            alt={brandName}
+                            className="h-9 w-auto object-contain rounded-none"
+                        />
+                        <span className="text-xl font-semibold tracking-tight text-white">
+                            {brandName}
+                        </span>
+                    </Link>
+
+                    <nav className="flex items-center gap-1 sm:gap-2 text-sm">
+                        <Link href="/" className={navClass('/')}>
+                            Projects
+                        </Link>
+                        {user && (
+                            <Link href="/dashboard" className={navClass('/dashboard')}>
+                                Workspace
+                            </Link>
+                        )}
+                        <Link href="/docs" className={navClass('/docs')}>
+                            Docs
+                        </Link>
+                        <Link href="/leaderboard" className={navClass('/leaderboard')}>
+                            Leaderboard
+                        </Link>
+                        <Link href="/analytics" className={navClass('/analytics')}>
+                            Health
+                        </Link>
+                        {user?.is_admin && (
+                            <Link href="/admin/users" className={navClass('/admin/users')}>
+                                Admin
+                            </Link>
+                        )}
+                        <a
+                            href="https://blog.micropasts.org"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="hidden sm:inline-block px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition"
+                        >
+                            Blog
+                        </a>
+
+                        {user ? (
+                            <div className="flex items-center gap-2 ml-2 pl-3 border-l border-white/15">
+                                <Link
+                                    href="/projects/create"
+                                    className="hidden sm:inline-flex items-center px-3.5 py-1.5 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
+                                >
+                                    + New Project
+                                </Link>
+                                <div ref={menuRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMenuOpen((o) => !o)}
+                                        aria-expanded={menuOpen}
+                                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition"
+                                    >
+                                        <UserAvatar
+                                            src={user.avatar_url}
+                                            name={user.name}
+                                            size="xs"
+                                            expandable={false}
+                                        />
+                                        <span className="hidden md:inline max-w-[110px] truncate">
+                                            {user.name}
+                                        </span>
+                                        <svg
+                                            viewBox="0 0 20 20"
+                                            fill="currentColor"
+                                            className={`w-3.5 h-3.5 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                fillRule="evenodd"
+                                                d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                                                clipRule="evenodd"
+                                            />
+                                        </svg>
+                                    </button>
+
+                                    {menuOpen && (
+                                        <div className="absolute right-0 mt-2 w-56 bg-white text-[#192036] border border-slate-200 shadow-lg z-50">
+                                            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center gap-3">
+                                                <UserAvatar
+                                                    src={user.avatar_url}
+                                                    name={user.name}
+                                                    size="sm"
+                                                    expandable
+                                                />
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-bold truncate">{user.name}</p>
+                                                    <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                                                </div>
+                                            </div>
+                                            <div className="py-1 text-xs font-semibold">
+                                                <Link
+                                                    href="/dashboard"
+                                                    className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                >
+                                                    My Projects &amp; Workspace
+                                                </Link>
+                                                <Link
+                                                    href="/settings/security"
+                                                    className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                >
+                                                    Security &amp; MFA Settings
+                                                </Link>
+                                                {user.is_admin && (
+                                                    <>
+                                                        <div className="my-1 border-t border-slate-100" />
+                                                        <p className="px-4 py-1 text-[10px] uppercase tracking-wider text-slate-400">
+                                                            Site Administration
+                                                        </p>
+                                                        <Link
+                                                            href="/admin/users"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            Users, Roles &amp; MFA
+                                                        </Link>
+                                                        <a
+                                                            href="/telescope"
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            Telescope Inspector ↗
+                                                        </a>
+                                                    </>
+                                                )}
+                                                <div className="my-1 border-t border-slate-100" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => router.post('/logout')}
+                                                    className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 cursor-pointer transition"
+                                                >
+                                                    Sign out
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2 ml-2 pl-3 border-l border-white/15">
+                                <Link
+                                    href="/login"
+                                    className="px-3 py-1.5 font-medium text-white/85 hover:text-white transition"
+                                >
+                                    Sign in
+                                </Link>
+                                <Link
+                                    href="/register"
+                                    className="px-4 py-1.5 rounded-xl font-semibold bg-[#f59e0b] text-[#0f172b] hover:bg-[#fcbb00] shadow-md transition"
+                                >
+                                    Join
+                                </Link>
+                            </div>
+                        )}
+                    </nav>
+                </div>
+            </header>
+
+            {/* Full-bleed MicroPasts Rich Blue Upper Section (#2c1f6d) */}
+            {isHome && (
+                <section className="relative overflow-hidden bg-[#2c1f6d] text-white">
+                    <div
+                        className="absolute inset-0 bg-cover bg-center opacity-20 mix-blend-luminosity"
+                        style={{ backgroundImage: "url('/themes/micropasts/hero.jpg')" }}
+                    />
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background:
+                                'linear-gradient(180deg, rgba(25, 32, 54, 0.35) 0%, rgba(44, 31, 109, 0.88) 45%, rgba(44, 31, 109, 0.96) 100%)',
+                        }}
+                    />
+                    <div className="relative max-w-4xl mx-auto px-6 py-20 sm:py-28 text-center space-y-6">
+                        <p className="text-xs sm:text-sm uppercase tracking-[0.22em] font-semibold text-white/85">
+                            Power high quality research
+                        </p>
+                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.12]">
+                            Help us fuel the research of museums and heritage institutions
+                        </h1>
+                        <p className="text-lg sm:text-xl text-white/85 max-w-2xl mx-auto leading-relaxed">
+                            A collaborative open-source citizen science powered project, built on a partnership between volunteers and professionals.
+                        </p>
+                        <div className="pt-4 flex flex-wrap justify-center gap-4">
+                            <a
+                                href="#projects"
+                                className="px-7 py-3.5 rounded-xl font-semibold bg-[#f59e0b] text-[#0f172b] hover:bg-[#fcbb00] shadow-lg hover:shadow-xl transition"
+                            >
+                                Explore Projects
+                            </a>
+                            <Link
+                                href={user ? '/projects/create' : '/register'}
+                                className="px-7 py-3.5 rounded-xl font-semibold bg-white/12 backdrop-blur-xs border border-white/35 text-white hover:bg-white/20 shadow-lg hover:shadow-xl transition"
+                            >
+                                Launch a Project
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            <main className={isHome ? 'flex-1 w-full' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
+                {flash.success && (
+                    <div className="max-w-7xl mx-auto px-6 pt-6">
+                        <div className="mb-4 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                            <span>{flash.success}</span>
+                        </div>
+                    </div>
+                )}
+                {flash.error && (
+                    <div className="max-w-7xl mx-auto px-6 pt-6">
+                        <div className="mb-4 flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 text-red-800 text-sm font-medium">
+                            <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                            <span>{flash.error}</span>
+                        </div>
+                    </div>
+                )}
+                {children}
+            </main>
+
+            {/* Institutional Partners Strip (home only) & Footer (driven by theme.json) */}
+            {isHome && <PartnerStrip partners={systemTheme?.partners} />}
+            <ThemeFooter brandName={brandName} footer={systemTheme?.footer} />
+        </div>
+    );
+}
