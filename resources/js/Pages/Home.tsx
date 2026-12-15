@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import ProjectMediaModal from '../Components/ProjectMediaModal';
 
 interface ProjectSummary {
     id: number;
@@ -11,6 +12,7 @@ interface ProjectSummary {
     description: string | null;
     logo_url?: string | null;
     website_url?: string | null;
+    intro_media_url?: string | null;
     license?: string;
     presenter_type?: string;
     presenter_config?: { template?: string } | null;
@@ -296,13 +298,20 @@ export default function Home({
                                                 </div>
                                             </div>
 
-                                            <div className="px-5 pb-5 pt-2 flex items-center gap-2.5">
+                                            <div className="px-5 pb-5 pt-2 flex items-center gap-2">
                                                 <Link
                                                     href={`/projects/${project.short_name}/contribute`}
                                                     className="flex-1 text-center px-4 py-2.5 text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-sm hover:opacity-95 transition"
                                                 >
                                                     Contribute →
                                                 </Link>
+                                                {project.intro_media_url && (
+                                                    <ProjectMediaModal
+                                                        url={project.intro_media_url}
+                                                        projectName={project.name}
+                                                        compact
+                                                    />
+                                                )}
                                                 {(auth.user?.id === project.owner_id || auth.user?.is_admin) && (
                                                     <Link
                                                         href={`/projects/${project.short_name}/manage`}

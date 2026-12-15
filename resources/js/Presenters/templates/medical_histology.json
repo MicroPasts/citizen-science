@@ -1,0 +1,57 @@
+{
+  "slug": "medical_histology",
+  "label": "Medical Science: Cancer Cell & Histology Spotting",
+  "shortLabel": "Medical / Histology",
+  "category": "Natural History & Science",
+  "kind": "schema",
+  "description": "Cell Slider-style pathology scoring of stained tissue micrographs (cell presence, IHC/H&E intensity, nuclear morphology).",
+  "question": "Inspect this stained tissue micrograph and classify cancer cell presence and staining",
+  "expectedTaskFields": ["image_url", "title", "stain"],
+  "fields": [
+    {
+      "key": "cellPresence",
+      "label": "Cancer Cell Presence",
+      "type": "select",
+      "options": [
+        "Cancer Cells Present",
+        "Hyperplasia / Abnormal Growth",
+        "Normal Tissue Only",
+        "Necrotic / Stroma Only",
+        "Image Unclear / Artefact"
+      ],
+      "width": "half"
+    },
+    {
+      "key": "stainIntensity",
+      "label": "Staining Intensity (IHC / H&E)",
+      "type": "select",
+      "options": ["None / Unstained (0)", "Weak (1+)", "Moderate (2+)", "Strong (3+)"],
+      "width": "half"
+    },
+    {
+      "key": "positivePct",
+      "label": "Estimated Proportion of Abnormal Cells",
+      "type": "select",
+      "options": ["0%", "1–10%", "11–50%", "51–75%", ">75%"],
+      "width": "half"
+    },
+    {
+      "key": "confidence",
+      "label": "Reviewer Confidence",
+      "type": "select",
+      "options": ["High", "Medium", "Low — Flag for Pathologist Review"],
+      "width": "half"
+    },
+    {
+      "key": "cellMorphology",
+      "label": "Observed Cellular Features",
+      "type": "multiselect",
+      "options": [
+        "irregular nuclei", "mitotic figures", "clustered glands",
+        "infiltrating lymphocytes", "normal stroma", "necrosis", "tissue fold / artefact"
+      ],
+      "width": "full"
+    },
+    { "key": "notes", "label": "Pathology & Quality Notes", "type": "textarea", "width": "full" }
+  ]
+}

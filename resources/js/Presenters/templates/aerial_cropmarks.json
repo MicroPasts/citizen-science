@@ -1,0 +1,57 @@
+{
+  "slug": "aerial_cropmarks",
+  "label": "Aerial Archaeology: Crop Mark Identification & Mapping",
+  "shortLabel": "Aerial Crop Marks",
+  "category": "Heritage & Archives",
+  "kind": "schema",
+  "description": "Identify buried archaeological crop marks, ring ditches, and enclosures from aerial imagery and pin coordinates.",
+  "question": "Identify buried archaeological crop marks in this aerial photograph and map their location",
+  "expectedTaskFields": ["image_url", "title", "region"],
+  "fields": [
+    {
+      "key": "featuresPresent",
+      "label": "Crop Mark / Earthwork Features Observed",
+      "type": "multiselect",
+      "options": [
+        "ring ditch / barrow", "rectilinear enclosure", "linear boundary / trackway",
+        "Roman villa / building foundations", "ridge and furrow", "hillfort / earthwork",
+        "parch marks", "modern agricultural mark", "no archaeological features"
+      ],
+      "width": "full"
+    },
+    {
+      "key": "cropMarkClarity",
+      "label": "Visibility & Clarity",
+      "type": "select",
+      "options": ["Very Clear", "Moderate", "Faint / Partial", "Obscured by Cloud or Shadow"],
+      "width": "half"
+    },
+    {
+      "key": "estimatedPeriod",
+      "label": "Suspected Period",
+      "type": "select",
+      "options": ["Prehistoric / Bronze Age", "Iron Age", "Romano-British", "Medieval", "Post-Medieval", "Unknown"],
+      "width": "half"
+    },
+    {
+      "key": "preservationRisk",
+      "label": "Land Use / Preservation Risk",
+      "type": "select",
+      "options": ["Active Ploughing (Arable)", "Stable Pasture / Meadow", "Development / Erosion Risk", "Unknown"],
+      "width": "full"
+    },
+    {
+      "key": "location",
+      "label": "Pin Feature Location on Map (click to drop pin)",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [52.9, -0.5],
+        "zoom": 7,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    { "key": "notes", "label": "Interpretation & Tracing Notes", "type": "textarea", "width": "full" }
+  ]
+}

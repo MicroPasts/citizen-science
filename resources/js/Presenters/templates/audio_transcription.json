@@ -1,0 +1,11 @@
+{
+  "slug": "audio_transcription",
+  "label": "Audio / Oral History Transcription",
+  "shortLabel": "Audio Transcription",
+  "category": "Audio & Oral History",
+  "kind": "component",
+  "component": "AudioTranscriptionPresenter",
+  "description": "HTML5 audio player with ±5s skip, 0.5×–1.5× speed, one-click [MM:SS] timecode insertion, and speaker tags.",
+  "question": "Listen to the clip and transcribe verbatim with timecodes",
+  "expectedTaskFields": ["audio_url", "title", "speaker", "recorded_date", "draft_transcript"]
+}

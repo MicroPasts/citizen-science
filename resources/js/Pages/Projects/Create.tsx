@@ -3,6 +3,15 @@ import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import type { PresenterTemplateName } from '../../Presenters/PresenterRenderer';
 
+interface AvailableTemplate {
+    slug: string;
+    name: string;
+    category: string;
+    kind: string;
+    description: string;
+    question?: string;
+}
+
 const STEPS = [
     '1. Project & Source',
     '2. Pre-Enrich',
@@ -14,18 +23,24 @@ const STEPS = [
 const inputCls =
     'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/30';
 
-export default function CreateProject() {
+export default function CreateProject({
+    availableTemplates = [],
+}: {
+    availableTemplates?: AvailableTemplate[];
+}) {
     const [step, setStep] = useState(0);
+
+    const defaultTemplate = availableTemplates[0]?.slug ?? 'iiif_annotator';
 
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         short_name: '',
         description: '',
-        theme: 'default',
+        theme: 'micropasts',
         license: 'CC-BY-4.0',
         presenter_type: 'react' as 'react' | 'custom_html',
         presenter_config: {
-            template: 'iiif_annotator' as PresenterTemplateName,
+            template: defaultTemplate as PresenterTemplateName,
             question: '',
             pre_enricher_url: '',
         },
@@ -148,35 +163,41 @@ export default function CreateProject() {
 
                     {step === 2 && (
                         <div className="space-y-4">
-                            <h2 className="text-lg font-bold">3. Select Heritage Presenter</h2>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-lg font-bold">3. Select Heritage Presenter</h2>
+                                <span className="text-xs font-mono text-slate-500">
+                                    {availableTemplates.length} templates enabled
+                                </span>
+                            </div>
                             <div className="grid sm:grid-cols-2 gap-3">
-                                {(
-                                    [
-                                        ['iiif_annotator', '2D IIIF Region Annotator', 'W3C FragmentSelector bounding boxes on IIIF canvases'],
-                                        ['heritage_3d', '3D GLB / Gaussian Splat Viewer', '3D mesh & splat QA + paradata capture'],
-                                        ['bronze_age_index', 'MicroPasts: Bronze Age Index', 'Archival index card transcription'],
-                                        ['middle_east_postcards', 'MicroPasts: Middle East Postcards', 'Postcard transcription & translation'],
-                                        ['horsfield', 'MicroPasts: Horsfield Archive', 'Geo-tagging map + multi-select vocabularies'],
-                                        ['image_classification', 'Image Classification', 'Fast multi-button image triage'],
-                                    ] as const
-                                ).map(([tpl, title, desc]) => (
+                                {availableTemplates.map((tpl) => (
                                     <button
-                                        key={tpl}
+                                        key={tpl.slug}
                                         type="button"
                                         onClick={() =>
                                             setData('presenter_config', {
                                                 ...data.presenter_config,
-                                                template: tpl,
+                                                template: tpl.slug,
+                                                question: tpl.question || data.presenter_config.question,
                                             })
                                         }
-                                        className={`p-4 rounded-xl border text-left cursor-pointer transition ${
-                                            data.presenter_config.template === tpl
-                                                ? 'border-[var(--theme-accent)] bg-[var(--theme-accent)]/5 ring-2 ring-[var(--theme-accent)]/25'
+                                        className={`p-4 border text-left cursor-pointer transition ${
+                                            data.presenter_config.template === tpl.slug
+                                                ? 'border-[#2c1f6d] bg-[#2c1f6d]/5 ring-2 ring-[#2c1f6d]/20'
                                                 : 'border-slate-200 hover:bg-slate-50'
                                         }`}
                                     >
-                                        <span className="block text-sm font-bold">{title}</span>
-                                        <span className="block text-xs text-slate-500 mt-1">{desc}</span>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-sm font-bold text-[#192036]">
+                                                {tpl.name}
+                                            </span>
+                                            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-slate-100 text-slate-600 shrink-0">
+                                                {tpl.category}
+                                            </span>
+                                        </div>
+                                        <span className="block text-xs text-slate-500 mt-1">
+                                            {tpl.description}
+                                        </span>
                                     </button>
                                 ))}
                             </div>

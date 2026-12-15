@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import ProjectMediaModal from '../../Components/ProjectMediaModal';
+import ProjectSurveyModal from '../../Components/ProjectSurveyModal';
 import PresenterRenderer, { PresenterConfig } from '../../Presenters/PresenterRenderer';
 import ProjectHelpTour, { CustomHelpStep } from '../../Presenters/ProjectHelpTour';
 
@@ -12,6 +14,7 @@ interface ContributeProject {
     description: string | null;
     logo_url?: string | null;
     website_url?: string | null;
+    intro_media_url?: string | null;
     attribution?: string | null;
     goal_description?: string | null;
     help_steps?: CustomHelpStep[] | null;
@@ -106,6 +109,12 @@ export default function Contribute({ project }: { project: ContributeProject }) 
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                            {project.intro_media_url && (
+                                <ProjectMediaModal
+                                    url={project.intro_media_url}
+                                    projectName={project.name}
+                                />
+                            )}
                             <ProjectHelpTour
                                 projectName={project.name}
                                 goalDescription={project.goal_description || project.description}
@@ -146,6 +155,8 @@ export default function Contribute({ project }: { project: ContributeProject }) 
                         presenterConfig={project.presenter_config}
                     />
                 </div>
+                {/* Opt-in Milestone Survey Modal */}
+                <ProjectSurveyModal projectShortName={project.short_name} />
             </div>
         </AppLayout>
     );

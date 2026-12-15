@@ -1,0 +1,11 @@
+{
+  "slug": "ocr_transcription",
+  "label": "OCR / HTR Document Transcription (Transkribus)",
+  "shortLabel": "OCR / HTR (Transkribus)",
+  "category": "Heritage & Archives",
+  "kind": "component",
+  "component": "OcrTranscriptionPresenter",
+  "description": "Transkribus-style line-numbered manuscript editor with HTR draft proofreading, paleography tags, Ink Boost, and IIIF minimal viewer.",
+  "question": "Proofread the HTR draft and transcribe line-by-line",
+  "expectedTaskFields": ["image_url", "manifest_url", "ocr_draft", "language", "shelfmark"]
+}

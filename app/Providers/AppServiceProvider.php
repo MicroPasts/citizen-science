@@ -7,6 +7,7 @@ use App\Contracts\TaskPreEnricher;
 use App\Services\CompositePreEnricher;
 use App\Services\Consensus\HttpPythonReducerClient;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('iiif-fetch', function () {
             return Limit::perMinute(60)->by('iiif-fetch');
+        });
+
+        Gate::define('viewHorizon', function ($user = null) {
+            return $user !== null && (bool) ($user->is_admin || ($user->role ?? null) === 'admin');
         });
     }
 }

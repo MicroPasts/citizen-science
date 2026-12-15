@@ -1,0 +1,17 @@
+{
+  "slug": "middle_east_postcards",
+  "label": "MicroPasts: Middle East Postcards",
+  "shortLabel": "Postcards",
+  "category": "Heritage & Archives",
+  "kind": "schema",
+  "description": "Rotatable postcard viewer with date, recipient address, message transcription, and translation fields.",
+  "question": "Please help us to transcribe this postcard",
+  "expectedTaskFields": ["image_url", "url_b", "question"],
+  "fields": [
+    { "key": "date", "label": "Date / Postmark", "type": "text", "placeholder": "e.g. 14 May 1923", "width": "full" },
+    { "key": "address", "label": "Recipient & Address", "type": "textarea", "width": "full" },
+    { "key": "message", "label": "Message Transcription", "type": "textarea", "width": "full" },
+    { "key": "translation", "label": "Translation (if not in English)", "type": "textarea", "width": "full" },
+    { "key": "comments", "label": "Comments / Notes", "type": "textarea", "width": "full" }
+  ]
+}

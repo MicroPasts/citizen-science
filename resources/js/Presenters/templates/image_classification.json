@@ -1,0 +1,11 @@
+{
+  "slug": "image_classification",
+  "label": "Image Classification",
+  "shortLabel": "Classification",
+  "category": "General Crowdsourcing",
+  "kind": "component",
+  "component": "ImageClassificationPresenter",
+  "description": "Fast multi-button image triage and classification with customizable choice buttons.",
+  "question": "Classify the item shown in this image",
+  "expectedTaskFields": ["image_url", "question", "choices"]
+}

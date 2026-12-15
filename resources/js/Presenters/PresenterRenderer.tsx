@@ -1,27 +1,14 @@
 import React from 'react';
-import ImageClassificationPresenter from './ImageClassificationPresenter';
 import CustomHtmlPresenter from './CustomHtmlPresenter';
 import AdaptiveFormPresenter from './AdaptiveFormPresenter';
-import IiifAnnotatorPresenter from './IiifAnnotatorPresenter';
-import Heritage3dPresenter from './Heritage3dPresenter';
-import OcrTranscriptionPresenter from './OcrTranscriptionPresenter';
-import AudioTranscriptionPresenter from './AudioTranscriptionPresenter';
-import { PresenterField, TEMPLATE_PRESETS } from './templatePresets';
+import ImageClassificationPresenter from './ImageClassificationPresenter';
+import {
+    DISCOVERED_TEMPLATES,
+    PresenterField,
+    TEMPLATE_PRESETS,
+} from './templatePresets';
 
-export type PresenterTemplateName =
-    | 'image_classification'
-    | 'text_transcription'
-    | 'bronze_age_index'
-    | 'middle_east_postcards'
-    | 'horsfield'
-    | 'nhm_specimen'
-    | 'inaturalist_observation'
-    | 'medical_histology'
-    | 'aerial_cropmarks'
-    | 'ocr_transcription'
-    | 'audio_transcription'
-    | 'iiif_annotator'
-    | 'heritage_3d';
+export type PresenterTemplateName = string;
 
 export interface PresenterConfig {
     template?: PresenterTemplateName;
@@ -29,6 +16,7 @@ export interface PresenterConfig {
     choices?: string[];
     fields?: string[];
     schema?: PresenterField[];
+    pre_enricher_url?: string;
     html?: string;
 }
 
@@ -36,6 +24,18 @@ interface Props {
     projectShortName: string;
     presenterType: 'react' | 'custom_html';
     presenterConfig?: PresenterConfig | null;
+}
+
+// Auto-discover all *Presenter.tsx components in this folder
+const presenterModules = import.meta.glob('./*Presenter.tsx', {
+    eager: true,
+    import: 'default',
+}) as Record<string, React.ComponentType<Record<string, unknown>>>;
+
+const COMPONENT_MAP: Record<string, React.ComponentType<Record<string, unknown>>> = {};
+for (const [path, Comp] of Object.entries(presenterModules)) {
+    const name = path.replace('./', '').replace(/\.tsx$/, '');
+    COMPONENT_MAP[name] = Comp;
 }
 
 export default function PresenterRenderer({
@@ -53,48 +53,41 @@ export default function PresenterRenderer({
     }
 
     const template = presenterConfig?.template ?? 'image_classification';
+    const manifest = DISCOVERED_TEMPLATES[template];
 
-    if (template === 'iiif_annotator') {
-        return <IiifAnnotatorPresenter projectShortName={projectShortName} />;
-    }
-
-    if (template === 'heritage_3d') {
-        return <Heritage3dPresenter projectShortName={projectShortName} />;
-    }
-
-    if (template === 'ocr_transcription') {
-        return <OcrTranscriptionPresenter projectShortName={projectShortName} />;
-    }
-
-    if (template === 'audio_transcription') {
-        return <AudioTranscriptionPresenter projectShortName={projectShortName} />;
-    }
-
-    if (template !== 'image_classification') {
-        const preset = TEMPLATE_PRESETS[template] ?? TEMPLATE_PRESETS.text_transcription;
-        const schema =
-            presenterConfig?.schema && presenterConfig.schema.length > 0
-                ? presenterConfig.schema
-                : preset.fields;
-
+    // Special case: ImageClassificationPresenter also receives defaultChoices
+    if (template === 'image_classification') {
         return (
-            <AdaptiveFormPresenter
+            <ImageClassificationPresenter
                 projectShortName={projectShortName}
-                title={preset.label}
-                defaultQuestion={presenterConfig?.question || preset.question}
-                schema={schema}
+                defaultChoices={
+                    presenterConfig?.choices && presenterConfig.choices.length > 0
+                        ? presenterConfig.choices
+                        : undefined
+                }
             />
         );
     }
 
+    // Dedicated auto-discovered React Presenter Component
+    if (manifest?.kind === 'component' && manifest.component && COMPONENT_MAP[manifest.component]) {
+        const Comp = COMPONENT_MAP[manifest.component];
+        return <Comp projectShortName={projectShortName} presenterConfig={presenterConfig} />;
+    }
+
+    // Adaptive JSON-Schema Presenter
+    const preset = TEMPLATE_PRESETS[template] ?? TEMPLATE_PRESETS.text_transcription;
+    const schema =
+        presenterConfig?.schema && presenterConfig.schema.length > 0
+            ? presenterConfig.schema
+            : (preset?.fields ?? []);
+
     return (
-        <ImageClassificationPresenter
+        <AdaptiveFormPresenter
             projectShortName={projectShortName}
-            defaultChoices={
-                presenterConfig?.choices && presenterConfig.choices.length > 0
-                    ? presenterConfig.choices
-                    : undefined
-            }
+            title={preset?.label ?? manifest?.label ?? 'Task'}
+            defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
+            schema={schema}
         />
     );
 }

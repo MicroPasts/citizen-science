@@ -1,0 +1,111 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: micropasts-cit-sci-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_SECURE_COOKIE: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: micropasts-cit-sci-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  horizon:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: micropasts-cit-sci-horizon
+    restart: unless-stopped
+    env_file: .env
+    command: php artisan horizon
+    depends_on:
+      - app
+      - redis-queue
+
+  reverb:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: micropasts-cit-sci-reverb
+    restart: unless-stopped
+    env_file: .env
+    command: php artisan reverb:start --host=0.0.0.0 --port=8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      - app
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: micropasts-cit-sci-scheduler
+    restart: unless-stopped
+    env_file: .env
+    command: php artisan schedule:work
+    depends_on:
+      - app
+
+  postgres:
+    image: imresamu/postgis:17-3.5-alpine
+    container_name: micropasts-cit-sci-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-micropasts_cit_sci}
+      POSTGRES_USER: ${DB_USERNAME:-micropasts_cit_sci}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-micropasts_cit_sci} -d ${DB_DATABASE:-micropasts_cit_sci}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis-cache:
+    image: redis:7-alpine
+    container_name: micropasts-cit-sci-redis-cache
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  redis-queue:
+    image: redis:7-alpine
+    container_name: micropasts-cit-sci-redis-queue
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis_queue_prod:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: micropasts-cit-sci-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:?Set MEILISEARCH_KEY in .env}
+    volumes:
+      - meili_prod:/meili_data
+
+volumes:
+  pgdata_prod:
+  redis_queue_prod:
+  meili_prod:

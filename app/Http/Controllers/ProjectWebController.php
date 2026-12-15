@@ -15,17 +15,21 @@ use App\Jobs\ImportTasksFromJson;
 use App\Jobs\RunTaskImporter;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
+use App\Services\PresenterTemplateRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProjectWebController extends Controller
 {
-    public function create(): Response
+    public function create(PresenterTemplateRegistry $registry): Response
     {
-        return Inertia::render('Projects/Create');
+        return Inertia::render('Projects/Create', [
+            'availableTemplates' => $registry->enabled(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -80,6 +84,10 @@ class ProjectWebController extends Controller
         $project->load([
             'invitations' => fn ($q) => $q->latest(),
             'collaborators:id,name,email,avatar_url',
+            'survey',
+        ]);
+        $project->loadCount([
+            'surveyResponses as survey_responses_count' => fn ($q) => $q->where('opted_out', false),
         ]);
 
         $taskSearch = trim((string) $request->query('task_search', ''));
@@ -103,6 +111,7 @@ class ProjectWebController extends Controller
             'project' => $project,
             'tasks' => $tasks,
             'taskSearch' => $taskSearch,
+            'availableTemplates' => app(PresenterTemplateRegistry::class)->enabled(),
         ]);
     }
 
@@ -115,6 +124,25 @@ class ProjectWebController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'logo_url' => ['nullable', 'string', 'max:2048'],
             'website_url' => ['nullable', 'url', 'max:2048'],
+            'intro_media_url' => [
+                'nullable',
+                'url:http,https',
+                'max:2048',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! is_string($value) || trim($value) === '') {
+                        return;
+                    }
+                    $host = strtolower((string) parse_url($value, PHP_URL_HOST));
+                    $path = strtolower((string) parse_url($value, PHP_URL_PATH));
+                    $isYouTube = in_array($host, ['youtube.com', 'www.youtube.com', 'youtu.be', 'www.youtube-nocookie.com'], true);
+                    $isVimeo = in_array($host, ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'], true);
+                    $isDirectMedia = (bool) preg_match('/\.(mp4|webm|ogv|mp3|ogg|wav|m4a)$/', $path);
+
+                    if (! $isYouTube && ! $isVimeo && ! $isDirectMedia) {
+                        $fail('Intro media must be a YouTube/Vimeo URL or a direct video/audio file (.mp4, .webm, .mp3, .ogg, .wav, .m4a).');
+                    }
+                },
+            ],
             'attribution' => ['nullable', 'string', 'max:500'],
             'goal_description' => ['nullable', 'string', 'max:3000'],
             'help_steps' => ['nullable', 'array'],
@@ -155,6 +183,52 @@ class ProjectWebController extends Controller
         $project->update($validated);
 
         return back()->with('success', 'Project settings updated.');
+    }
+
+    public function uploadLogo(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $request->validate([
+            'logo' => [
+                'required',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:max_width=2048,max_height=2048',
+            ],
+        ]);
+
+        $disk = (string) env('AVATAR_DISK', 'public');
+        $file = $request->file('logo');
+        $ext = strtolower($file->extension() ?: 'png');
+        $filename = Str::uuid()->toString() . '.' . $ext;
+        $path = $file->storeAs('project-logos', $filename, $disk);
+
+        $this->deleteStoredLogo($project);
+        $url = $disk === 'public' ? '/storage/' . $path : Storage::disk($disk)->url($path);
+        $project->update(['logo_url' => $url]);
+
+        return back()->with('success', 'Project logo uploaded safely.');
+    }
+
+    public function deleteLogo(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $this->deleteStoredLogo($project);
+        $project->update(['logo_url' => null]);
+
+        return back()->with('success', 'Project logo removed.');
+    }
+
+    private function deleteStoredLogo(Project $project): void
+    {
+        if ($project->logo_url && str_starts_with($project->logo_url, '/storage/project-logos/')) {
+            $relative = ltrim(Str::after($project->logo_url, '/storage/'), '/');
+            Storage::disk('public')->delete($relative);
+        }
     }
 
     public function addCollaborator(Request $request, Project $project): RedirectResponse

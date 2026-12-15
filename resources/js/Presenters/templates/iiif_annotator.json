@@ -1,0 +1,11 @@
+{
+  "slug": "iiif_annotator",
+  "label": "2D IIIF Region Annotator (W3C)",
+  "shortLabel": "2D IIIF Annotation",
+  "category": "Heritage & Archives",
+  "kind": "component",
+  "component": "IiifAnnotatorPresenter",
+  "description": "Deep-zoom IIIF canvas annotator (@micropasts/iiif-viewer) capturing W3C rectangles, polygons, and points.",
+  "question": "Draw W3C regions around diagnostic features on this IIIF canvas",
+  "expectedTaskFields": ["manifest_url", "canvas_id", "question", "label"]
+}

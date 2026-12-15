@@ -1,0 +1,83 @@
+{
+  "slug": "horsfield",
+  "label": "MicroPasts: Horsfield Archive (Geo-Tagging)",
+  "shortLabel": "Geo-Tagging",
+  "category": "Heritage & Archives",
+  "kind": "schema",
+  "description": "Archival photograph tagging with multi-select vocabularies, Pleiades gazetteer places, and interactive Leaflet map pin.",
+  "question": "Tag and geolocate this archival photograph",
+  "expectedTaskFields": ["image_url", "url_b", "question"],
+  "fields": [
+    { "key": "imageLabel", "label": "Image Label / Subject", "type": "text", "placeholder": "e.g. Petra Treasury, Jerash Arch", "width": "full" },
+    {
+      "key": "activities",
+      "label": "Activities",
+      "type": "multiselect",
+      "options": [
+        "agriculture", "craft", "dance", "excavation", "field camp",
+        "food preparation", "landscape", "mining", "procession",
+        "reconstruction", "recreation", "religion", "site view",
+        "surveying", "trade", "transport", "warfare", "wedding"
+      ],
+      "width": "full"
+    },
+    {
+      "key": "things",
+      "label": "Things / Objects",
+      "type": "multiselect",
+      "options": [
+        "altar", "animal", "aqueduct", "arch", "bridge", "building",
+        "camel", "car", "castle", "cemetery", "column", "inscription",
+        "mosaic", "pottery", "relief", "ruin", "statue", "temple",
+        "tent", "theatre", "tomb", "wall"
+      ],
+      "width": "full"
+    },
+    {
+      "key": "theme",
+      "label": "Theme",
+      "type": "multiselect",
+      "options": [
+        "archaeology", "architecture", "daily life", "epigraphy",
+        "ethnography", "landscape", "monument", "portrait", "religion", "travel"
+      ],
+      "width": "full"
+    },
+    {
+      "key": "people",
+      "label": "People",
+      "type": "multiselect",
+      "options": [
+        "archaeologist", "bedouin", "child", "crowd", "family",
+        "group", "man", "soldier", "woman", "worker"
+      ],
+      "width": "full"
+    },
+    { "key": "keywordsUser", "label": "Additional Keywords", "type": "text", "placeholder": "comma-separated", "width": "full" },
+    { "key": "orientation", "label": "Camera Orientation", "type": "select", "options": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "width": "half" },
+    {
+      "key": "pleiadesID",
+      "label": "Pleiades Place",
+      "type": "select",
+      "options": [
+        "Petra (697725)", "Gerasa / Jerash (678158)", "Philadelphia / Amman (697728)",
+        "Bostra / Bosra (678068)", "Gadara / Umm Qais (678140)", "Pella (678327)",
+        "Qasr Amra", "Kerak", "Madaba (697696)", "Jericho (687928)", "Jerusalem (687928)"
+      ],
+      "width": "half"
+    },
+    {
+      "key": "location",
+      "label": "Geo-Tagging Map (click to drop pin)",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [30.3285, 35.4444],
+        "zoom": 7,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    { "key": "comments", "label": "Comments", "type": "textarea", "width": "full" }
+  ]
+}

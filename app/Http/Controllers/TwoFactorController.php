@@ -96,13 +96,15 @@ class TwoFactorController extends Controller
             ],
         ]);
 
+        $disk = (string) env('AVATAR_DISK', 'public');
         $file = $request->file('avatar');
         $ext = strtolower($file->extension() ?: 'png');
         $filename = Str::uuid()->toString() . '.' . $ext;
-        $path = $file->storeAs('avatars', $filename, 'public');
+        $path = $file->storeAs('avatars', $filename, $disk);
 
         $this->deleteStoredAvatar($user);
-        $user->forceFill(['avatar_url' => '/storage/' . $path])->save();
+        $url = $disk === 'public' ? '/storage/' . $path : Storage::disk($disk)->url($path);
+        $user->forceFill(['avatar_url' => $url])->save();
 
         return back()->with('success', 'Custom avatar uploaded safely.');
     }

@@ -74,6 +74,9 @@ export default function MicroPastsLayout({
                         <Link href="/" className={navClass('/')}>
                             Projects
                         </Link>
+                        <Link href="/discover" className={navClass('/discover')}>
+                            Discover
+                        </Link>
                         {user && (
                             <Link href="/dashboard" className={navClass('/dashboard')}>
                                 Workspace
@@ -162,6 +165,18 @@ export default function MicroPastsLayout({
                                                     My Projects &amp; Workspace
                                                 </Link>
                                                 <Link
+                                                    href="/classrooms"
+                                                    className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                >
+                                                    Classrooms &amp; Cohorts
+                                                </Link>
+                                                <Link
+                                                    href={`/u/${user.id}`}
+                                                    className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                >
+                                                    My Public Profile &amp; Badges
+                                                </Link>
+                                                <Link
                                                     href="/settings/security"
                                                     className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                 >
@@ -178,6 +193,12 @@ export default function MicroPastsLayout({
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
                                                             Users, Roles &amp; MFA
+                                                        </Link>
+                                                        <Link
+                                                            href="/admin/templates"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            Presenter Templates
                                                         </Link>
                                                         <a
                                                             href="/telescope"

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import IiifMinimalViewer from './IiifMinimalViewer';
 
 interface OcrTaskInfo {
     title?: string;
@@ -166,23 +167,27 @@ export default function OcrTranscriptionPresenter({
                         </div>
                     </div>
 
-                    <div className="overflow-auto bg-slate-900/95 h-[560px] flex items-center justify-center p-4">
-                        {imageUrl ? (
-                            <img
-                                src={imageUrl}
-                                alt={info.title || `Task ${task.id}`}
-                                style={{
-                                    transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                                    filter: highContrast ? 'contrast(1.45) grayscale(0.6)' : undefined,
-                                }}
-                                className="max-h-full max-w-full object-contain transition-transform duration-150 origin-center"
-                            />
-                        ) : (
-                            <p className="text-xs text-slate-400">
-                                No image_url attached to this OCR task.
-                            </p>
-                        )}
-                    </div>
+                    {info.manifest_url ? (
+                        <IiifMinimalViewer manifestUrl={info.manifest_url} height="560px" />
+                    ) : (
+                        <div className="overflow-auto bg-slate-900/95 h-[560px] flex items-center justify-center p-4">
+                            {imageUrl ? (
+                                <img
+                                    src={imageUrl}
+                                    alt={info.title || `Task ${task.id}`}
+                                    style={{
+                                        transform: `scale(${zoom}) rotate(${rotation}deg)`,
+                                        filter: highContrast ? 'contrast(1.45) grayscale(0.6)' : undefined,
+                                    }}
+                                    className="max-h-full max-w-full object-contain transition-transform duration-150 origin-center"
+                                />
+                            ) : (
+                                <p className="text-xs text-slate-400">
+                                    No image_url or manifest_url attached to this OCR task.
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     {info.manifest_url && (
                         <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">

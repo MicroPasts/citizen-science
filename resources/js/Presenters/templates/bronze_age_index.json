@@ -1,0 +1,26 @@
+{
+  "slug": "bronze_age_index",
+  "label": "MicroPasts: Bronze Age Index",
+  "shortLabel": "Bronze Age Index",
+  "category": "Heritage & Archives",
+  "kind": "schema",
+  "description": "Structured archival index card transcription for museum artefact catalogues.",
+  "question": "Transcribe this Bronze Age Index card",
+  "expectedTaskFields": ["image_url", "url_b", "question"],
+  "fields": [
+    { "key": "objectType", "label": "Object Type", "type": "text", "placeholder": "e.g. Palstave, Flat axe", "width": "half" },
+    { "key": "rightCorner", "label": "Top-Right Corner Ref", "type": "text", "width": "half" },
+    { "key": "site", "label": "Site / Findspot", "type": "text", "width": "half" },
+    { "key": "gridRef", "label": "Grid Reference", "type": "text", "width": "half" },
+    { "key": "collection", "label": "Collection / Museum", "type": "text", "width": "full" },
+    { "key": "dateDiscoveryYear", "label": "Discovery Year", "type": "text", "placeholder": "YYYY", "width": "half" },
+    { "key": "composition", "label": "Composition", "type": "text", "width": "half" },
+    { "key": "length", "label": "Length", "type": "text", "width": "half" },
+    { "key": "width", "label": "Width", "type": "text", "width": "half" },
+    { "key": "patina", "label": "Patina", "type": "text", "width": "half" },
+    { "key": "surface", "label": "Surface", "type": "text", "width": "half" },
+    { "key": "description", "label": "Description", "type": "textarea", "width": "full" },
+    { "key": "publications", "label": "Publications", "type": "text", "width": "full" },
+    { "key": "remarks", "label": "Remarks", "type": "textarea", "width": "full" }
+  ]
+}

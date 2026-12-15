@@ -1,0 +1,157 @@
+import React, { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import AppLayout from '../Layouts/AppLayout';
+
+interface DiscoveredProject {
+    id: number;
+    name: string;
+    short_name: string;
+    description: string | null;
+    logo_url?: string | null;
+    license?: string | null;
+    tasks_count: number;
+    task_runs_count: number;
+    owner?: { id: number; name: string } | null;
+}
+
+export default function Discover({
+    engine,
+    filters,
+    results,
+}: {
+    engine: string;
+    filters: { q: string; template: string; license: string };
+    results: DiscoveredProject[];
+}) {
+    const [q, setQ] = useState(filters.q);
+    const [template, setTemplate] = useState(filters.template);
+    const [license, setLicense] = useState(filters.license);
+
+    const run = (overrides?: Partial<typeof filters>) => {
+        const next = { q, template, license, ...overrides };
+        router.get(
+            '/discover',
+            {
+                q: next.q || undefined,
+                template: next.template || undefined,
+                license: next.license || undefined,
+            },
+            { preserveState: true, replace: true }
+        );
+    };
+
+    return (
+        <AppLayout>
+            <div className="max-w-5xl mx-auto space-y-6">
+                <div className="p-6 bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
+                            Typo-Tolerant Instant Discovery
+                        </p>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-[#192036] mt-0.5">
+                            Discover Heritage &amp; Science Projects
+                        </h1>
+                        <p className="text-sm text-slate-600 mt-1">
+                            Powered by Meilisearch via Laravel Scout — search across titles, descriptions, goals, and partner attributions.
+                        </p>
+                    </div>
+                    <span className="px-3 py-1.5 text-[11px] font-mono font-bold uppercase bg-[#eef4f6] text-[#2c1f6d] border border-slate-200">
+                        Engine: {engine}
+                    </span>
+                </div>
+
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        run();
+                    }}
+                    className="p-4 bg-white border border-slate-200 shadow-xs grid sm:grid-cols-12 gap-3"
+                >
+                    <input
+                        type="search"
+                        value={q}
+                        onChange={(e) => {
+                            setQ(e.target.value);
+                            run({ q: e.target.value });
+                        }}
+                        placeholder="Search projects (try typos like 'herbrium' or 'cropmrks')…"
+                        className="sm:col-span-6 px-3.5 py-2 border border-slate-300 bg-white text-sm"
+                    />
+                    <select
+                        value={template}
+                        onChange={(e) => {
+                            setTemplate(e.target.value);
+                            run({ template: e.target.value });
+                        }}
+                        className="sm:col-span-3 px-3 py-2 border border-slate-300 bg-white text-xs"
+                    >
+                        <option value="">All Templates</option>
+                        <option value="iiif_annotator">2D IIIF Annotator</option>
+                        <option value="heritage_3d">3D / Splats</option>
+                        <option value="ocr_transcription">OCR / HTR</option>
+                        <option value="audio_transcription">Audio Transcription</option>
+                        <option value="nhm_specimen">NHM Specimen</option>
+                        <option value="inaturalist_observation">iNaturalist Biodiversity</option>
+                        <option value="medical_histology">Medical Histology</option>
+                        <option value="aerial_cropmarks">Aerial Crop Marks</option>
+                        <option value="bronze_age_index">Bronze Age Index</option>
+                        <option value="horsfield">Horsfield Archive</option>
+                    </select>
+                    <select
+                        value={license}
+                        onChange={(e) => {
+                            setLicense(e.target.value);
+                            run({ license: e.target.value });
+                        }}
+                        className="sm:col-span-3 px-3 py-2 border border-slate-300 bg-white text-xs"
+                    >
+                        <option value="">All Licenses</option>
+                        <option value="CC0-1.0">CC0-1.0</option>
+                        <option value="CC-BY-4.0">CC-BY-4.0</option>
+                    </select>
+                </form>
+
+                {results.length === 0 ? (
+                    <div className="p-10 bg-white border border-dashed border-slate-300 text-center text-sm text-slate-500">
+                        No matching public projects found.
+                    </div>
+                ) : (
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {results.map((p) => (
+                            <Link
+                                key={p.id}
+                                href={`/projects/${p.short_name}/contribute`}
+                                className="p-5 bg-white border border-slate-200 hover:border-[#2c1f6d] shadow-xs transition flex flex-col justify-between space-y-3"
+                            >
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        {p.logo_url && (
+                                            <img
+                                                src={p.logo_url}
+                                                alt={p.name}
+                                                className="h-6 max-w-[90px] object-contain"
+                                            />
+                                        )}
+                                        <span className="text-[11px] font-mono text-slate-500 ml-auto">
+                                            {p.license}
+                                        </span>
+                                    </div>
+                                    <h2 className="text-base font-bold text-[#192036]">{p.name}</h2>
+                                    <p className="text-xs text-slate-600 line-clamp-3">
+                                        {p.description}
+                                    </p>
+                                </div>
+                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                                    <span className="font-mono text-slate-500">
+                                        {p.tasks_count} tasks · {p.task_runs_count} runs
+                                    </span>
+                                    <span className="font-semibold text-[#2c1f6d]">Contribute →</span>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "heritage_3d",
+  "label": "3D GLB / Gaussian Splat Viewer (W3C)",
+  "shortLabel": "3D / Gaussian Splat",
+  "category": "Heritage & Archives",
+  "kind": "component",
+  "component": "Heritage3dPresenter",
+  "description": "Inspect 3D photogrammetry GLB meshes (with native W3C 3D spatial annotations) and Gaussian Splats.",
+  "question": "Inspect this 3D model and pin W3C spatial annotations or paradata",
+  "expectedTaskFields": ["model_url", "splat_url", "title", "question"]
+}

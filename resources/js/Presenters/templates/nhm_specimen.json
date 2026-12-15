@@ -1,0 +1,50 @@
+{
+  "slug": "nhm_specimen",
+  "label": "NHM: Herbarium & Specimen Label Transcription",
+  "shortLabel": "NHM Specimen",
+  "category": "Natural History & Science",
+  "kind": "schema",
+  "description": "3-step Darwin Core herbarium & entomology specimen label transcription with locality georeferencing.",
+  "question": "Transcribe Darwin Core metadata from this museum specimen label",
+  "expectedTaskFields": ["image_url", "manifest_url", "title"],
+  "fields": [
+    { "key": "scientificName", "label": "Scientific Name (Taxon)", "type": "text", "placeholder": "e.g. Papaver rhoeas L.", "width": "half", "step": "Taxonomy & Specimen" },
+    { "key": "family", "label": "Family", "type": "text", "placeholder": "e.g. Papaveraceae", "width": "half", "step": "Taxonomy & Specimen" },
+    { "key": "catalogNumber", "label": "Catalogue / Barcode Number", "type": "text", "placeholder": "e.g. BM000123456", "width": "half", "step": "Taxonomy & Specimen" },
+    {
+      "key": "typeStatus",
+      "label": "Type Status",
+      "type": "select",
+      "options": ["Not a type", "Holotype", "Isotype", "Syntype", "Paratype", "Lectotype"],
+      "width": "half",
+      "step": "Taxonomy & Specimen"
+    },
+    {
+      "key": "condition",
+      "label": "Specimen Condition",
+      "type": "select",
+      "options": ["Intact / Good", "Partial / Fragile", "Damaged / Pest damage", "Label obscured"],
+      "width": "full",
+      "step": "Taxonomy & Specimen"
+    },
+    { "key": "recordedBy", "label": "Collector (recordedBy)", "type": "text", "placeholder": "e.g. J. Banks & D. Solander", "width": "half", "step": "Collection & Locality" },
+    { "key": "eventDate", "label": "Collection Date (eventDate)", "type": "text", "placeholder": "YYYY-MM-DD or verbatim", "width": "half", "step": "Collection & Locality" },
+    { "key": "country", "label": "Country", "type": "text", "placeholder": "e.g. United Kingdom", "width": "half", "step": "Collection & Locality" },
+    { "key": "locality", "label": "Locality / Vice-County", "type": "text", "placeholder": "e.g. Box Hill, Surrey", "width": "half", "step": "Collection & Locality" },
+    { "key": "habitat", "label": "Habitat & Elevation", "type": "text", "placeholder": "e.g. Chalk grassland, 180m", "width": "full", "step": "Collection & Locality" },
+    {
+      "key": "location",
+      "label": "Georeference Collection Locality (click to drop pin)",
+      "type": "geopoint",
+      "width": "full",
+      "step": "Georeference & Label",
+      "mapConfig": {
+        "center": [51.5074, -0.1278],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    { "key": "verbatimLabel", "label": "Verbatim Label Transcription & Remarks", "type": "textarea", "width": "full", "step": "Georeference & Label" }
+  ]
+}

@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Laravel\Scout\Searchable;
 
 class Project extends Model
 {
+    use Searchable;
     protected $fillable = [
         'owner_id',
         'category_id',
@@ -17,6 +20,7 @@ class Project extends Model
         'description',
         'logo_url',
         'website_url',
+        'intro_media_url',
         'attribution',
         'goal_description',
         'help_steps',
@@ -128,5 +132,41 @@ class Project extends Model
     public function webhooks(): HasMany
     {
         return $this->hasMany(Webhook::class);
+    }
+
+    public function survey(): HasOne
+    {
+        return $this->hasOne(ProjectSurvey::class);
+    }
+
+    public function surveyResponses(): HasMany
+    {
+        return $this->hasMany(ProjectSurveyResponse::class);
+    }
+
+    public function shouldBeSearchable(): bool
+    {
+        return ($this->visibility ?? ($this->published ? 'public' : 'draft')) === 'public';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'short_name' => $this->short_name,
+            'description' => $this->description,
+            'goal_description' => $this->goal_description,
+            'attribution' => $this->attribution,
+            'license' => $this->license ?? 'CC-BY-4.0',
+            'visibility' => $this->visibility ?? ($this->published ? 'public' : 'draft'),
+            'template' => $this->presenter_type === 'custom_html'
+                ? 'custom_html'
+                : ($this->presenter_config['template'] ?? 'image_classification'),
+            'created_at' => $this->created_at?->timestamp ?? 0,
+        ];
     }
 }

@@ -1,0 +1,69 @@
+{
+  "slug": "inaturalist_observation",
+  "label": "iNaturalist: Wildlife & Phenology Observation",
+  "shortLabel": "Biodiversity / iNat",
+  "category": "Natural History & Science",
+  "kind": "schema",
+  "description": "Identify species, record life stage & phenology, tag microhabitats, and map observation coordinates.",
+  "question": "Identify this species and record its life stage, habitat, and location",
+  "expectedTaskFields": ["image_url", "title", "observed_on"],
+  "fields": [
+    {
+      "key": "iconicTaxon",
+      "label": "Taxonomic Group",
+      "type": "select",
+      "options": [
+        "Insects & Pollinators", "Birds", "Plants & Wildflowers",
+        "Fungi & Lichens", "Mammals", "Amphibians & Reptiles",
+        "Marine & Intertidal", "Arachnids", "Molluscs"
+      ],
+      "width": "half"
+    },
+    { "key": "speciesGuess", "label": "Species or Common Name", "type": "text", "placeholder": "e.g. Bombus terrestris (Buff-tailed Bumblebee)", "width": "half" },
+    {
+      "key": "confidence",
+      "label": "Identification Confidence",
+      "type": "select",
+      "options": ["Certain (Research Grade)", "Likely (Needs Confirmation)", "Genus / Family Only", "Uncertain"],
+      "width": "half"
+    },
+    {
+      "key": "lifeStage",
+      "label": "Life Stage / Phenology",
+      "type": "select",
+      "options": ["Adult", "Juvenile / Immature", "Larva / Caterpillar", "Egg / Pupa", "Flowering", "Fruiting / Seeding", "Budding", "Dormant"],
+      "width": "half"
+    },
+    { "key": "individualCount", "label": "Organism Count", "type": "text", "placeholder": "e.g. 1, 2-5, 10+", "width": "half" },
+    {
+      "key": "evidence",
+      "label": "Evidence of Presence",
+      "type": "select",
+      "options": ["Live Organism", "Track / Footprint", "Feather / Shell / Shed", "Nest / Burrow", "Gall / Leaf Mine", "Scat"],
+      "width": "half"
+    },
+    {
+      "key": "habitatTags",
+      "label": "Habitat & Microhabitat",
+      "type": "multiselect",
+      "options": [
+        "woodland", "hedgerow", "meadow / grassland", "urban garden", "wetland / marsh",
+        "coastal / intertidal", "heathland", "chalk downland", "deadwood", "nectar plant"
+      ],
+      "width": "full"
+    },
+    {
+      "key": "location",
+      "label": "Observation Location (click to drop pin)",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [52.3555, -1.1743],
+        "zoom": 6,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    { "key": "notes", "label": "Behaviour & Field Notes", "type": "textarea", "width": "full" }
+  ]
+}

@@ -60,6 +60,7 @@ export function useTaskPresenter<
             setError(null);
             try {
                 await citsci.saveTask(task.project_id, task.id, answer);
+                window.dispatchEvent(new CustomEvent('citsci:task-submitted', { detail: { projectShortName } }));
                 setOffset(0);
                 await loadNext(0);
             } catch (err) {

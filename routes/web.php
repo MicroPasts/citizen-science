@@ -1,31 +1,43 @@
 <?php
 
+use App\Http\Controllers\AdminTemplateController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\ProjectExportController;
+use App\Http\Controllers\ProjectSurveyController;
 use App\Http\Controllers\ProjectWebController;
+use App\Http\Controllers\QaReviewController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\VolunteerProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [DashboardController::class, 'home'])->name('home');
+Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/docs', fn () => Inertia::render('Docs'))->name('docs');
 Route::get('/leaderboard', [CommunityController::class, 'leaderboard'])->name('leaderboard');
 Route::post('/leaderboard/opt-in', [CommunityController::class, 'toggleOptIn'])
     ->middleware('auth')
     ->name('leaderboard.opt_in');
 Route::get('/analytics', [CommunityController::class, 'analytics'])->name('analytics');
+Route::get('/u/{user}', [VolunteerProfileController::class, 'show'])->name('profile.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
     Route::get('/two-factor-challenge', [TwoFactorController::class, 'showChallenge'])->name('two-factor.login');
-    Route::post('/two-factor-challenge', [TwoFactorController::class, 'verifyChallenge']);
+    Route::post('/two-factor-challenge', [TwoFactorController::class, 'verifyChallenge'])->middleware('throttle:10,1');
     Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->name('social.redirect');
     Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback');
 });
@@ -46,8 +58,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/create', [ProjectWebController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectWebController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project:short_name}/manage', [ProjectWebController::class, 'manage'])->name('projects.manage');
+    Route::get('/projects/{project:short_name}/qa', [QaReviewController::class, 'index'])->name('projects.qa');
+    Route::post('/projects/{project:short_name}/qa/{task}/approve', [QaReviewController::class, 'approve'])->name('projects.qa.approve');
     Route::get('/projects/{project:short_name}/dashboard', [CommunityController::class, 'projectDashboard'])->name('projects.dashboard');
+
+    // Classroom & Service-Learning Mode
+    Route::get('/classrooms', [ClassroomController::class, 'index'])->name('classrooms.index');
+    Route::post('/classrooms', [ClassroomController::class, 'store'])->name('classrooms.store');
+    Route::post('/classrooms/join', [ClassroomController::class, 'join'])->name('classrooms.join');
+    Route::get('/classrooms/{classroom}', [ClassroomController::class, 'show'])->name('classrooms.show');
+    Route::get('/classrooms/{classroom}/export', [ClassroomController::class, 'exportCsv'])->name('classrooms.export');
     Route::patch('/projects/{project:short_name}', [ProjectWebController::class, 'update'])->name('projects.update');
+    Route::post('/projects/{project:short_name}/logo', [ProjectWebController::class, 'uploadLogo'])->name('projects.logo.upload');
+    Route::delete('/projects/{project:short_name}/logo', [ProjectWebController::class, 'deleteLogo'])->name('projects.logo.delete');
     Route::delete('/projects/{project:short_name}', [ProjectWebController::class, 'destroy'])->name('projects.destroy');
     Route::post('/projects/{project:short_name}/invitations', [ProjectWebController::class, 'inviteUser'])->name('projects.invitations.store');
     Route::delete('/projects/{project:short_name}/invitations/{invitation}', [ProjectWebController::class, 'revokeInvitation'])->name('projects.invitations.destroy');
@@ -68,6 +91,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project:short_name}/export/tasks/{format}', [ProjectExportController::class, 'tasks'])->name('projects.export.tasks');
     Route::get('/projects/{project:short_name}/export/task-runs/{format}', [ProjectExportController::class, 'taskRuns'])->name('projects.export.task_runs');
     Route::get('/projects/{project:short_name}/export/results/{format}', [ProjectExportController::class, 'results'])->name('projects.export.results');
+    Route::put('/projects/{project:short_name}/survey', [ProjectSurveyController::class, 'update'])->name('projects.survey.update');
+    Route::get('/projects/{project:short_name}/survey/export/{format}', [ProjectSurveyController::class, 'export'])->name('projects.survey.export');
 
     // Admin RBAC Console
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
@@ -75,6 +100,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
     Route::post('/admin/users/{user}/revoke-mfa', [AdminUserController::class, 'revokeMfa'])->name('admin.users.revoke_mfa');
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+
+    // Admin Presenter Template Auto-Discovery & Governance
+    Route::get('/admin/templates', [AdminTemplateController::class, 'index'])->name('admin.templates.index');
+    Route::post('/admin/templates/{template}/toggle', [AdminTemplateController::class, 'toggle'])->name('admin.templates.toggle');
+    Route::post('/admin/templates/policy', [AdminTemplateController::class, 'updatePolicy'])->name('admin.templates.policy');
 });
 
 Route::get('/projects/{project:short_name}/contribute', [ProjectWebController::class, 'contribute'])

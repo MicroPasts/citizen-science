@@ -30,12 +30,15 @@ flowchart TB
         PG["PostgreSQL 17 + PostGIS 3.5\n(laravel-magellan, ST_ClusterDBSCAN, Audit Logs)"]
         RedisCache["Redis Cache (LRU)\n(Sessions, Cache, Task Claim Leases)"]
         RedisQueue["Redis Queue (AOF, noeviction)\n(Isolated Horizon Queues)"]
-        Meili["Meilisearch\n(Laravel Scout Faceted & Geo Discovery)"]
+        Meili["Meilisearch\n(Laravel Scout · /discover typo-tolerant facets)"]
+        S3["S3 / Cloudflare R2\n(Avatars, Project Logos, pg_dump Backups)"]
     end
 
     subgraph External["External Heritage & OAuth Integrations"]
         Museums["Museum & IIIF Sources\n(IIIF v2/v3, Change Discovery, V&A, AIC,\nCleveland, Rijksmuseum, Smithsonian, Europeana, Linked Art)"]
         OAuth["OAuth Providers\n(GitHub, Google)"]
+        Gemini["Gemini Vision (opt-in)\n(HTR drafts, captions & tags)"]
+        Flickr["Flickr / Flickr Commons API\n(per-user API key)"]
         Reducer["Optional Python Sidecar\n(HTR Text Alignment & Mask Compositing)"]
     end
 
@@ -53,6 +56,10 @@ flowchart TB
     Horizon --> PG
     Horizon -.->|"HTTP Contract + Local Fallback"| Reducer
     Horizon --> Museums
+    Horizon -.-> Gemini
+    Horizon --> Flickr
+    Horizon --> S3
+    Web --> S3
     Web --> OAuth
 ```
 
@@ -64,15 +71,19 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Crowdsourcing Engine** | Headless Task Assignment & Leasing | Atomic Redis task-claim leases (`TaskClaimService`) backed by PostgreSQL state, replication/retirement (`n_answers`), timeouts, and cursor pagination. |
 | **Consensus & Spatial** | Two-Tier Consensus Reducers | PostGIS `ST_ClusterDBSCAN` spatial clustering (`PostgisSpatialReducer`) on Horizon `critical` queue + optional stateless Python sidecar (`HttpPythonReducerClient`) with local fallback. |
-| **2D / 3D Heritage Viewers** | Native MicroPasts React Ecosystem | `@micropasts/iiif-viewer` (light DOM, 800px stage, W3C region annotator), Shadow DOM-isolated `@micropasts/glb-model-viewer` (with W3C 3D spatial annotations) & `@micropasts/splat-viewer`. |
+| **2D / 3D Heritage Viewers** | Native MicroPasts React Ecosystem | `@micropasts/iiif-viewer@1.0.27` with native W3C `rectangle` / `polygon` / `point` annotation (`annotate`, `getAnnotations()`, `getAnnotationPage()`) and a `minimalControls` zoom/rotate mode (`IiifMinimalViewer`); Shadow DOM-isolated `@micropasts/glb-model-viewer` (W3C 3D annotations) & `@micropasts/splat-viewer`. |
 | **Adaptive Forms & Maps** | Visual Studio, Multi-Step Forms & Validation | Declarative JSON schema templates with drag-and-drop field reordering, collapsible `select`/`radio`/`multiselect` choice chips, visual `GeoMapPicker` centre/zoom/basemap settings, multi-step wizard tabs, and client + server-side required-field validation & anti-XSS sanitization. |
 | **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` runs once per newly imported task in Horizon: opt-in **Gemini Vision HTR** (`ocr_draft`), **Gemini Vision Archival Caption & Tags**, or external HTR/CV webhooks (Transkribus / eScriptorium / Python). |
-| **Project Governance** | Visibility, Invitations & Co-Creators | `public`, `unlisted`, `invite_only` (email allowlist), and `draft` modes; shared ownership via `project_collaborators`; Markdown descriptions & goals; per-project Driver.js tour builder. |
-| **Security & Auth** | TOTP MFA & Social Login | Encrypted TOTP 2FA (`google2fa` + inline SVG QR + 8 recovery codes), GitHub & Google OAuth (`laravel/socialite`), safe raster-only custom avatars + circular expandable lightbox. |
+| **Project Governance** | Visibility, Invitations & Co-Creators | `public`, `unlisted`, `invite_only` (email allowlist), and `draft` modes; shared ownership via `project_collaborators`; Markdown descriptions & goals; per-project Driver.js tour builder; safe uploaded project logos; paginated **Tasks & Data** JSON inspector. |
+| **QA & Consensus Review** | Curator Review Console | `/projects/{slug}/qa` compares volunteer runs side-by-side, lets owners/co-creators/moderators edit consensus JSON, approve, and mark tasks complete. |
+| **Education** | Classrooms & Service-Learning | `/classrooms` cohorts with 8-character join codes, per-student progress against a target task count, and participation CSV export. |
+| **Discovery & Search** | Meilisearch via Laravel Scout | `/discover` and `GET /api/v1/discover` provide typo-tolerant search with `template` / `license` facets over public projects only (drafts are never indexed), with automatic PostgreSQL fallback. |
+| **Security & Auth** | TOTP MFA, Social Login & Hardening | Encrypted TOTP 2FA (`google2fa` + inline SVG QR + 8 recovery codes), GitHub & Google OAuth (`laravel/socialite`), password reset flow, HTTP rate limiting on auth & task-run endpoints, Redis-backed sessions, safe raster-only avatars (presets + uploads) with circular expandable lightbox. |
 | **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
-| **Community & Gamification** | Leaderboards, Dashboards & OpenBadges | Opt-in leaderboards with contributor breakdown drawer, global & per-project health dashboards, SVG progress indicators, and OpenBadges 2.0 JSON-LD assertions with Roman coin SVGs. |
+| **Community & Gamification** | Leaderboards, Dashboards, Profiles & OpenBadges | Opt-in leaderboards with contributor breakdown drawer, global & per-project health dashboards, SVG progress indicators, public opt-in volunteer profiles (`/u/{id}`), and OpenBadges 2.0 JSON-LD assertions with Roman coin SVGs. |
 | **Whole-System Theming** | Pluggable Institutional Themes | Drop-in themes under `themes/<slug>/` (`micropasts`, `heritage`, `default`) controlling layout, tokens, unrounded institutional logos, partner strip, and SVG social footer. |
-| **Observability** | Local Dev & Queue Monitoring | Laravel Telescope (`/telescope`), Laravel Debugbar, Laravel Horizon, and isolated cache vs. queue Redis instances. |
+| **Observability** | Local Dev & Queue Monitoring | Laravel Telescope (`/telescope`) and Horizon (`/horizon`) gated to admins, Laravel Debugbar (local only), and isolated cache vs. queue Redis instances. |
+| **Operations** | Production Docker, CI & Backups | Multi-stage `Dockerfile.prod`, `docker-compose.prod.yml`, GitHub Actions CI with PostGIS, S3/R2 storage via Flysystem, and scheduled `citsci:backup-db` gzipped `pg_dump` backups. |
 
 ---
 
@@ -80,7 +91,7 @@ flowchart TB
 
 | Template Key | Domain | Highlights |
 | :--- | :--- | :--- |
-| `iiif_annotator` | 2D IIIF Heritage | `@micropasts/iiif-viewer` deep zoom + W3C Web Annotation bounding boxes. |
+| `iiif_annotator` | 2D IIIF Heritage | `@micropasts/iiif-viewer@1.0.27` 800px stage with native W3C rectangle, polygon & point tools, live captured-regions list, and full `AnnotationPage` submission. |
 | `heritage_3d` | 3D Models & Splats | `@micropasts/glb-model-viewer` with native W3C 3D spatial annotations & `@micropasts/splat-viewer`. |
 | `bronze_age_index` | Archaeological Archives | Structured transcription of British Museum Bronze Age Index cards. |
 | `middle_east_postcards` | Archival Postcards | Date, postmark, address, message transcription, and translation fields. |
@@ -89,7 +100,7 @@ flowchart TB
 | `inaturalist_observation` | Biodiversity / Wildlife | Taxonomic group, species ID, confidence, life stage/phenology, habitat tags, and UK map pin. |
 | `medical_histology` | Medical Science | Cell Slider-style cancer cell presence, IHC/H&E stain intensity, and morphology scoring. |
 | `aerial_cropmarks` | Aerial Archaeology | Crop mark & earthwork identification, suspected period, plough risk, and map pinning. |
-| `ocr_transcription` | OCR / HTR Manuscripts | Transkribus-style line-numbered editor, HTR draft proofreading, paleography tags, zoom/rotate/Ink Boost, supports 2D images & IIIF. |
+| `ocr_transcription` | OCR / HTR Manuscripts | Transkribus-style line-numbered editor, HTR draft proofreading (`ocr_draft`), paleography tags; IIIF manifests use the minimal-controls viewer, 2D images get zoom/rotate/Ink Boost. |
 | `audio_transcription` | Oral History & Audio | Inspired by `BritishMuseumDH/audioTranscribe` — HTML5 player, ±5s skip, variable speed (`0.5×–1.5×`), one-click `[MM:SS]` timecode insertion, speaker tags. |
 | `image_classification` | General Classification | Configurable choice buttons with keyboard-friendly submission. |
 | `custom_html` | Custom HTML/JS | Sandboxed iframe runner exposing `window.CITSCI_TASK`, `window.citsciSave()`, `window.citsciSkip()` (with legacy `PYBOSSA_*` aliases). |
@@ -105,6 +116,7 @@ flowchart TB
 | **IIIF Change Discovery** | Activity Streams `OrderedCollection` | Incremental sync of updated institutional manifests. |
 | **Linked Art** | Single URL or batch JSON-LD folder upload | Parses CIDOC-CRM / Linked Art object records into tasks. |
 | **Structured Files & Lists** | CSV, JSON, Google Sheets, Image URL Lists, Generic JSON API | Instant browser upload or URL ingestion with optional `TaskPreEnricher` hook. |
+| **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time (never stored), falls back to `FLICKR_API_KEY`. |
 | **Legacy Import** | `LegacyMicroPastsProjectAdapter` | Imports legacy PyBossa / MicroPasts `project.json` + `tasks.json` bundles. |
 
 ---
@@ -114,9 +126,10 @@ flowchart TB
 | Endpoint | Format | Purpose |
 | :--- | :--- | :--- |
 | `GET /api/v1/templates` | JSON | Machine-readable catalogue of built-in presenter templates and schemas. |
+| `GET /api/v1/discover` | JSON | Meilisearch-powered project discovery (`q`, `template`, `license`). |
 | `GET /api/v1/projects/{slug}/newtask` | JSON | Assigns next available task with atomic Redis lease. |
 | `GET /api/v1/projects/{slug}/userprogress` | JSON | Returns contributor `done` / `total` task counts. |
-| `POST /api/v1/taskruns` | JSON | Submits a task run and dispatches `ReduceTaskConsensus` on `critical` queue. |
+| `POST /api/v1/taskruns` | JSON | Submits a task run (rate limited, sanitised, validated against required fields / option allowlists / geo bounds) and dispatches `ReduceTaskConsensus` on the `critical` queue. |
 | `GET /api/v1/projects/{slug}/annotations.jsonld` | W3C JSON-LD | Pure W3C Web Annotation `AnnotationCollection` (privacy-safe, `user_ip` stripped). |
 | `GET /api/v1/projects/{slug}/consensus-geojson` | GeoJSON | PostGIS spatial consensus clusters and georeferenced points. |
 | `GET /api/v1/projects/{slug}/citation.json` | JSON | DataCite-ready citable dataset metadata with contributor attribution. |
@@ -133,9 +146,11 @@ cp .env.example .env
 # 2. Boot the full stack (PHP 8.4, Nginx, PostGIS, Redis Cache, Redis Queue, Meilisearch, Horizon, Reverb)
 docker compose up -d
 
-# 3. Run migrations and seed demo projects
+# 3. Run migrations, seed demo projects, and index search
 docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan storage:link
+docker compose exec app php artisan scout:sync-index-settings
+docker compose exec app php artisan scout:import "App\Models\Project"
 
 # 4. Build frontend assets
 docker compose run --rm node npm run build
@@ -147,9 +162,19 @@ Open **`http://localhost:8080`** in your browser.
 ### Development & Monitoring URLs
 - **Application**: `http://localhost:8080`
 - **Documentation & API Guide**: `http://localhost:8080/docs`
-- **Laravel Telescope**: `http://localhost:8080/telescope`
+- **Discover (Meilisearch)**: `http://localhost:8080/discover`
+- **Classrooms**: `http://localhost:8080/classrooms`
+- **Laravel Telescope / Horizon (admin only)**: `http://localhost:8080/telescope`, `http://localhost:8080/horizon`
 - **Admin RBAC & Export Audit Console**: `http://localhost:8080/admin/users`
 - **User Security, MFA & Avatar Settings**: `http://localhost:8080/settings/security`
+
+### Running Tests
+
+```bash
+docker compose exec -e DB_CONNECTION=pgsql app php artisan test --filter="ProductionHardeningTest|MeilisearchDiscoveryTest"
+```
+
+Covers auth/MFA, password reset routes, co-creator RBAC, audited exports, task-run validation & XSS stripping, and live Meilisearch typo tolerance & facets.
 
 ### Optional OAuth & Theme Environment Variables
 
@@ -164,6 +189,25 @@ GOOGLE_CLIENT_SECRET=
 # Optional Opt-In AI Pre-Enrichment (Gemini Vision HTR & Archival Tagging)
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
+
+# Optional server-wide Flickr key (users can supply their own at import)
+FLICKR_API_KEY=
+
+# Storage targets (public locally, s3 in production)
+AVATAR_DISK=public
+BACKUP_DISK=local
 ```
+
+---
+
+## Production Deployment
+
+1. Copy [`.env.production.example`](.env.production.example) to `.env` and fill in strong DB / Meilisearch / Reverb secrets, S3 or R2 credentials (`FILESYSTEM_DISK`, `AVATAR_DISK`, `BACKUP_DISK=s3`), a transactional mailer (e.g. `RESEND_API_KEY`), and any OAuth / Gemini / Flickr keys.
+2. Build and boot: `docker compose -f docker-compose.prod.yml up -d --build`
+3. Migrate and index: `docker compose -f docker-compose.prod.yml exec app php artisan migrate --force` then `scout:sync-index-settings` and `scout:import "App\Models\Project"`.
+4. Terminate TLS in front (Caddy / Nginx / Cloudflare), proxying HTTPS → port 80 and WSS → 8081 for Reverb.
+5. The `scheduler` service runs `citsci:backup-db` daily at 02:30 UTC.
+
+CI runs on every push / PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 See [`themes/README.md`](themes/README.md) for creating custom institutional themes.

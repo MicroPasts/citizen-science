@@ -1,0 +1,13 @@
+{
+  "slug": "text_transcription",
+  "label": "Text / Image Transcription",
+  "shortLabel": "Transcription",
+  "category": "General Crowdsourcing",
+  "kind": "schema",
+  "description": "General-purpose single or multi-field image and document transcription.",
+  "question": "Transcribe or annotate the item below",
+  "expectedTaskFields": ["image_url", "manifest_url", "text", "question"],
+  "fields": [
+    { "key": "transcription", "label": "Transcription", "type": "textarea", "width": "full", "required": true }
+  ]
+}

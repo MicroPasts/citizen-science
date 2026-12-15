@@ -41,6 +41,11 @@ export default function Login() {
                             required
                         />
                         {errors.password && <p className="text-sm text-red-600 mt-1">{errors.password}</p>}
+                        <div className="mt-1.5 text-right">
+                            <Link href="/forgot-password" className="text-xs font-medium text-[var(--theme-accent)] hover:underline">
+                                Forgot your password?
+                            </Link>
+                        </div>
                     </div>
                     <button
                         type="submit"

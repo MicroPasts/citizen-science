@@ -3,9 +3,11 @@ import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import type { PresenterField } from './templatePresets';
 import GeoMapPicker from './GeoMapPicker';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import IiifMinimalViewer from './IiifMinimalViewer';
 
 interface GenericTaskInfo {
     image_url?: string;
+    manifest_url?: string;
     url_b?: string;
     url_m?: string;
     text?: string;
@@ -130,7 +132,9 @@ export default function AdaptiveFormPresenter({
                             </button>
                         )}
                     </div>
-                    {imageUrl && (
+                    {info.manifest_url ? (
+                        <IiifMinimalViewer manifestUrl={info.manifest_url} height="480px" />
+                    ) : imageUrl ? (
                         <div className="overflow-hidden rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
                             <img
                                 src={imageUrl}
@@ -139,7 +143,7 @@ export default function AdaptiveFormPresenter({
                                 className="max-h-[520px] w-auto object-contain transition-transform duration-200"
                             />
                         </div>
-                    )}
+                    ) : null}
                     {info.text && (
                         <blockquote className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm leading-relaxed whitespace-pre-wrap">
                             {info.text}
