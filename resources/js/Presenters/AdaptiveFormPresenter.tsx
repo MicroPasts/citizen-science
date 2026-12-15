@@ -195,6 +195,41 @@ export default function AdaptiveFormPresenter({
                                             </option>
                                         ))}
                                     </select>
+                                ) : field.type === 'radio' ? (
+                                    <div className="flex flex-wrap gap-2 p-2.5 border border-slate-200 bg-slate-50/60">
+                                        {(field.options ?? []).map((opt) => {
+                                            const checked = String(values[field.key] ?? '') === opt;
+                                            return (
+                                                <label
+                                                    key={opt}
+                                                    className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold border cursor-pointer transition ${
+                                                        checked
+                                                            ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                                                    }`}
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name={`field-${field.key}`}
+                                                        value={opt}
+                                                        checked={checked}
+                                                        onChange={() =>
+                                                            setValues((p) => ({ ...p, [field.key]: opt }))
+                                                        }
+                                                        className="sr-only"
+                                                    />
+                                                    <span
+                                                        className={`w-2.5 h-2.5 rounded-full border ${
+                                                            checked
+                                                                ? 'bg-[#f59e0b] border-white'
+                                                                : 'border-slate-400 bg-white'
+                                                        }`}
+                                                    />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
                                 ) : field.type === 'multiselect' ? (
                                     <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
                                         {(field.options ?? []).map((opt) => {

@@ -8,7 +8,7 @@ export interface MapFieldConfig {
 export interface PresenterField {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'select' | 'multiselect' | 'geopoint';
+    type: 'text' | 'textarea' | 'select' | 'radio' | 'multiselect' | 'geopoint';
     placeholder?: string;
     options?: string[];
     width?: 'half' | 'full';

@@ -460,89 +460,306 @@ export default function ManageProject({ project }: { project: ManagedProject }) 
                                                 )}
                                             </div>
                                         ) : (
-                                        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                        <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
                                             {(settingsForm.data.presenter_config.schema ?? []).map(
-                                                (field, idx) => (
-                                                    <div
-                                                        key={`${field.key}-${idx}`}
-                                                        className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-slate-50 border border-slate-200"
-                                                    >
-                                                        <input
-                                                            type="text"
-                                                            value={field.label}
-                                                            onChange={(e) => {
-                                                                const updated = [
-                                                                    ...(settingsForm.data.presenter_config.schema ?? []),
-                                                                ];
-                                                                updated[idx] = { ...field, label: e.target.value };
-                                                                settingsForm.setData('presenter_config', {
-                                                                    ...settingsForm.data.presenter_config,
-                                                                    schema: updated,
-                                                                });
-                                                            }}
-                                                            placeholder="Field label"
-                                                            className="col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                                                        />
-                                                        <select
-                                                            value={field.type}
-                                                            onChange={(e) => {
-                                                                const updated = [
-                                                                    ...(settingsForm.data.presenter_config.schema ?? []),
-                                                                ];
-                                                                updated[idx] = {
-                                                                    ...field,
-                                                                    type: e.target.value as PresenterField['type'],
-                                                                };
-                                                                settingsForm.setData('presenter_config', {
-                                                                    ...settingsForm.data.presenter_config,
-                                                                    schema: updated,
-                                                                });
-                                                            }}
-                                                            className="col-span-3 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                                                (field, idx) => {
+                                                    const updateField = (patch: Partial<PresenterField>) => {
+                                                        const updated = [
+                                                            ...(settingsForm.data.presenter_config.schema ?? []),
+                                                        ];
+                                                        updated[idx] = { ...field, ...patch };
+                                                        settingsForm.setData('presenter_config', {
+                                                            ...settingsForm.data.presenter_config,
+                                                            schema: updated,
+                                                        });
+                                                    };
+                                                    const needsOptions =
+                                                        field.type === 'select' ||
+                                                        field.type === 'radio' ||
+                                                        field.type === 'multiselect';
+
+                                                    return (
+                                                        <div
+                                                            key={`${field.key}-${idx}`}
+                                                            className="p-3 bg-slate-50 border border-slate-200 space-y-2.5"
                                                         >
-                                                            <option value="text">Text</option>
-                                                            <option value="textarea">Textarea</option>
-                                                            <option value="select">Select</option>
-                                                            <option value="multiselect">Multi-Select</option>
-                                                            <option value="geopoint">Geo Map</option>
-                                                        </select>
-                                                        <select
-                                                            value={field.width ?? 'full'}
-                                                            onChange={(e) => {
-                                                                const updated = [
-                                                                    ...(settingsForm.data.presenter_config.schema ?? []),
-                                                                ];
-                                                                updated[idx] = {
-                                                                    ...field,
-                                                                    width: e.target.value as 'half' | 'full',
-                                                                };
-                                                                settingsForm.setData('presenter_config', {
-                                                                    ...settingsForm.data.presenter_config,
-                                                                    schema: updated,
-                                                                });
-                                                            }}
-                                                            className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                                                        >
-                                                            <option value="full">Full</option>
-                                                            <option value="half">Half</option>
-                                                        </select>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                const updated = (
-                                                                    settingsForm.data.presenter_config.schema ?? []
-                                                                ).filter((_, i) => i !== idx);
-                                                                settingsForm.setData('presenter_config', {
-                                                                    ...settingsForm.data.presenter_config,
-                                                                    schema: updated,
-                                                                });
-                                                            }}
-                                                            className="col-span-2 px-2 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    </div>
-                                                )
+                                                            <div className="grid grid-cols-12 gap-2 items-center">
+                                                                <input
+                                                                    type="text"
+                                                                    value={field.label}
+                                                                    onChange={(e) => updateField({ label: e.target.value })}
+                                                                    placeholder="Field label"
+                                                                    className="col-span-4 px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                />
+                                                                <select
+                                                                    value={field.type}
+                                                                    onChange={(e) => {
+                                                                        const nextType = e.target.value as PresenterField['type'];
+                                                                        const patch: Partial<PresenterField> = { type: nextType };
+                                                                        if (
+                                                                            (nextType === 'select' ||
+                                                                                nextType === 'radio' ||
+                                                                                nextType === 'multiselect') &&
+                                                                            (!field.options || field.options.length === 0)
+                                                                        ) {
+                                                                            patch.options = ['Option 1', 'Option 2'];
+                                                                        }
+                                                                        updateField(patch);
+                                                                    }}
+                                                                    className="col-span-3 px-2 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                >
+                                                                    <option value="text">Text</option>
+                                                                    <option value="textarea">Textarea</option>
+                                                                    <option value="select">Select Dropdown</option>
+                                                                    <option value="radio">Radio Buttons</option>
+                                                                    <option value="multiselect">Multi-Select</option>
+                                                                    <option value="geopoint">Geo Map</option>
+                                                                </select>
+                                                                <select
+                                                                    value={field.width ?? 'full'}
+                                                                    onChange={(e) =>
+                                                                        updateField({
+                                                                            width: e.target.value as 'half' | 'full',
+                                                                        })
+                                                                    }
+                                                                    className="col-span-2 px-2 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                >
+                                                                    <option value="full">Full</option>
+                                                                    <option value="half">Half</option>
+                                                                </select>
+                                                                <input
+                                                                    type="text"
+                                                                    value={field.step ?? ''}
+                                                                    onChange={(e) =>
+                                                                        updateField({
+                                                                            step: e.target.value || undefined,
+                                                                        })
+                                                                    }
+                                                                    placeholder="Step (optional)"
+                                                                    className="col-span-2 px-2 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const updated = (
+                                                                            settingsForm.data.presenter_config.schema ?? []
+                                                                        ).filter((_, i) => i !== idx);
+                                                                        settingsForm.setData('presenter_config', {
+                                                                            ...settingsForm.data.presenter_config,
+                                                                            schema: updated,
+                                                                        });
+                                                                    }}
+                                                                    className="col-span-1 px-1.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                                                                    title="Remove field"
+                                                                >
+                                                                    ×
+                                                                </button>
+                                                            </div>
+
+                                                            {needsOptions && (
+                                                                <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {(field.options ?? []).map((opt, optIdx) => (
+                                                                            <span
+                                                                                key={`${opt}-${optIdx}`}
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-300 text-xs font-medium text-slate-800"
+                                                                            >
+                                                                                <span>{opt}</span>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        updateField({
+                                                                                            options: (field.options ?? []).filter(
+                                                                                                (_, i) => i !== optIdx
+                                                                                            ),
+                                                                                        })
+                                                                                    }
+                                                                                    className="text-slate-400 hover:text-red-600 font-bold cursor-pointer"
+                                                                                    aria-label={`Remove ${opt}`}
+                                                                                >
+                                                                                    ×
+                                                                                </button>
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                    <div className="flex gap-2">
+                                                                        <input
+                                                                            type="text"
+                                                                            placeholder="Add option(s) — press Enter (comma-separated supported)"
+                                                                            onKeyDown={(e) => {
+                                                                                if (e.key !== 'Enter') return;
+                                                                                e.preventDefault();
+                                                                                const raw = e.currentTarget.value.trim();
+                                                                                if (!raw) return;
+                                                                                const additions = raw
+                                                                                    .split(',')
+                                                                                    .map((s) => s.trim())
+                                                                                    .filter(Boolean);
+                                                                                if (additions.length === 0) return;
+                                                                                updateField({
+                                                                                    options: [
+                                                                                        ...(field.options ?? []),
+                                                                                        ...additions,
+                                                                                    ],
+                                                                                });
+                                                                                e.currentTarget.value = '';
+                                                                            }}
+                                                                            className="flex-1 px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                            {field.type === 'geopoint' && (
+                                                                <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#2c1f6d]">
+                                                                            Geo Map Settings
+                                                                        </span>
+                                                                        <select
+                                                                            value=""
+                                                                            onChange={(e) => {
+                                                                                const presets: Record<string, { center: [number, number]; zoom: number }> = {
+                                                                                    uk: { center: [54.0, -2.5], zoom: 6 },
+                                                                                    london: { center: [51.5074, -0.1278], zoom: 10 },
+                                                                                    jordan: { center: [30.3285, 35.4444], zoom: 7 },
+                                                                                    mediterranean: { center: [37.9838, 23.7275], zoom: 5 },
+                                                                                    europe: { center: [48.8566, 10.0], zoom: 4 },
+                                                                                    world: { center: [20.0, 0.0], zoom: 2 },
+                                                                                };
+                                                                                const p = presets[e.target.value];
+                                                                                if (!p) return;
+                                                                                updateField({
+                                                                                    mapConfig: {
+                                                                                        ...field.mapConfig,
+                                                                                        center: p.center,
+                                                                                        zoom: p.zoom,
+                                                                                    },
+                                                                                });
+                                                                            }}
+                                                                            className="px-2 py-1 border border-slate-200 bg-white text-[11px]"
+                                                                        >
+                                                                            <option value="">Jump to region preset…</option>
+                                                                            <option value="uk">United Kingdom (54.0, -2.5)</option>
+                                                                            <option value="london">London (51.51, -0.13)</option>
+                                                                            <option value="jordan">Jordan / Petra (30.33, 35.44)</option>
+                                                                            <option value="mediterranean">Mediterranean (37.98, 23.73)</option>
+                                                                            <option value="europe">Europe (48.86, 10.0)</option>
+                                                                            <option value="world">World View (20.0, 0.0)</option>
+                                                                        </select>
+                                                                    </div>
+
+                                                                    <div className="grid grid-cols-3 gap-2">
+                                                                        <div>
+                                                                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                                                                                Center Lat
+                                                                            </label>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="0.0001"
+                                                                                value={field.mapConfig?.center?.[0] ?? 51.5074}
+                                                                                onChange={(e) =>
+                                                                                    updateField({
+                                                                                        mapConfig: {
+                                                                                            ...field.mapConfig,
+                                                                                            center: [
+                                                                                                parseFloat(e.target.value) || 0,
+                                                                                                field.mapConfig?.center?.[1] ?? 0,
+                                                                                            ],
+                                                                                        },
+                                                                                    })
+                                                                                }
+                                                                                className="w-full px-2 py-1 border border-slate-200 bg-white text-xs font-mono"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                                                                                Center Lng
+                                                                            </label>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="0.0001"
+                                                                                value={field.mapConfig?.center?.[1] ?? -0.1278}
+                                                                                onChange={(e) =>
+                                                                                    updateField({
+                                                                                        mapConfig: {
+                                                                                            ...field.mapConfig,
+                                                                                            center: [
+                                                                                                field.mapConfig?.center?.[0] ?? 0,
+                                                                                                parseFloat(e.target.value) || 0,
+                                                                                            ],
+                                                                                        },
+                                                                                    })
+                                                                                }
+                                                                                className="w-full px-2 py-1 border border-slate-200 bg-white text-xs font-mono"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                                                                                Zoom (1–18)
+                                                                            </label>
+                                                                            <input
+                                                                                type="number"
+                                                                                min={1}
+                                                                                max={18}
+                                                                                value={field.mapConfig?.zoom ?? 6}
+                                                                                onChange={(e) =>
+                                                                                    updateField({
+                                                                                        mapConfig: {
+                                                                                            ...field.mapConfig,
+                                                                                            zoom: Math.min(18, Math.max(1, parseInt(e.target.value, 10) || 6)),
+                                                                                        },
+                                                                                    })
+                                                                                }
+                                                                                className="w-full px-2 py-1 border border-slate-200 bg-white text-xs font-mono"
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div className="grid sm:grid-cols-12 gap-2 items-end">
+                                                                        <div className="sm:col-span-8">
+                                                                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                                                                                Basemap Tile URL
+                                                                            </label>
+                                                                            <input
+                                                                                type="text"
+                                                                                value={
+                                                                                    field.mapConfig?.tileUrl ??
+                                                                                    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+                                                                                }
+                                                                                onChange={(e) =>
+                                                                                    updateField({
+                                                                                        mapConfig: {
+                                                                                            ...field.mapConfig,
+                                                                                            tileUrl: e.target.value,
+                                                                                        },
+                                                                                    })
+                                                                                }
+                                                                                className="w-full px-2 py-1 border border-slate-200 bg-white text-xs font-mono"
+                                                                            />
+                                                                        </div>
+                                                                        <div className="sm:col-span-4 flex items-center gap-2 pb-1">
+                                                                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    checked={field.mapConfig?.enableSearch ?? true}
+                                                                                    onChange={(e) =>
+                                                                                        updateField({
+                                                                                            mapConfig: {
+                                                                                                ...field.mapConfig,
+                                                                                                enableSearch: e.target.checked,
+                                                                                            },
+                                                                                        })
+                                                                                    }
+                                                                                />
+                                                                                Place search
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                }
                                             )}
                                         </div>
                                         )}
