@@ -1,0 +1,109 @@
+{
+  "slug": "fossil_identification",
+  "label": "Fossil Identification",
+  "shortLabel": "Fossil ID",
+  "category": "Natural World & Geology",
+  "kind": "schema",
+  "description": "Identify fossils in museum and field photographs and record preservation and find location.",
+  "question": "Identify the fossil shown in the photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "fossilGroup",
+      "label": "Fossil group",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "Ammonite",
+        "Trilobite",
+        "Brachiopod",
+        "Bivalve or gastropod",
+        "Coral",
+        "Echinoderm",
+        "Vertebrate bone or tooth",
+        "Plant fossil",
+        "Trace fossil",
+        "Unsure"
+      ]
+    },
+    {
+      "key": "preservation",
+      "label": "Preservation",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Whole specimen",
+        "Partial specimen",
+        "Fragment",
+        "Cast or mould"
+      ]
+    },
+    {
+      "key": "hostRock",
+      "label": "Surrounding rock",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Limestone",
+        "Sandstone",
+        "Shale or mudstone",
+        "Flint or chert",
+        "Other",
+        "Unknown"
+      ]
+    },
+    {
+      "key": "confidence",
+      "label": "Confidence in identification",
+      "type": "rating",
+      "width": "half",
+      "ratingConfig": {
+        "min": 1,
+        "max": 5,
+        "minLabel": "Low",
+        "maxLabel": "High",
+        "style": "numbers"
+      }
+    },
+    {
+      "key": "size",
+      "label": "Size (if a scale is visible)",
+      "type": "measurement",
+      "width": "full",
+      "measurementConfig": {
+        "units": [
+          "mm",
+          "cm"
+        ],
+        "min": 0,
+        "step": "any",
+        "allowUncertain": true
+      }
+    },
+    {
+      "key": "location",
+      "label": "Find location (if known)",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

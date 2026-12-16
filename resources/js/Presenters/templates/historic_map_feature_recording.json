@@ -1,0 +1,78 @@
+{
+  "slug": "historic_map_feature_recording",
+  "label": "Historic Map Feature Recording",
+  "shortLabel": "Historic Maps",
+  "category": "Geography & Maps",
+  "kind": "schema",
+  "description": "Record place names and landscape features shown on historic maps to study how the land has changed.",
+  "question": "Record the features and place names shown on this historic map",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "features",
+      "label": "Features present",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Settlements",
+        "Roads and tracks",
+        "Rivers and streams",
+        "Woodland",
+        "Field boundaries",
+        "Industrial sites",
+        "Railways",
+        "Churches and chapels",
+        "Mills",
+        "Coastline"
+      ]
+    },
+    {
+      "key": "placeName",
+      "label": "Main place name on the map",
+      "type": "text",
+      "width": "half"
+    },
+    {
+      "key": "mapYear",
+      "label": "Date printed on the map",
+      "type": "text",
+      "width": "half",
+      "placeholder": "e.g. 1888"
+    },
+    {
+      "key": "location",
+      "label": "Pin the centre of the area shown",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "legibility",
+      "label": "Legibility of the map",
+      "type": "radio",
+      "width": "full",
+      "options": [
+        "Clear",
+        "Partly legible",
+        "Illegible"
+      ]
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

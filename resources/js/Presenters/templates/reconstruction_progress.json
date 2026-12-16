@@ -1,0 +1,86 @@
+{
+  "slug": "reconstruction_progress",
+  "label": "Reconstruction and Recovery Progress",
+  "shortLabel": "Recovery Progress",
+  "category": "Heritage & Resilience",
+  "kind": "schema",
+  "description": "Record the stage of recovery of places affected by disasters, from repeated photographs.",
+  "question": "What stage of recovery does this photograph show?",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "stage",
+      "label": "Recovery stage",
+      "type": "radio",
+      "width": "full",
+      "required": true,
+      "options": [
+        "Abandoned or untouched",
+        "Being made safe",
+        "Under reconstruction",
+        "Restored and in use"
+      ]
+    },
+    {
+      "key": "signs",
+      "label": "Visible signs",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Cranes or machinery",
+        "Scaffolding",
+        "Temporary housing",
+        "Boarded-up buildings",
+        "Rubble",
+        "People and street activity",
+        "New construction",
+        "Memorials or public art"
+      ]
+    },
+    {
+      "key": "communityUse",
+      "label": "Is the space being used by the community?",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Yes",
+        "Partly",
+        "No",
+        "Unsure"
+      ]
+    },
+    {
+      "key": "eventDate",
+      "label": "Date the photo was taken",
+      "type": "date",
+      "width": "half",
+      "dateConfig": {
+        "allowApproximate": true
+      }
+    },
+    {
+      "key": "location",
+      "label": "Where was the photo taken?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          41.9,
+          12.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

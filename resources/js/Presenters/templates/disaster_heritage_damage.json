@@ -1,0 +1,104 @@
+{
+  "slug": "disaster_heritage_damage",
+  "label": "Disaster Damage to Heritage Buildings",
+  "shortLabel": "Heritage Damage",
+  "category": "Heritage & Resilience",
+  "kind": "schema",
+  "description": "Assess earthquake and disaster damage to historic buildings from photographs to support recovery planning.",
+  "question": "Assess the damage to the historic building in this photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "buildingType",
+      "label": "Building type",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "Church or chapel",
+        "Castle or fortification",
+        "Palace or civic building",
+        "Historic house",
+        "Bell tower",
+        "Town wall or gate",
+        "Bridge",
+        "Other"
+      ]
+    },
+    {
+      "key": "damageLevel",
+      "label": "Damage level",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "None or negligible",
+        "Slight",
+        "Moderate",
+        "Heavy",
+        "Destroyed"
+      ]
+    },
+    {
+      "key": "damagedElements",
+      "label": "Damaged elements",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Roof",
+        "Facade",
+        "Load-bearing walls",
+        "Tower or spire",
+        "Vaults or arches",
+        "Floors",
+        "Decorative features"
+      ]
+    },
+    {
+      "key": "emergencyMeasures",
+      "label": "Emergency measures visible",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Scaffolding",
+        "Timber props or bracing",
+        "Tarpaulin cover",
+        "Safety fencing",
+        "Rubble cleared",
+        "None visible"
+      ]
+    },
+    {
+      "key": "eventDate",
+      "label": "Date the photo was taken",
+      "type": "date",
+      "width": "half",
+      "dateConfig": {
+        "allowApproximate": true
+      }
+    },
+    {
+      "key": "location",
+      "label": "Where was the photo taken?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          41.9,
+          12.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

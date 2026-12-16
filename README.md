@@ -90,21 +90,37 @@ flowchart TB
 
 ## Built-in Presenter Templates
 
-| Template Key | Domain | Highlights |
-| :--- | :--- | :--- |
-| `iiif_annotator` | 2D IIIF Heritage | `@micropasts/iiif-viewer@1.0.27` 800px stage with native W3C rectangle, polygon & point tools, live captured-regions list, and full `AnnotationPage` submission. |
-| `heritage_3d` | 3D Models & Splats | `@micropasts/glb-model-viewer` with native W3C 3D spatial annotations & `@micropasts/splat-viewer`. |
-| `bronze_age_index` | Archaeological Archives | Structured transcription of British Museum Bronze Age Index cards. |
-| `middle_east_postcards` | Archival Postcards | Date, postmark, address, message transcription, and translation fields. |
-| `horsfield` | Archival Geo-Tagging | Multi-select subject/activity tags, Pleiades gazetteer places, and Leaflet map pin. |
-| `nhm_specimen` | Natural History | 3-step Darwin Core herbarium & entomology label transcription + locality georeferencing. |
-| `inaturalist_observation` | Biodiversity / Wildlife | Taxonomic group, species ID, confidence, life stage/phenology, habitat tags, and UK map pin. |
-| `medical_histology` | Medical Science | Cell Slider-style cancer cell presence, IHC/H&E stain intensity, and morphology scoring. |
-| `aerial_cropmarks` | Aerial Archaeology | Crop mark & earthwork identification, suspected period, plough risk, and map pinning. |
-| `ocr_transcription` | OCR / HTR Manuscripts | Transkribus-style line-numbered editor, HTR draft proofreading (`ocr_draft`), paleography tags; IIIF manifests use the minimal-controls viewer, 2D images get zoom/rotate/Ink Boost. |
-| `audio_transcription` | Oral History & Audio | Inspired by `BritishMuseumDH/audioTranscribe` — HTML5 player, ±5s skip, variable speed (`0.5×–1.5×`), one-click `[MM:SS]` timecode insertion, speaker tags. |
-| `image_classification` | General Classification | Configurable choice buttons with keyboard-friendly submission. |
-| `custom_html` | Custom HTML/JS | Sandboxed iframe runner exposing `window.CITSCI_TASK`, `window.citsciSave()`, `window.citsciSkip()` (with legacy `PYBOSSA_*` aliases). |
+| Template Key | Kind | Category | Highlights |
+| :--- | :--- | :--- | :--- |
+| `iiif_annotator` | `component` | Heritage & Archives | `@micropasts/iiif-viewer@1.0.27` 800px stage with native W3C rectangle, polygon & point tools, live captured-regions list, and full `AnnotationPage` submission. |
+| `heritage_3d` | `component` | Heritage & Archives | `@micropasts/glb-model-viewer` with native W3C 3D spatial annotations & `@micropasts/splat-viewer`. |
+| `ocr_transcription` | `component` | Heritage & Archives | Transkribus-style line-numbered editor, HTR draft proofreading (`ocr_draft`), paleography tags; IIIF manifests use the minimal-controls viewer, 2D images get zoom/rotate/Ink Boost. |
+| `audio_transcription` | `component` | Audio & Oral History | Inspired by `BritishMuseumDH/audioTranscribe` — HTML5 player, ±5s skip, variable speed (`0.5×–1.5×`), one-click `[MM:SS]` timecode insertion, speaker tags. |
+| `image_classification` | `component` | General Crowdsourcing | Fast multi-button image triage and classification with customizable choice buttons. |
+| `text_transcription` | `component` | General Crowdsourcing | General-purpose single or multi-field image and document transcription. |
+| `custom_html` | `component` | Custom HTML/JS | Sandboxed iframe runner exposing `window.CITSCI_TASK`, `window.citsciSave()`, `window.citsciSkip()` (with legacy `PYBOSSA_*` aliases). |
+| `bronze_age_index` | `schema` | Heritage & Archives | Structured archival index card transcription for museum artefact catalogues. |
+| `middle_east_postcards` | `schema` | Heritage & Archives | Rotatable postcard viewer with date, recipient address, message transcription, and translation fields. |
+| `horsfield` | `schema` | Heritage & Archives | Archival photograph tagging with multi-select vocabularies, Pleiades gazetteer places, and interactive Leaflet map pin. |
+| `aerial_cropmarks` | `schema` | Heritage & Archives | Identify buried archaeological crop marks, ring ditches, and enclosures from aerial imagery and pin coordinates. |
+| `historic_photo_cataloguing` | `schema` | Heritage & Archives | Describe the subject, date, place and visible text of historic photographs from museum and archive collections. |
+| `disaster_heritage_damage` | `schema` | Heritage & Resilience | Assess earthquake and disaster damage to historic buildings from photographs to support recovery planning. |
+| `place_memory_recording` | `schema` | Heritage & Resilience | Capture community memories and meanings linked to places shown in photographs, especially places changed by disaster. |
+| `reconstruction_progress` | `schema` | Heritage & Resilience | Record the stage of recovery of places affected by disasters, from repeated photographs. |
+| `accession_register_transcription` | `schema` | Museum Collections | Transcribe handwritten museum accession register entries so historic acquisitions become searchable. |
+| `museum_object_cataloguing` | `schema` | Museum Collections | Record object type, materials, size, markings and a short description from museum object photographs. |
+| `object_condition_report` | `schema` | Museum Collections | Help conservators prioritise collections by recording visible damage and deterioration in object photographs. |
+| `object_photo_quality_check` | `schema` | Museum Collections | Review digitised object photographs and flag those that need reshooting before going online. |
+| `coastal_change_monitoring` | `schema` | Geography & Maps | Record signs of coastal erosion, defences and change from shoreline photographs. |
+| `flood_evidence_recording` | `schema` | Geography & Maps | Record flood type, depth and affected features from photographs of flood events. |
+| `historic_map_feature_recording` | `schema` | Geography & Maps | Record place names and landscape features shown on historic maps to study how the land has changed. |
+| `landscape_land_cover` | `schema` | Geography & Maps | Classify land cover, human influence and visible features in landscape photographs. |
+| `nhm_specimen` | `schema` | Natural History & Science | 3-step Darwin Core herbarium & entomology specimen label transcription with locality georeferencing. |
+| `inaturalist_observation` | `schema` | Natural History & Science | Identify species, record life stage & phenology, tag microhabitats, and map observation coordinates. |
+| `medical_histology` | `schema` | Natural History & Science | Cell Slider-style pathology scoring of stained tissue micrographs (cell presence, IHC/H&E intensity, nuclear morphology). |
+| `fossil_identification` | `schema` | Natural World & Geology | Identify fossils in museum and field photographs and record preservation and find location. |
+| `rock_mineral_description` | `schema` | Natural World & Geology | Describe rock and mineral specimens from geology collections: type, colour, grain size and visible features. |
+| `weather_diary_transcription` | `schema` | Natural World & Geology | Transcribe historic weather observations from diaries and logbooks to support climate research. |
 
 ### Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)
 
@@ -126,6 +142,39 @@ Schema-based presenters (editable visually in **Manage → Presenter Studio**) s
 | `color` | `colorConfig` | Named color palette swatches (with text labels) plus optional custom hex color picker. |
 
 > **GeoNames Setup**: The `geonames` field requires a free GeoNames account username (the shared `demo` account is rate-limited). Register at https://www.geonames.org/login, enable **Free Web Services** on your GeoNames account page, and set `GEONAMES_USERNAME=<your_username>` in `.env`.
+
+### Creating a New Presenter Template (Preset)
+
+Templates are auto-discovered at build time — no registry or PHP changes are needed. Everything lives in `resources/js/Presenters/`:
+
+1. **Add a manifest** at `resources/js/Presenters/templates/<slug>.json`. `templatePresets.ts` globs `./templates/*.json` via `import.meta.glob`; the `slug` (or filename) becomes the template key.
+
+   ```json
+   {
+     "slug": "my_template",
+     "label": "My Template",
+     "shortLabel": "My Tpl",
+     "category": "Archaeology",
+     "kind": "schema",
+     "description": "Shown in the template picker.",
+     "question": "What do you see in this image?",
+     "fields": [
+       { "key": "title", "label": "Title", "type": "text", "required": true },
+       { "key": "period", "label": "Period", "type": "select", "options": ["Roman", "Medieval"] }
+     ]
+   }
+   ```
+
+2. **Pick a `kind`**:
+   - `schema`: rendered by `AdaptiveFormPresenter` from the `fields` array (see field types above). It is also registered in `TEMPLATE_PRESETS`, so it appears as an editable preset in **Manage → Presenter Studio**. No React code required.
+   - `component`: set `"component": "MyTemplatePresenter"` and create `resources/js/Presenters/MyTemplatePresenter.tsx` with a default-exported React component. `PresenterRenderer.tsx` auto-discovers every `./*Presenter.tsx` file and maps it by filename. Component templates are not editable presets in the Studio.
+
+3. **Optional keys**: `expectedTaskFields` lists task input keys the presenter reads; `shortLabel` is used for compact labels in `PRESENTER_LABELS`.
+
+4. **Rebuild** with `npm run dev` (or `npm run build`) and select the template in the project's presenter settings.
+
+5. **Document it**: add a row to the *Built-in Presenter Templates* table above.
+
 
 ---
 
@@ -266,7 +315,7 @@ Open **`http://localhost:8080`** in your browser.
 
 #### Backend Unit & Feature Suite (PHPUnit)
 
-Run the full PHPUnit suite (31 tests covering unit services and feature workflows) against PostgreSQL inside Docker:
+Run the full PHPUnit suite (44 tests covering unit services and feature workflows) against PostgreSQL inside Docker:
 
 ```bash
 docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php artisan test --compact

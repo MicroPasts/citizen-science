@@ -1,6 +1,7 @@
 import React from 'react';
 import { router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import AdminSubNav from '../../Components/Admin/AdminSubNav';
 
 interface ManagedTemplate {
     id: number;
@@ -25,6 +26,7 @@ export default function AdminTemplates({
 
     return (
         <AppLayout>
+            <AdminSubNav />
             <div className="max-w-5xl mx-auto space-y-6">
                 <div className="p-6 sm:p-7 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-xs flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -102,7 +104,7 @@ export default function AdminTemplates({
                                         {t.category}
                                     </td>
                                     <td className="py-3.5 px-4">
-                                        <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
+                                        <span className="inline-block whitespace-nowrap px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
                                             {t.kind === 'component' ? 'React Component' : 'Adaptive Schema'}
                                         </span>
                                     </td>

@@ -1,0 +1,97 @@
+{
+  "slug": "place_memory_recording",
+  "label": "Sense of Place Memory Recording",
+  "shortLabel": "Place Memories",
+  "category": "Heritage & Resilience",
+  "kind": "schema",
+  "description": "Capture community memories and meanings linked to places shown in photographs, especially places changed by disaster.",
+  "question": "What does this place mean to you or your community?",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "placeName",
+      "label": "Name of the place",
+      "type": "text",
+      "width": "half"
+    },
+    {
+      "key": "connection",
+      "label": "Your connection to the place",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "I lived there",
+        "I worked there",
+        "I visited",
+        "My family is from there",
+        "I know it from stories"
+      ]
+    },
+    {
+      "key": "memoryPeriod",
+      "label": "Time of your memory",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Before the disaster",
+        "Immediately after the disaster",
+        "During reconstruction",
+        "Today"
+      ]
+    },
+    {
+      "key": "importance",
+      "label": "Importance to the community",
+      "type": "rating",
+      "width": "half",
+      "ratingConfig": {
+        "min": 1,
+        "max": 5,
+        "minLabel": "Little",
+        "maxLabel": "Very important",
+        "style": "numbers"
+      }
+    },
+    {
+      "key": "reminders",
+      "label": "What does this photograph remind you of?",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Daily life",
+        "Festivals and traditions",
+        "Local food",
+        "Religious life",
+        "Local trades",
+        "Family and neighbours",
+        "Landscape and nature",
+        "Lost or changed places"
+      ]
+    },
+    {
+      "key": "story",
+      "label": "Your memory or story",
+      "type": "markdown",
+      "width": "full",
+      "placeholder": "Share a memory, tradition or story about this place"
+    },
+    {
+      "key": "location",
+      "label": "Where is this place?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          41.9,
+          12.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    }
+  ]
+}

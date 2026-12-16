@@ -1,0 +1,93 @@
+{
+  "slug": "coastal_change_monitoring",
+  "label": "Coastal Change Monitoring",
+  "shortLabel": "Coastal Change",
+  "category": "Geography & Maps",
+  "kind": "schema",
+  "description": "Record signs of coastal erosion, defences and change from shoreline photographs.",
+  "question": "Record signs of coastal erosion or change in this photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "coastType",
+      "label": "Coast type",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "Sandy beach",
+        "Shingle beach",
+        "Soft cliff",
+        "Hard cliff",
+        "Saltmarsh or estuary",
+        "Sand dunes",
+        "Harbour or sea wall"
+      ]
+    },
+    {
+      "key": "severity",
+      "label": "Erosion severity",
+      "type": "rating",
+      "width": "half",
+      "ratingConfig": {
+        "min": 1,
+        "max": 5,
+        "minLabel": "Low",
+        "maxLabel": "Severe",
+        "style": "numbers"
+      }
+    },
+    {
+      "key": "erosionSigns",
+      "label": "Signs of erosion",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Cliff fall or slumping",
+        "Exposed roots",
+        "Undercut cliff base",
+        "Beach lowering",
+        "Damaged defences",
+        "Fallen structures",
+        "None visible"
+      ]
+    },
+    {
+      "key": "defences",
+      "label": "Coastal defences",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Sea wall",
+        "Groynes",
+        "Rock armour",
+        "Timber revetment",
+        "None"
+      ]
+    },
+    {
+      "key": "location",
+      "label": "Where was the photo taken?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

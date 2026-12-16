@@ -1,0 +1,97 @@
+{
+  "slug": "flood_evidence_recording",
+  "label": "Flood Evidence Recording",
+  "shortLabel": "Flood Evidence",
+  "category": "Geography & Maps",
+  "kind": "schema",
+  "description": "Record flood type, depth and affected features from photographs of flood events.",
+  "question": "Record the flooding shown in this photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "floodType",
+      "label": "Type of flooding",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "River overflow",
+        "Surface water",
+        "Coastal or tidal",
+        "Groundwater",
+        "Unsure"
+      ]
+    },
+    {
+      "key": "depth",
+      "label": "Estimated water depth",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Under 10 cm",
+        "10–30 cm",
+        "30–100 cm",
+        "Over 1 m",
+        "Unsure"
+      ]
+    },
+    {
+      "key": "movement",
+      "label": "Water movement",
+      "type": "radio",
+      "width": "full",
+      "options": [
+        "Still",
+        "Slow flowing",
+        "Fast flowing"
+      ]
+    },
+    {
+      "key": "affected",
+      "label": "Affected features",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Roads",
+        "Homes or businesses",
+        "Farmland",
+        "Bridges",
+        "Vehicles",
+        "Parks or open space"
+      ]
+    },
+    {
+      "key": "eventDate",
+      "label": "Date the photo was taken",
+      "type": "date",
+      "width": "half",
+      "dateConfig": {
+        "allowApproximate": true
+      }
+    },
+    {
+      "key": "location",
+      "label": "Where was the photo taken?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

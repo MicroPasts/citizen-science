@@ -1,5 +1,7 @@
+import DatePicker from '../Components/DatePicker';
 import React, { useMemo, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import { useTranslation } from '../hooks/useTranslation';
 import type { PresenterField } from './templatePresets';
 import GeoMapPicker from './GeoMapPicker';
 import {
@@ -31,6 +33,8 @@ interface Props {
     title?: string;
     defaultQuestion?: string;
     schema: PresenterField[];
+    /** Template slug; enables `presenter.<slug>.*` lookups in lang/*.json */
+    i18nKey?: string;
 }
 
 const inputCls =
@@ -41,7 +45,16 @@ export default function AdaptiveFormPresenter({
     title = 'Task',
     defaultQuestion = 'Complete the fields below',
     schema,
+    i18nKey,
 }: Props) {
+    const { t } = useTranslation();
+    // Translate a presenter string via lang/*.json, falling back to the manifest text.
+    const tr = (path: string, fallback: string): string =>
+        i18nKey && fallback ? t(`presenter.${i18nKey}.${path}`, fallback) : fallback;
+    const trLabel = (f: PresenterField) => tr(`field.${f.key}.label`, f.label);
+    const trPlaceholder = (f: PresenterField) =>
+        f.placeholder ? tr(`field.${f.key}.placeholder`, f.placeholder) : undefined;
+    const trOption = (f: PresenterField, opt: string) => tr(`field.${f.key}.option.${opt}`, opt);
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<GenericTaskInfo, Record<string, unknown>>(projectShortName);
 
@@ -114,7 +127,7 @@ export default function AdaptiveFormPresenter({
                               ? !val || typeof val !== 'object' || !(val as NhleValue).listEntry
                               : val === undefined || val === null || String(val).trim() === '';
             if (empty) {
-                nextErrors[f.key] = `${f.label} is required.`;
+                nextErrors[f.key] = `${trLabel(f)} is required.`;
             }
         }
         setFieldErrors(nextErrors);
@@ -186,7 +199,7 @@ export default function AdaptiveFormPresenter({
                     onSubmit={handleSubmit}
                     className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4"
                 >
-                    <h2 className="text-lg font-bold">{info.question ?? defaultQuestion}</h2>
+                    <h2 className="text-lg font-bold">{info.question ?? tr('question', defaultQuestion)}</h2>
 
                     {isMultiStep && (
                         <div className="border-b border-slate-200 pb-3">
@@ -207,7 +220,7 @@ export default function AdaptiveFormPresenter({
                                                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
                                             }`}
                                         >
-                                            {idx + 1}. {s.label}
+                                            {idx + 1}. {tr(`step.${s.label}`, s.label)}
                                         </button>
                                     );
                                 })}
@@ -222,7 +235,7 @@ export default function AdaptiveFormPresenter({
                                 className={field.width === 'half' ? '' : 'sm:col-span-2'}
                             >
                                 <label className="block text-xs font-semibold mb-1">
-                                    {field.label}
+                                    {trLabel(field)}
                                     {field.required && (
                                         <span className="text-red-600 ml-1" aria-hidden="true">
                                             *
@@ -233,7 +246,7 @@ export default function AdaptiveFormPresenter({
                                     <textarea
                                         rows={3}
                                         value={String(values[field.key] ?? '')}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         onChange={(e) =>
                                             setValues((p) => ({ ...p, [field.key]: e.target.value }))
                                         }
@@ -242,7 +255,7 @@ export default function AdaptiveFormPresenter({
                                 ) : field.type === 'markdown' ? (
                                     <MarkdownTextField
                                         value={String(values[field.key] ?? '')}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         config={field.markdownConfig}
                                         onChange={(md) =>
                                             setValues((p) => ({ ...p, [field.key]: md }))
@@ -259,7 +272,7 @@ export default function AdaptiveFormPresenter({
                                         <option value="">Select…</option>
                                         {(field.options ?? []).map((opt) => (
                                             <option key={opt} value={opt}>
-                                                {opt}
+                                                {trOption(field, opt)}
                                             </option>
                                         ))}
                                     </select>
@@ -293,7 +306,7 @@ export default function AdaptiveFormPresenter({
                                                                 : 'border-slate-400 bg-white'
                                                         }`}
                                                     />
-                                                    <span>{opt}</span>
+                                                    <span>{trOption(field, opt)}</span>
                                                 </label>
                                             );
                                         })}
@@ -323,7 +336,7 @@ export default function AdaptiveFormPresenter({
                                                             : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
                                                     }`}
                                                 >
-                                                    {opt}
+                                                    {trOption(field, opt)}
                                                 </button>
                                             );
                                         })}
@@ -345,7 +358,7 @@ export default function AdaptiveFormPresenter({
                                     <GeoNamesLookupField
                                         value={(values[field.key] as GeoNamesValue | null) ?? null}
                                         config={field.geonamesConfig}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         onChange={(place) =>
                                             setValues((p) => ({ ...p, [field.key]: place }))
                                         }
@@ -354,21 +367,20 @@ export default function AdaptiveFormPresenter({
                                     <NhleLookupField
                                         value={(values[field.key] as NhleValue | null) ?? null}
                                         config={field.nhleConfig}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         onChange={(entry) =>
                                             setValues((p) => ({ ...p, [field.key]: entry }))
                                         }
                                     />
                                 ) : field.type === 'date' ? (
-                                    <input
-                                        type={field.dateConfig?.includeTime ? 'datetime-local' : 'date'}
+                                    <DatePicker
+                                        includeTime={field.dateConfig?.includeTime}
                                         min={field.dateConfig?.min}
                                         max={field.dateConfig?.max}
                                         value={String(values[field.key] ?? '')}
-                                        onChange={(e) =>
-                                            setValues((p) => ({ ...p, [field.key]: e.target.value }))
+                                        onChange={(v) =>
+                                            setValues((p) => ({ ...p, [field.key]: v }))
                                         }
-                                        className={inputCls}
                                     />
                                 ) : field.type === 'daterange' ? (
                                     <DateRangePicker
@@ -385,7 +397,7 @@ export default function AdaptiveFormPresenter({
                                     />
                                 ) : field.type === 'slider' ? (
                                     <NumericSliderField
-                                        label={field.label}
+                                        label={trLabel(field)}
                                         value={
                                             typeof values[field.key] === 'number'
                                                 ? (values[field.key] as number)
@@ -398,13 +410,23 @@ export default function AdaptiveFormPresenter({
                                     />
                                 ) : field.type === 'rating' ? (
                                     <RatingScaleField
-                                        label={field.label}
+                                        label={trLabel(field)}
                                         value={
                                             typeof values[field.key] === 'number'
                                                 ? (values[field.key] as number)
                                                 : ''
                                         }
-                                        config={field.ratingConfig}
+                                        config={
+                                            field.ratingConfig && {
+                                                ...field.ratingConfig,
+                                                minLabel: field.ratingConfig.minLabel
+                                                    ? tr(`field.${field.key}.ratingMin`, field.ratingConfig.minLabel)
+                                                    : undefined,
+                                                maxLabel: field.ratingConfig.maxLabel
+                                                    ? tr(`field.${field.key}.ratingMax`, field.ratingConfig.maxLabel)
+                                                    : undefined,
+                                            }
+                                        }
                                         onChange={(num) =>
                                             setValues((p) => ({ ...p, [field.key]: num }))
                                         }
@@ -417,7 +439,7 @@ export default function AdaptiveFormPresenter({
                                                 : []
                                         }
                                         config={field.tagsConfig}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         onChange={(tags) =>
                                             setValues((p) => ({ ...p, [field.key]: tags }))
                                         }
@@ -447,7 +469,7 @@ export default function AdaptiveFormPresenter({
                                     <input
                                         type="text"
                                         value={String(values[field.key] ?? '')}
-                                        placeholder={field.placeholder}
+                                        placeholder={trPlaceholder(field)}
                                         maxLength={field.maxLength ?? 500}
                                         onChange={(e) =>
                                             setValues((p) => ({ ...p, [field.key]: e.target.value }))

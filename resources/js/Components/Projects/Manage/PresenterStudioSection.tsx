@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useForm } from '@inertiajs/react';
+import { driver } from 'driver.js';
+import 'driver.js/dist/driver.css';
 import type { PresenterConfig, PresenterTemplateName } from '../../../Presenters/PresenterRenderer';
 import { PresenterField, TEMPLATE_PRESETS } from '../../../Presenters/templatePresets';
 import { useTranslation } from '../../../hooks/useTranslation';
 import FieldConfigPanel from './FieldConfigPanel';
+import TemplatePreviewModal from '../../Presenters/TemplatePreviewModal';
 import OpenHeritageFeeds from './OpenHeritageFeeds';
 import {
     type AvailableTemplateOption,
@@ -69,7 +72,38 @@ export default function PresenterStudioSection({
     const initialConfig = project.presenter_config ?? {};
 
     const [rawMode, setRawMode] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
     const [rawJson, setRawJson] = useState('');
+
+    const startStudioTour = () => {
+        const tour = driver({
+            showProgress: true,
+            animate: true,
+            steps: [
+                {
+                    element: '[data-tour="studio-template"]',
+                    popover: {
+                        title: '1. Choose a Template',
+                        description: 'Pick a built-in React Component or Adaptive Schema template, and click "Preview template" to see it with dummy data.',
+                    },
+                },
+                {
+                    element: '[data-tour="studio-question"]',
+                    popover: {
+                        title: '2. Task Question',
+                        description: 'Set the prompt shown to volunteers above the form.',
+                    },
+                },
+                {
+                    popover: {
+                        title: '3. Customize Fields & Save',
+                        description: 'Add, reorder, or configure form fields below, then save and test in Draft mode before publishing.',
+                    },
+                },
+            ],
+        });
+        tour.drive();
+    };
     const [rawError, setRawError] = useState<string | null>(null);
     const [expandedFields, setExpandedFields] = useState<Record<number, boolean>>({});
     const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -149,12 +183,21 @@ export default function PresenterStudioSection({
                 <span className="text-lg leading-none mt-0.5 shrink-0" aria-hidden="true">
                     ⚠
                 </span>
-                <div className="space-y-1 text-xs sm:text-sm leading-relaxed">
-                    <p className="font-bold">
-                        {project.task_runs_count > 0
-                            ? `Danger — Active Campaign (${project.task_runs_count} task run${project.task_runs_count === 1 ? '' : 's'} recorded): Changing fields now will create inconsistent result frames.`
-                            : 'Important — Finalize your form fields before going live.'}
-                    </p>
+                <div className="space-y-1 text-xs sm:text-sm leading-relaxed flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold">
+                            {project.task_runs_count > 0
+                                ? `Danger — Active Campaign (${project.task_runs_count} task run${project.task_runs_count === 1 ? '' : 's'} recorded): Changing fields now will create inconsistent result frames.`
+                                : 'Important — Finalize your form fields before going live.'}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={startStudioTour}
+                            className="shrink-0 px-2.5 py-1 text-xs font-semibold rounded border border-current/30 hover:bg-white/60 cursor-pointer"
+                        >
+                            Take a tour
+                        </button>
+                    </div>
                     <p className="opacity-90">
                         Adding, removing, or renaming presenter fields after volunteers have started submitting answers will result in <strong>inconsistent result frames</strong> across exported CSV/JSON/JSON-LD datasets (earlier runs will lack the new keys). Test your presenter in <strong>Draft</strong> mode and clear test task runs in Settings before publishing.
                     </p>
@@ -163,7 +206,7 @@ export default function PresenterStudioSection({
 
             {form.data.presenter_type === 'react' ? (
                 <div className="grid sm:grid-cols-2 gap-5">
-                    <div>
+                    <div data-tour="studio-template">
                         <label className="block text-sm font-semibold mb-1.5">Template</label>
                         <select
                             value={form.data.presenter_config.template}
@@ -193,6 +236,15 @@ export default function PresenterStudioSection({
                                     </option>
                                 )}
                         </select>
+                        {form.data.presenter_config.template && (
+                            <button
+                                type="button"
+                                onClick={() => setPreviewOpen(true)}
+                                className="mt-1.5 text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
+                            >
+                                Preview template →
+                            </button>
+                        )}
                     </div>
 
                     <div>
@@ -604,6 +656,14 @@ export default function PresenterStudioSection({
             </div>
 
             <OpenHeritageFeeds shortName={project.short_name} />
+            {previewOpen && form.data.presenter_config.template && (
+                <TemplatePreviewModal
+                    slug={form.data.presenter_config.template}
+                    schema={form.data.presenter_config.schema}
+                    question={form.data.presenter_config.question}
+                    onClose={() => setPreviewOpen(false)}
+                />
+            )}
         </section>
     );
 }

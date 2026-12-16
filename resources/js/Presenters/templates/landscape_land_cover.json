@@ -1,0 +1,99 @@
+{
+  "slug": "landscape_land_cover",
+  "label": "Land Cover and Land Use Classification",
+  "shortLabel": "Land Cover",
+  "category": "Geography & Maps",
+  "kind": "schema",
+  "description": "Classify land cover, human influence and visible features in landscape photographs.",
+  "question": "What land cover and land use can you see in this photograph?",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "landCover",
+      "label": "Dominant land cover",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "Cropland",
+        "Grassland or pasture",
+        "Woodland or forest",
+        "Shrubland or heath",
+        "Wetland or marsh",
+        "Bare rock or soil",
+        "Water body",
+        "Built-up area",
+        "Snow or ice"
+      ]
+    },
+    {
+      "key": "humanInfluence",
+      "label": "Human influence",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Natural",
+        "Lightly managed",
+        "Intensively managed",
+        "Urban or industrial"
+      ]
+    },
+    {
+      "key": "features",
+      "label": "Features visible",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Buildings",
+        "Roads or tracks",
+        "Hedges or walls",
+        "Rivers or streams",
+        "Hills or mountains",
+        "Power lines",
+        "Wind or solar farms",
+        "Livestock"
+      ]
+    },
+    {
+      "key": "cameraDirection",
+      "label": "Direction the camera faces",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "North",
+        "North-east",
+        "East",
+        "South-east",
+        "South",
+        "South-west",
+        "West",
+        "North-west",
+        "Unknown"
+      ]
+    },
+    {
+      "key": "location",
+      "label": "Where was the photo taken?",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "slug": "object_photo_quality_check",
+  "label": "Object Photograph Quality Check",
+  "shortLabel": "Photo Quality Check",
+  "category": "Museum Collections",
+  "kind": "schema",
+  "description": "Review digitised object photographs and flag those that need reshooting before going online.",
+  "question": "Is this object photograph suitable for the online collection?",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "suitability",
+      "label": "Overall suitability",
+      "type": "radio",
+      "width": "full",
+      "required": true,
+      "options": [
+        "Publish as is",
+        "Needs retake",
+        "Unusable"
+      ]
+    },
+    {
+      "key": "viewShown",
+      "label": "View shown",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Front",
+        "Back",
+        "Side",
+        "Top",
+        "Detail or close-up",
+        "Multiple views"
+      ]
+    },
+    {
+      "key": "issues",
+      "label": "Problems seen",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Out of focus",
+        "Poor lighting or glare",
+        "Object cropped",
+        "Cluttered background",
+        "No scale bar",
+        "Wrong orientation",
+        "Colour cast",
+        "None"
+      ]
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

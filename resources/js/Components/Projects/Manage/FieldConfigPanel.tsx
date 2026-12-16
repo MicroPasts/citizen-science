@@ -1,3 +1,4 @@
+import DatePicker from '../../DatePicker';
 import React from 'react';
 import type { PresenterField } from '../../../Presenters/templatePresets';
 
@@ -221,30 +222,28 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
                             Min Date
                         </label>
-                        <input
-                            type="date"
+                        <DatePicker
                             value={field.dateConfig?.min ?? ''}
-                            onChange={(e) =>
+                            onChange={(v) =>
                                 updateField({
-                                    dateConfig: { ...field.dateConfig, min: e.target.value || undefined },
+                                    dateConfig: { ...field.dateConfig, min: v || undefined },
                                 })
                             }
-                            className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
+                            className="w-full px-2 py-1 border border-slate-200 bg-white text-xs text-left flex items-center justify-between"
                         />
                     </div>
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
                             Max Date
                         </label>
-                        <input
-                            type="date"
+                        <DatePicker
                             value={field.dateConfig?.max ?? ''}
-                            onChange={(e) =>
+                            onChange={(v) =>
                                 updateField({
-                                    dateConfig: { ...field.dateConfig, max: e.target.value || undefined },
+                                    dateConfig: { ...field.dateConfig, max: v || undefined },
                                 })
                             }
-                            className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
+                            className="w-full px-2 py-1 border border-slate-200 bg-white text-xs text-left flex items-center justify-between"
                         />
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import AdminSubNav from '../../Components/Admin/AdminSubNav';
 
 interface ManagedUser {
     id: number;
@@ -75,6 +76,7 @@ export default function AdminUsers({
 
     return (
         <AppLayout>
+            <AdminSubNav />
             <div className="max-w-5xl mx-auto space-y-6">
                 <div className="p-6 sm:p-7 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm flex flex-wrap items-center justify-between gap-4">
                     <div>

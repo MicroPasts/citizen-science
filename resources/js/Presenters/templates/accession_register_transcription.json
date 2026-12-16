@@ -1,0 +1,76 @@
+{
+  "slug": "accession_register_transcription",
+  "label": "Accession Register Transcription",
+  "shortLabel": "Accession Register",
+  "category": "Museum Collections",
+  "kind": "schema",
+  "description": "Transcribe handwritten museum accession register entries so historic acquisitions become searchable.",
+  "question": "Transcribe this museum accession register entry",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "accessionNumber",
+      "label": "Accession number",
+      "type": "text",
+      "width": "half",
+      "required": true,
+      "placeholder": "e.g. 1923.45.1"
+    },
+    {
+      "key": "dateAcquired",
+      "label": "Date acquired",
+      "type": "date",
+      "width": "half",
+      "dateConfig": {
+        "allowApproximate": true
+      }
+    },
+    {
+      "key": "objectName",
+      "label": "Object name and description",
+      "type": "textarea",
+      "width": "full",
+      "required": true
+    },
+    {
+      "key": "source",
+      "label": "Donor or seller",
+      "type": "text",
+      "width": "half"
+    },
+    {
+      "key": "acquisitionMethod",
+      "label": "Method of acquisition",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Gift",
+        "Purchase",
+        "Bequest",
+        "Field collection",
+        "Loan",
+        "Unknown"
+      ]
+    },
+    {
+      "key": "remarks",
+      "label": "Remarks and annotations",
+      "type": "textarea",
+      "width": "full"
+    },
+    {
+      "key": "legibility",
+      "label": "Legibility of the entry",
+      "type": "radio",
+      "width": "full",
+      "options": [
+        "Clear",
+        "Partly legible",
+        "Illegible"
+      ]
+    }
+  ]
+}

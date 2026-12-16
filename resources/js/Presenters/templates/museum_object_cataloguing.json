@@ -1,0 +1,94 @@
+{
+  "slug": "museum_object_cataloguing",
+  "label": "Museum Object Cataloguing",
+  "shortLabel": "Object Cataloguing",
+  "category": "Museum Collections",
+  "kind": "schema",
+  "description": "Record object type, materials, size, markings and a short description from museum object photographs.",
+  "question": "Describe the museum object shown in the photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "objectType",
+      "label": "Object type",
+      "type": "select",
+      "width": "half",
+      "required": true,
+      "options": [
+        "Tool",
+        "Pottery / ceramic",
+        "Coin or token",
+        "Jewellery",
+        "Clothing or textile",
+        "Weapon or armour",
+        "Furniture",
+        "Toy or game",
+        "Document or print",
+        "Other"
+      ]
+    },
+    {
+      "key": "condition",
+      "label": "Visible condition",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Complete",
+        "Mostly complete",
+        "Fragmentary",
+        "Unknown"
+      ]
+    },
+    {
+      "key": "materials",
+      "label": "Materials",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Metal",
+        "Ceramic",
+        "Glass",
+        "Stone",
+        "Wood",
+        "Textile",
+        "Bone or ivory",
+        "Paper",
+        "Leather",
+        "Plastic"
+      ]
+    },
+    {
+      "key": "dimensions",
+      "label": "Size (if a scale is visible)",
+      "type": "measurement",
+      "width": "full",
+      "measurementConfig": {
+        "units": [
+          "mm",
+          "cm",
+          "m"
+        ],
+        "min": 0,
+        "step": "any",
+        "allowUncertain": true
+      }
+    },
+    {
+      "key": "inscription",
+      "label": "Inscription or maker's mark",
+      "type": "textarea",
+      "width": "full",
+      "placeholder": "Type any marks or lettering exactly as seen"
+    },
+    {
+      "key": "description",
+      "label": "Short description",
+      "type": "textarea",
+      "width": "full",
+      "placeholder": "Colour, shape, decoration, use"
+    }
+  ]
+}

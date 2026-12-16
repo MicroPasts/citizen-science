@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import AdminSubNav from '../../Components/Admin/AdminSubNav';
 import type { SupportedLocale } from '../../hooks/useTranslation';
 
 interface Props {
@@ -39,6 +40,7 @@ export default function AdminLocales({ allLocales, enabledCodes, defaultLocale }
 
     return (
         <AppLayout>
+            <AdminSubNav />
             <div className="max-w-3xl mx-auto space-y-6">
                 <div className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">

@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
+import DatePicker from '../../Components/DatePicker';
 import type { DateFieldConfig } from '../templatePresets';
 
 export interface DateRangeValue {
@@ -17,7 +18,6 @@ interface Props {
 export default function DateRangePicker({ value, onChange, config }: Props) {
     const { t } = useTranslation();
     const idPrefix = useId();
-    const inputType = config?.includeTime ? 'datetime-local' : 'date';
     const startLabel = config?.startLabel || t('fields.daterange.start', 'Start date');
     const endLabel = config?.endLabel || t('fields.daterange.end', 'End date');
 
@@ -37,14 +37,13 @@ export default function DateRangePicker({ value, onChange, config }: Props) {
                     >
                         {startLabel}
                     </label>
-                    <input
+                    <DatePicker
                         id={`${idPrefix}-start`}
-                        type={inputType}
+                        includeTime={config?.includeTime}
                         min={config?.min}
                         max={config?.max}
                         value={start}
-                        onChange={(e) => onChange({ ...value, start: e.target.value, end })}
-                        className="w-full px-3 py-2 border border-slate-300 bg-white text-sm"
+                        onChange={(v) => onChange({ ...value, start: v, end })}
                     />
                 </div>
                 <div>
@@ -54,14 +53,13 @@ export default function DateRangePicker({ value, onChange, config }: Props) {
                     >
                         {endLabel}
                     </label>
-                    <input
+                    <DatePicker
                         id={`${idPrefix}-end`}
-                        type={inputType}
+                        includeTime={config?.includeTime}
                         min={start || config?.min}
                         max={config?.max}
                         value={end}
-                        onChange={(e) => onChange({ ...value, start, end: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-300 bg-white text-sm"
+                        onChange={(v) => onChange({ ...value, start, end: v })}
                     />
                 </div>
             </div>

@@ -1,0 +1,65 @@
+{
+  "slug": "object_condition_report",
+  "label": "Object Condition Report",
+  "shortLabel": "Condition Report",
+  "category": "Museum Collections",
+  "kind": "schema",
+  "description": "Help conservators prioritise collections by recording visible damage and deterioration in object photographs.",
+  "question": "Assess the condition of the object in this photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "overallCondition",
+      "label": "Overall condition",
+      "type": "radio",
+      "width": "full",
+      "required": true,
+      "options": [
+        "Excellent",
+        "Good",
+        "Fair",
+        "Poor"
+      ]
+    },
+    {
+      "key": "damageTypes",
+      "label": "Damage visible",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Cracks",
+        "Chips or losses",
+        "Corrosion or rust",
+        "Staining",
+        "Fading",
+        "Mould",
+        "Pest damage",
+        "Previous repair",
+        "Missing parts",
+        "None visible"
+      ]
+    },
+    {
+      "key": "urgency",
+      "label": "Conservation urgency",
+      "type": "rating",
+      "width": "full",
+      "ratingConfig": {
+        "min": 1,
+        "max": 5,
+        "minLabel": "Low",
+        "maxLabel": "Urgent",
+        "style": "numbers"
+      }
+    },
+    {
+      "key": "notes",
+      "label": "Notes for the conservator",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

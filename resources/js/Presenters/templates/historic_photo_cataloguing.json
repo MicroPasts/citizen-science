@@ -1,0 +1,93 @@
+{
+  "slug": "historic_photo_cataloguing",
+  "label": "Historic Photograph Cataloguing",
+  "shortLabel": "Photo Cataloguing",
+  "category": "Heritage & Archives",
+  "kind": "schema",
+  "description": "Describe the subject, date, place and visible text of historic photographs from museum and archive collections.",
+  "question": "Catalogue this historic photograph",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "subjects",
+      "label": "What does the photograph show?",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "People / portrait",
+        "Street scene",
+        "Building exterior",
+        "Building interior",
+        "Landscape",
+        "Event or procession",
+        "Work and industry",
+        "Transport",
+        "Military / war"
+      ]
+    },
+    {
+      "key": "peopleVisible",
+      "label": "Number of people visible",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "None",
+        "1",
+        "2–5",
+        "6 or more"
+      ]
+    },
+    {
+      "key": "estimatedPeriod",
+      "label": "Estimated date of photograph",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Before 1880",
+        "1880–1909",
+        "1910–1939",
+        "1940–1969",
+        "1970 or later",
+        "Unknown"
+      ]
+    },
+    {
+      "key": "placeName",
+      "label": "Place shown",
+      "type": "text",
+      "width": "full",
+      "placeholder": "Town, street or landmark"
+    },
+    {
+      "key": "location",
+      "label": "Pin the location on the map (click to drop pin)",
+      "type": "geopoint",
+      "width": "full",
+      "mapConfig": {
+        "center": [
+          54.0,
+          -2.5
+        ],
+        "zoom": 5,
+        "tileUrl": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "enableSearch": true
+      }
+    },
+    {
+      "key": "visibleText",
+      "label": "Visible text, signs or captions",
+      "type": "textarea",
+      "width": "full",
+      "placeholder": "Type any writing you can read, exactly as shown"
+    },
+    {
+      "key": "caption",
+      "label": "Suggested caption",
+      "type": "textarea",
+      "width": "full"
+    }
+  ]
+}

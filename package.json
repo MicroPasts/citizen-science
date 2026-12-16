@@ -12,8 +12,10 @@
         "@micropasts/glb-model-viewer": "^1.0.36",
         "@micropasts/iiif-viewer": "^1.0.27",
         "@micropasts/splat-viewer": "^0.1.2",
+        "date-fns": "^4.4.0",
         "driver.js": "^1.14.0",
         "react": "^19.0.0",
+        "react-day-picker": "^10.0.3",
         "react-dom": "^19.0.0",
         "vanilla-cookieconsent": "^3.3.1"
     },

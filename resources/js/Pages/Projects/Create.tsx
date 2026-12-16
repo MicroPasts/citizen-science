@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import TemplatePreviewModal from '../../Components/Presenters/TemplatePreviewModal';
 import ProjectTranslationsEditor, {
     type ProjectTranslationsMap,
 } from '../../Components/ProjectTranslationsEditor';
@@ -34,6 +35,7 @@ export default function CreateProject({
     const [step, setStep] = useState(0);
 
     const defaultTemplate = availableTemplates[0]?.slug ?? 'iiif_annotator';
+    const [previewSlug, setPreviewSlug] = useState<string | null>(null);
 
     const { data, setData, post, processing, errors } = useForm({
         name: '',
@@ -209,6 +211,24 @@ export default function CreateProject({
                                         <span className="block text-xs text-slate-500 mt-1">
                                             {tpl.description}
                                         </span>
+                                        <span
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setPreviewSlug(tpl.slug);
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    setPreviewSlug(tpl.slug);
+                                                }
+                                            }}
+                                            className="inline-block mt-2 text-[11px] font-semibold text-[#2c1f6d] hover:underline"
+                                        >
+                                            Preview →
+                                        </span>
                                     </button>
                                 ))}
                             </div>
@@ -327,6 +347,20 @@ export default function CreateProject({
                     </div>
                 </form>
             </div>
+            {previewSlug && (
+                <TemplatePreviewModal
+                    slug={previewSlug}
+                    onClose={() => setPreviewSlug(null)}
+                    onSelect={(slug) => {
+                        const tpl = availableTemplates.find((t) => t.slug === slug);
+                        setData('presenter_config', {
+                            ...data.presenter_config,
+                            template: slug,
+                            question: tpl?.question || data.presenter_config.question,
+                        });
+                    }}
+                />
+            )}
         </AppLayout>
     );
 }

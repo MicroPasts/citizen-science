@@ -1,0 +1,90 @@
+{
+  "slug": "rock_mineral_description",
+  "label": "Rock and Mineral Description",
+  "shortLabel": "Rock & Mineral",
+  "category": "Natural World & Geology",
+  "kind": "schema",
+  "description": "Describe rock and mineral specimens from geology collections: type, colour, grain size and visible features.",
+  "question": "Describe the rock or mineral specimen shown",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "rockType",
+      "label": "Rock type",
+      "type": "radio",
+      "width": "full",
+      "required": true,
+      "options": [
+        "Igneous",
+        "Sedimentary",
+        "Metamorphic",
+        "Mineral crystal",
+        "Unsure"
+      ]
+    },
+    {
+      "key": "colours",
+      "label": "Colours",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Black",
+        "White or colourless",
+        "Grey",
+        "Brown",
+        "Red or pink",
+        "Green",
+        "Blue or purple",
+        "Yellow or orange"
+      ]
+    },
+    {
+      "key": "grainSize",
+      "label": "Grain size",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Fine grained",
+        "Medium grained",
+        "Coarse grained",
+        "No visible grains"
+      ]
+    },
+    {
+      "key": "lustre",
+      "label": "Surface appearance",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "Shiny or metallic",
+        "Glassy",
+        "Dull or earthy",
+        "Weathered"
+      ]
+    },
+    {
+      "key": "features",
+      "label": "Features visible",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Layers or banding",
+        "Crystals",
+        "Fossils",
+        "Veins",
+        "Bubbles or holes",
+        "Rounded pebbles"
+      ]
+    },
+    {
+      "key": "labelText",
+      "label": "Label text on or beside the specimen",
+      "type": "textarea",
+      "width": "full",
+      "placeholder": "Type any label text exactly as written"
+    }
+  ]
+}

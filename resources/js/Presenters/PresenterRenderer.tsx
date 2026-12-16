@@ -88,6 +88,7 @@ export default function PresenterRenderer({
             title={preset?.label ?? manifest?.label ?? 'Task'}
             defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
             schema={schema}
+            i18nKey={template}
         />
     );
 }

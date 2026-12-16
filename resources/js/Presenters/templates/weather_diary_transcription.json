@@ -1,0 +1,100 @@
+{
+  "slug": "weather_diary_transcription",
+  "label": "Weather Diary Transcription",
+  "shortLabel": "Weather Diaries",
+  "category": "Natural World & Geology",
+  "kind": "schema",
+  "description": "Transcribe historic weather observations from diaries and logbooks to support climate research.",
+  "question": "Transcribe the weather observations from this historic record",
+  "expectedTaskFields": [
+    "image_url",
+    "title"
+  ],
+  "fields": [
+    {
+      "key": "obsDate",
+      "label": "Date of observation",
+      "type": "date",
+      "width": "half",
+      "required": true,
+      "dateConfig": {
+        "allowApproximate": true
+      }
+    },
+    {
+      "key": "obsPlace",
+      "label": "Place of observation",
+      "type": "text",
+      "width": "half"
+    },
+    {
+      "key": "temperature",
+      "label": "Temperature",
+      "type": "measurement",
+      "width": "half",
+      "measurementConfig": {
+        "units": [
+          "°C",
+          "°F"
+        ],
+        "step": "any",
+        "allowUncertain": true
+      }
+    },
+    {
+      "key": "rainfall",
+      "label": "Rainfall",
+      "type": "measurement",
+      "width": "half",
+      "measurementConfig": {
+        "units": [
+          "mm",
+          "in"
+        ],
+        "min": 0,
+        "step": "any",
+        "allowUncertain": true
+      }
+    },
+    {
+      "key": "windDirection",
+      "label": "Wind direction",
+      "type": "select",
+      "width": "half",
+      "options": [
+        "North",
+        "North-east",
+        "East",
+        "South-east",
+        "South",
+        "South-west",
+        "West",
+        "North-west",
+        "Calm"
+      ]
+    },
+    {
+      "key": "conditions",
+      "label": "Conditions noted",
+      "type": "multiselect",
+      "width": "full",
+      "options": [
+        "Sunny",
+        "Cloudy",
+        "Rain",
+        "Snow",
+        "Fog or mist",
+        "Thunderstorm",
+        "Frost",
+        "Gale"
+      ]
+    },
+    {
+      "key": "remarks",
+      "label": "Remarks",
+      "type": "textarea",
+      "width": "full",
+      "placeholder": "Type any other remarks exactly as written"
+    }
+  ]
+}
