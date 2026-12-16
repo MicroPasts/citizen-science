@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
+import { showCookiePreferences } from '../../Components/CookieConsentBanner';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export interface FooterConfig {
     bg?: string;
@@ -84,12 +86,26 @@ export default function ThemeFooter({
     brandName: string;
     footer?: FooterConfig | null;
 }) {
+    const { t } = useTranslation();
+
     if (!footer) {
         return (
             <footer className="border-t border-[var(--theme-border)] bg-[var(--theme-surface)]/50">
                 <div className="max-w-7xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs opacity-65">
                     <span>{brandName} · Crowdsourcing &amp; Citizen Science Platform</span>
-                    <span>Powered by MicroPasts CitSci</span>
+                    <div className="flex items-center gap-4">
+                        <Link href="/docs" className="hover:underline">
+                            {t('nav.docs', 'Documentation & API Guide')}
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={showCookiePreferences}
+                            className="hover:underline cursor-pointer"
+                        >
+                            {t('footer.cookie_preferences', 'Cookie preferences')}
+                        </button>
+                        <span>Powered by MicroPasts CitSci</span>
+                    </div>
                 </div>
             </footer>
         );
@@ -170,6 +186,20 @@ export default function ThemeFooter({
                                     )}
                                 </li>
                             ))}
+                            <li>
+                                <Link href="/docs" className="hover:text-[#fcbb00] transition">
+                                    {t('nav.docs', 'Documentation & API Guide')}
+                                </Link>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={showCookiePreferences}
+                                    className="hover:text-[#fcbb00] transition cursor-pointer"
+                                >
+                                    {t('footer.cookie_preferences', 'Cookie preferences')}
+                                </button>
+                            </li>
                         </ul>
                     </div>
                 )}

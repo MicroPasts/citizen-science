@@ -45,6 +45,8 @@ class ProjectWebController extends Controller
             'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
             'allow_anonymous_contributors' => ['boolean'],
             'published' => ['boolean'],
+            'default_locale' => ['nullable', 'string', 'max:12'],
+            'translations' => ['nullable', 'array'],
         ]);
 
         $shortName = $validated['short_name'] ?: Str::slug($validated['name']);
@@ -64,6 +66,8 @@ class ProjectWebController extends Controller
             'published' => $validated['published'] ?? false,
             'presenter_type' => $validated['presenter_type'] ?? 'react',
             'presenter_config' => $validated['presenter_config'] ?? ['template' => 'image_classification'],
+            'default_locale' => $validated['default_locale'] ?? config('citsci.default_locale', 'en'),
+            'translations' => $validated['translations'] ?? null,
         ]);
 
         return redirect()
@@ -163,6 +167,8 @@ class ProjectWebController extends Controller
             'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
             'allow_anonymous_contributors' => ['boolean'],
             'published' => ['boolean'],
+            'default_locale' => ['nullable', 'string', 'max:12'],
+            'translations' => ['nullable', 'array'],
         ]);
 
         if (isset($validated['visibility'])) {

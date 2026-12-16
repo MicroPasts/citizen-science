@@ -2,6 +2,9 @@ import React, { useEffect } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import PartnerStrip, { PartnersConfig } from '../Themes/components/PartnerStrip';
 import ThemeFooter, { FooterConfig } from '../Themes/components/ThemeFooter';
+import LocaleSwitcher from '../Components/LocaleSwitcher';
+import CookieConsentBanner from '../Components/CookieConsentBanner';
+import { useTranslation } from '../hooks/useTranslation';
 
 export interface ThemeTokens {
     bg?: string;
@@ -39,6 +42,7 @@ interface Props {
     children: React.ReactNode;
     theme?: string;
     themeTokens?: ThemeTokens | null;
+    fullBleed?: boolean;
 }
 
 const customThemeLayouts = import.meta.glob<{
@@ -48,17 +52,21 @@ const customThemeLayouts = import.meta.glob<{
         user: { id: number; name: string; email: string } | null;
         flash: { success?: string | null; error?: string | null };
         systemTheme?: SystemTheme;
+        fullBleed?: boolean;
     }>;
 }>('../Themes/*/Layout.tsx', { eager: true });
 
-export default function AppLayout({ children, theme, themeTokens }: Props) {
+export default function AppLayout({ children, theme, themeTokens, fullBleed = false }: Props) {
     const { auth, flash, systemTheme } = usePage<SharedProps>().props;
+    const { locale, dir } = useTranslation();
     const currentUrl = usePage().url;
     const activeSlug = systemTheme?.slug || 'default';
     const brandName = systemTheme?.brand_name || 'MicroPasts CitSci';
 
     useEffect(() => {
         const root = document.documentElement;
+        root.lang = locale;
+        root.dir = dir;
         root.dataset.theme = theme || activeSlug;
 
         const mergedTokens: ThemeTokens = {
@@ -83,7 +91,13 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
                 root.style.removeProperty(`--theme-${key}`);
             }
         });
-    }, [theme, activeSlug, systemTheme, themeTokens]);
+    }, [theme, activeSlug, systemTheme, themeTokens, locale, dir]);
+
+    const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+    useEffect(() => {
+        setMobileNavOpen(false);
+    }, [currentUrl]);
 
     const CustomLayout = customThemeLayouts[`../Themes/${activeSlug}/Layout.tsx`]?.default;
 
@@ -91,11 +105,13 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
         return (
             <>
                 {systemTheme?.css && <style>{systemTheme.css}</style>}
+                <CookieConsentBanner />
                 <CustomLayout
                     brandName={brandName}
                     user={auth.user}
                     flash={flash}
                     systemTheme={systemTheme}
+                    fullBleed={fullBleed}
                 >
                     {children}
                 </CustomLayout>
@@ -117,6 +133,7 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
     return (
         <div className="min-h-screen flex flex-col bg-[var(--theme-bg)] text-[var(--theme-fg)]">
             {systemTheme?.css && <style>{systemTheme.css}</style>}
+            <CookieConsentBanner />
 
             <header className="sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/85 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
@@ -127,18 +144,18 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
                             </span>
                             <span className="text-lg font-bold tracking-tight">{brandName}</span>
                         </Link>
-                        <nav className="hidden sm:flex items-center gap-1">
+                        <nav className="hidden lg:flex items-center gap-1">
                             <Link href="/" className={navLinkClass('/')}>
                                 Explore
+                            </Link>
+                            <Link href="/discover" className={navLinkClass('/discover')}>
+                                Discover
                             </Link>
                             {auth.user && (
                                 <Link href="/dashboard" className={navLinkClass('/dashboard')}>
                                     Dashboard
                                 </Link>
                             )}
-                            <Link href="/docs" className={navLinkClass('/docs')}>
-                                Docs
-                            </Link>
                             <Link href="/leaderboard" className={navLinkClass('/leaderboard')}>
                                 Leaderboard
                             </Link>
@@ -148,7 +165,8 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
                         </nav>
                     </div>
 
-                    <div className="flex items-center gap-3 text-sm">
+                    <div className="flex items-center gap-2.5 text-sm">
+                        <LocaleSwitcher variant="light" />
                         {auth.user ? (
                             <>
                                 <Link
@@ -157,15 +175,19 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
                                 >
                                     + New Project
                                 </Link>
-                                <div className="flex items-center gap-2.5 pl-2 border-l border-[var(--theme-border)]">
-                                    <span className="w-7 h-7 rounded-full bg-[var(--theme-accent)]/15 text-[var(--theme-accent)] flex items-center justify-center text-xs font-semibold">
+                                <div className="flex items-center gap-2 pl-2 border-l border-[var(--theme-border)]">
+                                    <Link
+                                        href="/dashboard"
+                                        title={auth.user.name}
+                                        className="w-7 h-7 rounded-full bg-[var(--theme-accent)]/15 text-[var(--theme-accent)] flex items-center justify-center text-xs font-semibold shrink-0"
+                                    >
                                         {auth.user.name.charAt(0).toUpperCase()}
-                                    </span>
+                                    </Link>
                                     <span className="hidden md:inline font-medium">{auth.user.name}</span>
                                     <button
                                         type="button"
                                         onClick={handleLogout}
-                                        className="px-2.5 py-1 rounded-lg border border-[var(--theme-border)] text-xs font-medium hover:bg-black/5 cursor-pointer transition"
+                                        className="hidden sm:inline-block px-2.5 py-1 rounded-lg border border-[var(--theme-border)] text-xs font-medium hover:bg-black/5 cursor-pointer transition"
                                     >
                                         Sign out
                                     </button>
@@ -181,17 +203,49 @@ export default function AppLayout({ children, theme, themeTokens }: Props) {
                                 </Link>
                                 <Link
                                     href="/register"
-                                    className="px-4 py-1.5 rounded-lg font-medium bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] hover:opacity-90 shadow-xs transition"
+                                    className="hidden sm:inline-block px-4 py-1.5 rounded-lg font-medium bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] hover:opacity-90 shadow-xs transition"
                                 >
                                     Get started
                                 </Link>
                             </>
                         )}
+                        <button
+                            type="button"
+                            onClick={() => setMobileNavOpen((o) => !o)}
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={mobileNavOpen}
+                            className="lg:hidden inline-flex items-center justify-center p-2 rounded-lg border border-[var(--theme-border)] hover:bg-black/5 cursor-pointer"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5" aria-hidden="true">
+                                {mobileNavOpen ? (
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                ) : (
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                                )}
+                            </svg>
+                        </button>
                     </div>
                 </div>
+                {mobileNavOpen && (
+                    <nav className="lg:hidden border-t border-[var(--theme-border)] bg-[var(--theme-surface)] px-6 py-4 flex flex-col gap-1.5 text-sm">
+                        <Link href="/" className={navLinkClass('/')}>Explore</Link>
+                        <Link href="/discover" className={navLinkClass('/discover')}>Discover</Link>
+                        {auth.user && <Link href="/dashboard" className={navLinkClass('/dashboard')}>Dashboard</Link>}
+                        <Link href="/leaderboard" className={navLinkClass('/leaderboard')}>Leaderboard</Link>
+                        <Link href="/analytics" className={navLinkClass('/analytics')}>Health</Link>
+                        {auth.user && (
+                            <>
+                                <Link href="/projects/create" className={navLinkClass('/projects/create')}>+ New Project</Link>
+                                <button type="button" onClick={handleLogout} className="text-left px-3 py-1.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-500/10 cursor-pointer">
+                                    Sign out
+                                </button>
+                            </>
+                        )}
+                    </nav>
+                )}
             </header>
 
-            <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-10">
+            <main className={fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
                 {flash.success && (
                     <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-sm font-medium">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />

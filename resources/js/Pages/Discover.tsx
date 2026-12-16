@@ -52,7 +52,7 @@ export default function Discover({
                             Discover Heritage &amp; Science Projects
                         </h1>
                         <p className="text-sm text-slate-600 mt-1">
-                            Powered by Meilisearch via Laravel Scout — search across titles, descriptions, goals, and partner attributions.
+                            Powered by Meilisearch — search across titles, descriptions, goals, and partner attributions.
                         </p>
                     </div>
                     <span className="px-3 py-1.5 text-[11px] font-mono font-bold uppercase bg-[#eef4f6] text-[#2c1f6d] border border-slate-200">

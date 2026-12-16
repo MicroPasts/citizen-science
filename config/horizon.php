@@ -48,9 +48,9 @@ return [
     'memory_limit' => 256,
 
     'defaults' => [
-        'supervisor-core' => [
+        'supervisor-critical' => [
             'connection' => 'redis',
-            'queue' => ['critical', 'default', 'low'],
+            'queue' => ['critical'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 4,
@@ -58,22 +58,64 @@ return [
             'maxJobs' => 0,
             'memory' => 256,
             'tries' => 3,
-            'timeout' => 120,
+            'timeout' => 90,
             'nice' => 0,
+        ],
+        'supervisor-default' => [
+            'connection' => 'redis',
+            'queue' => ['default'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 4,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 300,
+            'nice' => 5,
+        ],
+        'supervisor-low' => [
+            'connection' => 'redis',
+            'queue' => ['low'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 2,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 512,
+            'tries' => 3,
+            'timeout' => 600,
+            'nice' => 10,
         ],
     ],
 
     'environments' => [
         'production' => [
-            'supervisor-core' => [
+            'supervisor-critical' => [
                 'maxProcesses' => 10,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-default' => [
+                'maxProcesses' => 8,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
+            'supervisor-low' => [
+                'maxProcesses' => 4,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 5,
+            ],
         ],
         'local' => [
-            'supervisor-core' => [
-                'maxProcesses' => 3,
+            'supervisor-critical' => [
+                'maxProcesses' => 2,
+            ],
+            'supervisor-default' => [
+                'maxProcesses' => 2,
+            ],
+            'supervisor-low' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],

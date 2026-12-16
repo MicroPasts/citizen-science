@@ -82,6 +82,7 @@ flowchart TB
 | **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
 | **Community & Gamification** | Leaderboards, Dashboards, Profiles & OpenBadges | Opt-in leaderboards with contributor breakdown drawer, global & per-project health dashboards, SVG progress indicators, public opt-in volunteer profiles (`/u/{id}`), and OpenBadges 2.0 JSON-LD assertions with Roman coin SVGs. |
 | **Whole-System Theming** | Pluggable Institutional Themes | Drop-in themes under `themes/<slug>/` (`micropasts`, `heritage`, `default`) controlling layout, tokens, unrounded institutional logos, partner strip, and SVG social footer. |
+| **Internationalisation** | Multilingual UI & Project Content | Built-in locale resolution (`en`, `es`, `fr`, `de`, `it`, `el`, `ar` with RTL support), `lang/*.json` UI dictionaries, `useTranslation()` React hook + `<LocaleSwitcher />`, and per-project `translations` JSON with `Project::translated()` fallback. |
 | **Observability** | Local Dev & Queue Monitoring | Laravel Telescope (`/telescope`) and Horizon (`/horizon`) gated to admins, Laravel Debugbar (local only), and isolated cache vs. queue Redis instances. |
 | **Operations** | Production Docker, CI & Backups | Multi-stage `Dockerfile.prod`, `docker-compose.prod.yml`, GitHub Actions CI with PostGIS, S3/R2 storage via Flysystem, and scheduled `citsci:backup-db` gzipped `pg_dump` backups. |
 
@@ -134,6 +135,48 @@ flowchart TB
 | `GET /api/v1/projects/{slug}/consensus-geojson` | GeoJSON | PostGIS spatial consensus clusters and georeferenced points. |
 | `GET /api/v1/projects/{slug}/citation.json` | JSON | DataCite-ready citable dataset metadata with contributor attribution. |
 | `GET /api/v1/openbadges/issuer.json` | OpenBadges 2.0 | Issuer profile, badge classes, and signed assertion endpoints. |
+
+---
+
+## Jobs, Queues & Scheduling (Laravel Horizon)
+
+Background work is routed across **three isolated Horizon supervisors** (`config/horizon.php`) backed by a dedicated non-evicting AOF Redis connection (`queue`), while scheduler `withoutOverlapping()` locks live on the separate `cache` Redis DB:
+
+- **Guardrails**: Redis `retry_after` is configured at `660s` (`config/queue.php`) — safely above the longest `low` queue job timeout (`600s`). All ingestion, consensus, and snapshot jobs implement `ShouldBeUnique`, and every scheduled command in `routes/console.php` chains `->withoutOverlapping()->onOneServer()`.
+
+### Scheduled Recurring Jobs (`routes/console.php`)
+
+| Command | Schedule | Queue | Purpose |
+| :--- | :--- | :--- | :--- |
+| `citsci:reclaim-task-leases` | Every minute | `critical` | Releases `ongoing` tasks whose short-lived Redis/DB claim lease expired without submission. |
+| `horizon:snapshot` | Every 5 minutes | `critical` | Records Horizon throughput, wait-time, and failed-job metrics snapshots. |
+| `citsci:build-outbox-snapshots` | Hourly | `default` | Regenerates W3C `AnnotationCollection` outbox feeds, updates outbound IIIF Change Discovery, and builds citable dataset snapshots + contributor credit manifests for 100%-retired campaigns. |
+| `citsci:harvest-iiif-changes` | Hourly | `low` | Polls subscribed IIIF Change Discovery `OrderedCollection` streams, checkpoints cursors, and dispatches `IngestIiifResourceJob`. |
+| `citsci:sync-museum-deltas` | Daily `01:30` | `low` | Dispatches rate-limited (`RateLimited('museum-api')`) `SyncMuseumConnectorDeltaJob` runs for configured institutional museum connectors. |
+| `citsci:backup-db` | Daily `02:30` | — | Gzipped `pg_dump` database backup to `BACKUP_DISK`. |
+| `citsci:prune-orphaned-artifacts` | Daily `03:30` | `low` | Prunes expired pre-enrichment payloads, temporary alpha-mask ZIP bundles, and abandoned drafts past the retention window. |
+
+### Event-Driven Queued Jobs (`app/Jobs/`)
+
+| Queue | Timeout | Job Class | Purpose |
+| :--- | :--- | :--- | :--- |
+| `critical` | `90s` | `EvaluateTaskConsensusJob` | Checks replication threshold, runs PostGIS `ST_ClusterDBSCAN` / Python sidecar consensus, retires tasks, triggers next chained stage, and dispatches progress & search sync. |
+| `critical` | `30s` | `BroadcastCampaignProgressJob` | Pushes lightweight state deltas over Laravel Reverb (`CampaignProgressUpdated`). |
+| `default` | `300s` | `IngestProjectSourceJob` | Parses CSV/JSON-LD, IIIF Manifests, or legacy MicroPasts exports into normalized `Task` rows with inherited license flags (`CC0`, `CC BY 4.0`, `NC`). |
+| `default` | `300s` | `RunPreEnrichmentJob` | Calls `CompositePreEnricher` (HTR/VLM APIs) to attach draft transcriptions/regions to `task.info`. |
+| `default` | `120s` | `SyncSearchIndexJob` | Pushes flattened metadata, transcriptions, paradata, and geo coordinates to Meilisearch via Laravel Scout. |
+| `default` | `300s` | `BuildCitableSnapshotJob` | Generates W3C `AnnotationCollection` JSON-LD, contributor credit manifests, and outbound IIIF Change Discovery entries. |
+| `low` | `600s` | `CompositePhotogrammetryMasksJob` | Sends consensus W3C polygon annotations to the Python sidecar to render binary/alpha-mask PNG ZIP bundles. |
+| `low` | `300s` | `IngestIiifResourceJob` | Rate-limited incremental IIIF Change Discovery create/update/delete ingestion. |
+| `low` | `600s` | `SyncMuseumConnectorDeltaJob` | Rate-limited institutional museum API delta sync. |
+
+---
+
+## Internationalisation (Interfaces & Projects)
+
+- **Interface Locales**: Configured in `config/citsci.php` (`en`, `es`, `fr`, `de`, `it`, `el`, `ar` with `ltr`/`rtl` direction). `SetLocale` middleware resolves locale from session → authenticated `users.locale` → `Accept-Language` header → fallback `en`, and `HandleInertiaRequests` shares `i18n` (`locale`, `dir`, `supportedLocales`, `translations`) from `lang/*.json`.
+- **Switching Locale**: `POST /locale` persists the user's preferred locale to session and `users.locale`. Frontend components use `useTranslation()` (`resources/js/hooks/useTranslation.ts`) and `<LocaleSwitcher />` (`resources/js/Components/LocaleSwitcher.tsx`).
+- **Project Content Translations**: Projects store `default_locale` and a `translations` JSON map (`PUT /projects/{slug}/translations` for owners, co-creators, and admins). Use `$project->translated('name')` / `$project->availableLocales()` for graceful fallback to the project's default locale and base columns.
 
 ---
 
@@ -206,7 +249,7 @@ BACKUP_DISK=local
 2. Build and boot: `docker compose -f docker-compose.prod.yml up -d --build`
 3. Migrate and index: `docker compose -f docker-compose.prod.yml exec app php artisan migrate --force` then `scout:sync-index-settings` and `scout:import "App\Models\Project"`.
 4. Terminate TLS in front (Caddy / Nginx / Cloudflare), proxying HTTPS → port 80 and WSS → 8081 for Reverb.
-5. The `scheduler` service runs `citsci:backup-db` daily at 02:30 UTC.
+5. The `scheduler` service runs Laravel's cron schedule (`routes/console.php`), covering task-lease reclamation, Horizon snapshots, IIIF/museum delta syncs, citable outbox snapshots, orphaned artifact pruning, and daily `citsci:backup-db` backups.
 
 CI runs on every push / PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 

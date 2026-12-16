@@ -31,6 +31,8 @@ class Project extends Model
         'source_config',
         'legacy_source',
         'theme',
+        'default_locale',
+        'translations',
         'published',
         'visibility',
         'license',
@@ -48,6 +50,7 @@ class Project extends Model
             'source_config' => 'array',
             'legacy_source' => 'array',
             'info' => 'array',
+            'translations' => 'array',
             'published' => 'boolean',
             'allow_anonymous_contributors' => 'boolean',
         ];
@@ -168,5 +171,38 @@ class Project extends Model
                 : ($this->presenter_config['template'] ?? 'image_classification'),
             'created_at' => $this->created_at?->timestamp ?? 0,
         ];
+    }
+
+    /**
+     * Resolve a localized project field with fallback to default_locale and base column.
+     */
+    public function translated(string $field, ?string $locale = null): mixed
+    {
+        $locale = $locale ?: app()->getLocale();
+        $translations = is_array($this->translations) ? $this->translations : [];
+
+        if (isset($translations[$locale][$field]) && $translations[$locale][$field] !== '' && $translations[$locale][$field] !== null) {
+            return $translations[$locale][$field];
+        }
+
+        $defaultLocale = $this->default_locale ?: config('citsci.default_locale', 'en');
+        if (isset($translations[$defaultLocale][$field]) && $translations[$defaultLocale][$field] !== '' && $translations[$defaultLocale][$field] !== null) {
+            return $translations[$defaultLocale][$field];
+        }
+
+        return $this->getAttribute($field);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function availableLocales(): array
+    {
+        $locales = [$this->default_locale ?: config('citsci.default_locale', 'en')];
+        if (is_array($this->translations)) {
+            $locales = array_merge($locales, array_keys($this->translations));
+        }
+
+        return array_values(array_unique($locales));
     }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import AppLayout from '../Layouts/AppLayout';
 
-type DocTab = 'api' | 'templates' | 'mapping' | 'themes';
+type DocTab = 'api' | 'templates' | 'mapping' | 'themes' | 'queues';
 
 const CodeBlock = ({ code }: { code: string }) => (
     <pre className="p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto leading-relaxed">
@@ -35,6 +35,7 @@ export default function Docs() {
                             ['templates', 'Presenter Templates & SDK'],
                             ['mapping', 'Task Data Mapping'],
                             ['themes', 'Theme Framework'],
+                            ['queues', 'Queues, Scheduler & i18n'],
                         ] as const
                     ).map(([key, label]) => (
                         <button
@@ -319,6 +320,75 @@ curl -X POST http://localhost:8080/api/v1/taskrun \\
 }`}
                         />
                     </section>
+                )}
+
+                {/* TAB 5: QUEUES, SCHEDULER & I18N */}
+                {tab === 'queues' && (
+                    <div className="space-y-6">
+                        <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                            <h2 className="text-xl font-bold">Running Horizon Queues &amp; Scheduler</h2>
+                            <p className="text-sm text-slate-600">
+                                Background jobs run across three isolated Laravel Horizon supervisors (<code className="px-1.5 py-0.5 rounded bg-slate-100">critical</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">default</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">low</code>) on a dedicated non-evicting AOF Redis connection (<code className="px-1.5 py-0.5 rounded bg-slate-100">queue</code>), with Redis <code className="px-1.5 py-0.5 rounded bg-slate-100">retry_after = 660s</code> exceeding the longest <code className="px-1.5 py-0.5 rounded bg-slate-100">low</code> queue timeout (<code className="px-1.5 py-0.5 rounded bg-slate-100">600s</code>).
+                            </p>
+                            <CodeBlock
+                                code={`# Start or restart Horizon workers (after config or Job changes)
+docker compose up -d horizon
+docker compose restart horizon
+
+# Check worker status & active supervisors (or visit /horizon as admin)
+docker compose exec app php artisan horizon:status
+docker compose exec app php artisan horizon:supervisors
+
+# Run the Laravel scheduler locally (production uses the scheduler service)
+docker compose exec app php artisan schedule:work
+docker compose exec app php artisan schedule:list`}
+                            />
+                        </section>
+
+                        <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                            <h2 className="text-xl font-bold">Scheduled Recurring Jobs (routes/console.php)</h2>
+                            <p className="text-sm text-slate-600">
+                                Every scheduled command chains <code className="px-1.5 py-0.5 rounded bg-slate-100">withoutOverlapping()</code> (locked on the cache Redis DB) and <code className="px-1.5 py-0.5 rounded bg-slate-100">onOneServer()</code>.
+                            </p>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-slate-200 text-slate-500">
+                                            <th className="py-2 pr-4">Command</th>
+                                            <th className="py-2 pr-4">Schedule</th>
+                                            <th className="py-2 pr-4">Queue</th>
+                                            <th className="py-2">Purpose</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {[
+                                            ['citsci:reclaim-task-leases', 'Every minute', 'critical', 'Releases stalled tasks whose Redis/DB claim lease expired without submission.'],
+                                            ['horizon:snapshot', 'Every 5 min', 'critical', 'Captures Horizon throughput, wait-time, and failed-job trend metrics.'],
+                                            ['citsci:build-outbox-snapshots', 'Hourly', 'default', 'Regenerates W3C AnnotationCollection outbox feeds and citable dataset snapshots.'],
+                                            ['citsci:harvest-iiif-changes', 'Hourly', 'low', 'Polls IIIF Change Discovery OrderedCollection streams and dispatches incremental ingest jobs.'],
+                                            ['citsci:sync-museum-deltas', 'Daily 01:30', 'low', 'Runs rate-limited museum API delta syncs (Smithsonian, V&A, AIC, Rijksmuseum, Cleveland, Europeana).'],
+                                            ['citsci:backup-db', 'Daily 02:30', '—', 'Writes gzipped pg_dump backups to BACKUP_DISK.'],
+                                            ['citsci:prune-orphaned-artifacts', 'Daily 03:30', 'low', 'Cleans up expired pre-enrichment payloads, temporary mask ZIPs, and abandoned drafts.'],
+                                        ].map(([cmd, sched, q, desc]) => (
+                                            <tr key={cmd}>
+                                                <td className="py-2.5 pr-4 font-mono font-semibold text-[var(--theme-accent)]">{cmd}</td>
+                                                <td className="py-2.5 pr-4 whitespace-nowrap">{sched}</td>
+                                                <td className="py-2.5 pr-4 font-mono">{q}</td>
+                                                <td className="py-2.5 text-slate-600">{desc}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                            <h2 className="text-xl font-bold">Internationalisation (UI &amp; Projects)</h2>
+                            <p className="text-sm text-slate-600">
+                                Supported locales (<code className="px-1.5 py-0.5 rounded bg-slate-100">en</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">es</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">fr</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">de</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">it</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">el</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">ar</code> with RTL) are configured in <code className="px-1.5 py-0.5 rounded bg-slate-100">config/citsci.php</code>. Switch interface language via <code className="px-1.5 py-0.5 rounded bg-slate-100">POST /locale</code> and update per-project translations via <code className="px-1.5 py-0.5 rounded bg-slate-100">PUT /projects/&#123;slug&#125;/translations</code>.
+                            </p>
+                        </section>
+                    </div>
                 )}
             </div>
         </AppLayout>

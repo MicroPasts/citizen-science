@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import MarkdownEditor from '../../Components/MarkdownEditor';
+import ProjectTranslationsEditor, {
+    type ProjectTranslationsMap,
+} from '../../Components/ProjectTranslationsEditor';
 import UserAvatar from '../../Components/UserAvatar';
 import { PresenterConfig, PresenterTemplateName } from '../../Presenters/PresenterRenderer';
 import { PresenterField, TEMPLATE_PRESETS } from '../../Presenters/templatePresets';
@@ -48,6 +51,8 @@ interface ManagedProject {
     goal_description?: string | null;
     help_steps?: CustomHelpStep[] | null;
     theme: string;
+    default_locale?: string | null;
+    translations?: ProjectTranslationsMap | null;
     visibility?: 'public' | 'unlisted' | 'invite_only' | 'draft';
     presenter_type: 'react' | 'custom_html';
     presenter_config?: PresenterConfig | null;
@@ -181,6 +186,8 @@ export default function ManageProject({
             webhook_url: project.info?.pre_enrichment?.webhook_url ?? '',
         },
         theme: project.theme || 'default',
+        default_locale: project.default_locale || 'en',
+        translations: (project.translations ?? {}) as ProjectTranslationsMap,
         visibility: project.visibility ?? (project.published ? 'public' : 'draft'),
         presenter_type: project.presenter_type || 'react',
         presenter_config: {
@@ -2270,6 +2277,13 @@ export default function ManageProject({
                                 value={settingsForm.data.description}
                                 onChange={(val) => settingsForm.setData('description', val)}
                                 placeholder="Summarize this project for volunteers…"
+                            />
+                            <ProjectTranslationsEditor
+                                defaultLocale={settingsForm.data.default_locale}
+                                onDefaultLocaleChange={(loc) => settingsForm.setData('default_locale', loc)}
+                                translations={settingsForm.data.translations}
+                                onChange={(next) => settingsForm.setData('translations', next)}
+                                showExtendedFields
                             />
                             {/* Project Logo Upload & Preview */}
                             <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">

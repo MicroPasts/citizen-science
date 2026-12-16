@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link, router } from '@inertiajs/react';
+import LocaleSwitcher from '../../Components/LocaleSwitcher';
 
 interface ThemeLayoutProps {
     children: React.ReactNode;
     brandName: string;
     user: { id: number; name: string; email: string } | null;
     flash: { success?: string | null; error?: string | null };
+    fullBleed?: boolean;
 }
 
 /**
@@ -13,7 +15,7 @@ interface ThemeLayoutProps {
  * Organizations can copy this file to resources/js/Themes/<slug>/Layout.tsx
  * to completely customize the header, navigation, and footer.
  */
-export default function HeritageLayout({ children, brandName, user, flash }: ThemeLayoutProps) {
+export default function HeritageLayout({ children, brandName, user, flash, fullBleed = false }: ThemeLayoutProps) {
     return (
         <div className="min-h-screen flex flex-col bg-[var(--theme-bg)] text-[var(--theme-fg)]">
             <div className="bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] text-xs py-1.5 px-6">
@@ -33,6 +35,7 @@ export default function HeritageLayout({ children, brandName, user, flash }: The
                         <Link href="/" className="hover:underline">
                             Collections
                         </Link>
+                        <LocaleSwitcher variant="light" />
                         {user ? (
                             <>
                                 <Link href="/dashboard" className="hover:underline">
@@ -63,7 +66,7 @@ export default function HeritageLayout({ children, brandName, user, flash }: The
                 </div>
             </header>
 
-            <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10">
+            <main className={fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-6xl w-full mx-auto px-6 py-10'}>
                 {flash.success && (
                     <div className="mb-6 p-4 rounded border border-emerald-700/30 bg-emerald-500/10 text-sm">
                         {flash.success}

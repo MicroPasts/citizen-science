@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import ProjectTranslationsEditor, {
+    type ProjectTranslationsMap,
+} from '../../Components/ProjectTranslationsEditor';
 import type { PresenterTemplateName } from '../../Presenters/PresenterRenderer';
 
 interface AvailableTemplate {
@@ -47,6 +50,8 @@ export default function CreateProject({
         n_answers_default: 3,
         allow_anonymous_contributors: true,
         published: true,
+        default_locale: 'en',
+        translations: {} as ProjectTranslationsMap,
     });
 
     const submit = (e: React.FormEvent) => {
@@ -132,6 +137,12 @@ export default function CreateProject({
                                     placeholder="Explain the research goal and how volunteers help."
                                 />
                             </div>
+                            <ProjectTranslationsEditor
+                                defaultLocale={data.default_locale}
+                                onDefaultLocaleChange={(loc) => setData('default_locale', loc)}
+                                translations={data.translations}
+                                onChange={(next) => setData('translations', next)}
+                            />
                         </div>
                     )}
 

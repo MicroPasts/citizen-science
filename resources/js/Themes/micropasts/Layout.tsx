@@ -4,6 +4,8 @@ import type { SystemTheme } from '../../Layouts/AppLayout';
 import PartnerStrip from '../components/PartnerStrip';
 import ThemeFooter from '../components/ThemeFooter';
 import UserAvatar from '../../Components/UserAvatar';
+import LocaleSwitcher from '../../Components/LocaleSwitcher';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ThemeLayoutProps {
     children: React.ReactNode;
@@ -18,6 +20,7 @@ interface ThemeLayoutProps {
     } | null;
     flash: { success?: string | null; error?: string | null };
     systemTheme?: SystemTheme;
+    fullBleed?: boolean;
 }
 
 export default function MicroPastsLayout({
@@ -26,14 +29,18 @@ export default function MicroPastsLayout({
     user,
     flash,
     systemTheme,
+    fullBleed = false,
 }: ThemeLayoutProps) {
     const currentUrl = usePage().url;
+    const { t } = useTranslation();
     const isHome = currentUrl === '/';
     const [menuOpen, setMenuOpen] = useState(false);
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setMenuOpen(false);
+        setMobileNavOpen(false);
     }, [currentUrl]);
 
     useEffect(() => {
@@ -70,40 +77,41 @@ export default function MicroPastsLayout({
                         </span>
                     </Link>
 
-                    <nav className="flex items-center gap-1 sm:gap-2 text-sm">
-                        <Link href="/" className={navClass('/')}>
-                            Projects
-                        </Link>
-                        <Link href="/discover" className={navClass('/discover')}>
-                            Discover
-                        </Link>
-                        {user && (
-                            <Link href="/dashboard" className={navClass('/dashboard')}>
-                                Workspace
+                    <div className="flex items-center gap-2 text-sm">
+                        <nav className="hidden lg:flex items-center gap-1">
+                            <Link href="/" className={navClass('/')}>
+                                {t('nav.projects', 'Projects')}
                             </Link>
-                        )}
-                        <Link href="/docs" className={navClass('/docs')}>
-                            Docs
-                        </Link>
-                        <Link href="/leaderboard" className={navClass('/leaderboard')}>
-                            Leaderboard
-                        </Link>
-                        <Link href="/analytics" className={navClass('/analytics')}>
-                            Health
-                        </Link>
-                        {user?.is_admin && (
-                            <Link href="/admin/users" className={navClass('/admin/users')}>
-                                Admin
+                            <Link href="/discover" className={navClass('/discover')}>
+                                {t('nav.discover', 'Discover')}
                             </Link>
-                        )}
-                        <a
-                            href="https://blog.micropasts.org"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="hidden sm:inline-block px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition"
-                        >
-                            Blog
-                        </a>
+                            {user && (
+                                <Link href="/dashboard" className={navClass('/dashboard')}>
+                                    {t('nav.workspace', 'Workspace')}
+                                </Link>
+                            )}
+                            <Link href="/leaderboard" className={navClass('/leaderboard')}>
+                                {t('nav.leaderboard', 'Leaderboard')}
+                            </Link>
+                            <Link href="/analytics" className={navClass('/analytics')}>
+                                {t('nav.health', 'Health')}
+                            </Link>
+                            {user?.is_admin && (
+                                <Link href="/admin/users" className={navClass('/admin/users')}>
+                                    {t('nav.admin', 'Admin')}
+                                </Link>
+                            )}
+                            <a
+                                href="https://blog.micropasts.org"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition"
+                            >
+                                {t('nav.blog', 'Blog')}
+                            </a>
+                        </nav>
+
+                        <LocaleSwitcher variant="dark" className="ml-1" />
 
                         {user ? (
                             <div className="flex items-center gap-2 ml-2 pl-3 border-l border-white/15">
@@ -200,6 +208,12 @@ export default function MicroPastsLayout({
                                                         >
                                                             Presenter Templates
                                                         </Link>
+                                                        <Link
+                                                            href="/admin/locales"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            Interface Languages
+                                                        </Link>
                                                         <a
                                                             href="/telescope"
                                                             target="_blank"
@@ -239,8 +253,49 @@ export default function MicroPastsLayout({
                                 </Link>
                             </div>
                         )}
-                    </nav>
+                        <button
+                            type="button"
+                            onClick={() => setMobileNavOpen((o) => !o)}
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={mobileNavOpen}
+                            className="lg:hidden inline-flex items-center justify-center p-2 rounded-md border border-white/15 bg-white/10 text-white hover:bg-white/15 cursor-pointer transition"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5" aria-hidden="true">
+                                {mobileNavOpen ? (
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                ) : (
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                                )}
+                            </svg>
+                        </button>
+                    </div>
                 </div>
+                {mobileNavOpen && (
+                    <nav className="lg:hidden border-t border-white/10 bg-[#141a2d] px-6 py-4 flex flex-col gap-1 text-sm">
+                        <Link href="/" className={navClass('/')}>{t('nav.projects', 'Projects')}</Link>
+                        <Link href="/discover" className={navClass('/discover')}>{t('nav.discover', 'Discover')}</Link>
+                        {user && <Link href="/dashboard" className={navClass('/dashboard')}>{t('nav.workspace', 'Workspace')}</Link>}
+                        <Link href="/leaderboard" className={navClass('/leaderboard')}>{t('nav.leaderboard', 'Leaderboard')}</Link>
+                        <Link href="/analytics" className={navClass('/analytics')}>{t('nav.health', 'Health')}</Link>
+                        {user?.is_admin && <Link href="/admin/users" className={navClass('/admin/users')}>{t('nav.admin', 'Admin')}</Link>}
+                        <a
+                            href="https://blog.micropasts.org"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition"
+                        >
+                            {t('nav.blog', 'Blog')}
+                        </a>
+                        {user && (
+                            <Link
+                                href="/projects/create"
+                                className="mt-2 inline-flex items-center justify-center px-3.5 py-2 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
+                            >
+                                + {t('nav.create_project', 'New Project')}
+                            </Link>
+                        )}
+                    </nav>
+                )}
             </header>
 
             {/* Full-bleed MicroPasts Rich Blue Upper Section (#2c1f6d) */}
@@ -285,7 +340,7 @@ export default function MicroPastsLayout({
                 </section>
             )}
 
-            <main className={isHome ? 'flex-1 w-full' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
+            <main className={isHome || fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
                 {flash.success && (
                     <div className="max-w-7xl mx-auto px-6 pt-6">
                         <div className="mb-4 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">

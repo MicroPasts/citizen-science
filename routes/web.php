@@ -94,6 +94,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/projects/{project:short_name}/survey', [ProjectSurveyController::class, 'update'])->name('projects.survey.update');
     Route::get('/projects/{project:short_name}/survey/export/{format}', [ProjectSurveyController::class, 'export'])->name('projects.survey.export');
 
+    // Project Internationalisation
+    Route::put('/projects/{project:short_name}/translations', [\App\Http\Controllers\LocaleController::class, 'updateProjectTranslations'])
+        ->name('projects.translations.update');
+
     // Admin RBAC Console
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::get('/admin/users/export/{format}', [AdminUserController::class, 'export'])->name('admin.users.export');
@@ -105,7 +109,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/templates', [AdminTemplateController::class, 'index'])->name('admin.templates.index');
     Route::post('/admin/templates/{template}/toggle', [AdminTemplateController::class, 'toggle'])->name('admin.templates.toggle');
     Route::post('/admin/templates/policy', [AdminTemplateController::class, 'updatePolicy'])->name('admin.templates.policy');
+
+    // Admin Interface Languages
+    Route::get('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'index'])->name('admin.locales.index');
+    Route::post('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'update'])->name('admin.locales.update');
 });
+
+Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])
+    ->name('locale.update');
 
 Route::get('/projects/{project:short_name}/contribute', [ProjectWebController::class, 'contribute'])
     ->name('projects.contribute');
