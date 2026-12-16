@@ -325,6 +325,43 @@ class AdminUserController extends Controller
         return back()->with('success', "Deleted user account: {$name}.");
     }
 
+    public function store(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'role' => ['required', 'in:admin,curator,moderator,volunteer'],
+        ]);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'is_admin' => $validated['role'] === 'admin',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        return back()->with('success', "Created user account: {$user->name}.");
+    }
+
+    public function awardSupporterBadge(Request $request, User $user, \App\Services\OpenBadgesService $badges): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $validated = $request->validate([
+            'tier' => ['required', 'in:friend,gemini,hosting,patron'],
+        ]);
+
+        $badges->awardSupporterBadge($user, $validated['tier']);
+
+        return back()->with('success', "Awarded {$validated['tier']} supporter badge to {$user->name}.");
+    }
+
     private function ensureAdmin(Request $request): void
     {
         $u = $request->user();

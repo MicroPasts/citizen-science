@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
@@ -32,6 +33,7 @@ export default function AudioTranscriptionPresenter({
 }: {
     projectShortName: string;
 }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<AudioTaskInfo, AudioAnswer>(projectShortName);
 

@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
@@ -17,6 +18,7 @@ export default function ImageClassificationPresenter({
     projectShortName,
     defaultChoices = ['Yes', 'No', 'Not sure'],
 }: Props) {
+    const { t } = useTranslation();
     const {
         task,
         progress,

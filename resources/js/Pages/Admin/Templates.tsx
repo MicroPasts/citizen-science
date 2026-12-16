@@ -1,3 +1,4 @@
+import { useTranslation } from '../../hooks/useTranslation';
 import React from 'react';
 import { router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -22,6 +23,7 @@ export default function AdminTemplates({
     templates: ManagedTemplate[];
     autoEnableNew: boolean;
 }) {
+    const { t: tr } = useTranslation();
     const enabledCount = templates.filter((t) => t.is_enabled).length;
 
     return (
@@ -127,7 +129,7 @@ export default function AdminTemplates({
                                                     : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
                                             }`}
                                         >
-                                            {t.is_enabled ? 'Enabled' : 'Disabled'}
+                                            {t.is_enabled ? tr('admin.templates.enabled', 'Enabled') : tr('admin.templates.disabled', 'Disabled')}
                                         </button>
                                     </td>
                                 </tr>

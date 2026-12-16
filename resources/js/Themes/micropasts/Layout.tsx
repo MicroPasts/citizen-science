@@ -139,7 +139,7 @@ export default function MicroPastsLayout({
                                     href="/projects/create"
                                     className="hidden sm:inline-flex items-center px-3.5 py-1.5 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
                                 >
-                                    + New Project
+                                    {t('nav.new_project', '+ New Project')}
                                 </Link>
                                 <div ref={menuRef} className="relative">
                                     <button
@@ -191,55 +191,55 @@ export default function MicroPastsLayout({
                                                     href="/dashboard"
                                                     className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                 >
-                                                    My Projects &amp; Workspace
+                                                    {t('menu.my_projects', 'My Projects & Workspace')}
                                                 </Link>
                                                 <Link
                                                     href="/classrooms"
                                                     className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                 >
-                                                    Classrooms &amp; Cohorts
+                                                    {t('menu.classrooms', 'Classrooms & Cohorts')}
                                                 </Link>
                                                 <Link
                                                     href={`/u/${user.id}`}
                                                     className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                 >
-                                                    My Public Profile &amp; Badges
+                                                    {t('menu.my_profile', 'My Public Profile & Badges')}
                                                 </Link>
                                                 <Link
                                                     href="/settings/security"
                                                     className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                 >
-                                                    Security &amp; MFA Settings
+                                                    {t('menu.security_mfa', 'Security & MFA Settings')}
                                                 </Link>
                                                 {user.is_admin && (
                                                     <>
                                                         <div className="my-1 border-t border-slate-100" />
                                                         <p className="px-4 py-1 text-[10px] uppercase tracking-wider text-slate-400">
-                                                            Site Administration
+                                                            {t('menu.site_administration', 'Site Administration')}
                                                         </p>
                                                         <Link
                                                             href="/admin/users"
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
-                                                            Users, Roles &amp; MFA
+                                                            {t('menu.admin_users', 'Users, Roles & MFA')}
                                                         </Link>
                                                         <Link
                                                             href="/admin/templates"
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
-                                                            Presenter Templates
+                                                            {t('menu.admin_templates', 'Presenter Templates')}
                                                         </Link>
                                                         <Link
                                                             href="/admin/locales"
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
-                                                            Interface Languages
+                                                            {t('menu.admin_locales', 'Interface Languages')}
                                                         </Link>
                                                         <Link
                                                             href="/admin/site-settings"
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
-                                                            Site Settings &amp; Banners
+                                                            {t('menu.admin_site_settings', 'Site Settings & Banners')}
                                                         </Link>
                                                         <a
                                                             href="/telescope"
@@ -257,7 +257,7 @@ export default function MicroPastsLayout({
                                                     onClick={() => router.post('/logout')}
                                                     className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 cursor-pointer transition"
                                                 >
-                                                    Sign out
+                                                    {t('menu.sign_out', 'Sign out')}
                                                 </button>
                                             </div>
                                         </div>

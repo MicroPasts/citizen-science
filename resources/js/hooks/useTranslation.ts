@@ -33,6 +33,7 @@ export function useTranslation() {
             { locale: nextLocale },
             {
                 preserveScroll: true,
+                preserveState: true,
                 onSuccess: () => {
                     const target = i18n.supportedLocales.find((l) => l.code === nextLocale);
                     if (typeof document !== 'undefined') {

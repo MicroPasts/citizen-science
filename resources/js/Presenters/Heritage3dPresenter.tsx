@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { Suspense, useEffect, useId, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import ShadowPortal from './ShadowPortal';
@@ -41,6 +42,7 @@ interface Heritage3dTaskInfo {
 }
 
 export default function Heritage3dPresenter({ projectShortName }: { projectShortName: string }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<Heritage3dTaskInfo, Record<string, unknown>>(projectShortName);
 

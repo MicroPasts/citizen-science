@@ -1,21 +1,24 @@
 import React from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface AdminNavItem {
     href: string;
     label: string;
+    fallback: string;
     roles: string[];
 }
 
 const ADMIN_ITEMS: AdminNavItem[] = [
-    { href: '/admin/users', label: 'Users', roles: ['admin'] },
-    { href: '/admin/templates', label: 'Templates', roles: ['admin'] },
-    { href: '/admin/locales', label: 'Locales', roles: ['admin'] },
-    { href: '/admin/site-settings', label: 'Site Settings', roles: ['admin'] },
+    { href: '/admin/users', label: 'admin.nav.users', fallback: 'Users', roles: ['admin'] },
+    { href: '/admin/templates', label: 'admin.nav.templates', fallback: 'Templates', roles: ['admin'] },
+    { href: '/admin/locales', label: 'admin.nav.locales', fallback: 'Locales', roles: ['admin'] },
+    { href: '/admin/site-settings', label: 'admin.nav.site_settings', fallback: 'Site Settings', roles: ['admin'] },
 ];
 
 /** RBAC-filtered sub-navigation bar for all admin-level pages. */
 export default function AdminSubNav() {
+    const { t } = useTranslation();
     const { url, props } = usePage<{
         auth?: { user?: { role?: string; is_admin?: boolean } | null };
     }>();
@@ -46,7 +49,7 @@ export default function AdminSubNav() {
                                 : 'px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border-b-2 border-transparent'
                         }
                     >
-                        {item.label}
+                        {t(item.label, item.fallback)}
                     </Link>
                 );
             })}

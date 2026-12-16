@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 
@@ -18,6 +19,7 @@ export default function TextTranscriptionPresenter({
     defaultPrompt = 'Transcribe or annotate the item below',
     fields = ['transcription'],
 }: Props) {
+    const { t } = useTranslation();
     const {
         task,
         progress,

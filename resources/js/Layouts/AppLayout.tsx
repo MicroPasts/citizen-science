@@ -60,7 +60,7 @@ const customThemeLayouts = import.meta.glob<{
 
 export default function AppLayout({ children, theme, themeTokens, fullBleed = false }: Props) {
     const { auth, flash, systemTheme } = usePage<SharedProps>().props;
-    const { locale, dir } = useTranslation();
+    const { locale, dir, t } = useTranslation();
     const currentUrl = usePage().url;
     const activeSlug = systemTheme?.slug || 'default';
     const brandName = systemTheme?.brand_name || 'MicroPasts CitSci';
@@ -202,7 +202,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                                         onClick={handleLogout}
                                         className="hidden sm:inline-block px-2.5 py-1 rounded-lg border border-[var(--theme-border)] text-xs font-medium hover:bg-black/5 cursor-pointer transition"
                                     >
-                                        Sign out
+                                        {t('menu.sign_out', 'Sign out')}
                                     </button>
                                 </div>
                             </>
@@ -241,16 +241,16 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                 </div>
                 {mobileNavOpen && (
                     <nav className="lg:hidden border-t border-[var(--theme-border)] bg-[var(--theme-surface)] px-6 py-4 flex flex-col gap-1.5 text-sm">
-                        <Link href="/" className={navLinkClass('/')}>Explore</Link>
-                        <Link href="/discover" className={navLinkClass('/discover')}>Discover</Link>
-                        {auth.user && <Link href="/dashboard" className={navLinkClass('/dashboard')}>Dashboard</Link>}
-                        <Link href="/leaderboard" className={navLinkClass('/leaderboard')}>Leaderboard</Link>
-                        <Link href="/analytics" className={navLinkClass('/analytics')}>Health</Link>
+                        <Link href="/" className={navLinkClass('/')}>{t('nav.explore', 'Explore')}</Link>
+                        <Link href="/discover" className={navLinkClass('/discover')}>{t('nav.discover', 'Discover')}</Link>
+                        {auth.user && <Link href="/dashboard" className={navLinkClass('/dashboard')}>{t('nav.dashboard', 'Dashboard')}</Link>}
+                        <Link href="/leaderboard" className={navLinkClass('/leaderboard')}>{t('nav.leaderboard', 'Leaderboard')}</Link>
+                        <Link href="/analytics" className={navLinkClass('/analytics')}>{t('nav.health', 'Health')}</Link>
                         {auth.user && (
                             <>
-                                <Link href="/projects/create" className={navLinkClass('/projects/create')}>+ New Project</Link>
+                                <Link href="/projects/create" className={navLinkClass('/projects/create')}>{t('nav.new_project', '+ New Project')}</Link>
                                 <button type="button" onClick={handleLogout} className="text-left px-3 py-1.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-500/10 cursor-pointer">
-                                    Sign out
+                                    {t('menu.sign_out', 'Sign out')}
                                 </button>
                             </>
                         )}

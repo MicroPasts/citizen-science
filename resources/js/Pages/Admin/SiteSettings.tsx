@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface SiteSettingsData {
     announcement_enabled: boolean;
@@ -18,6 +19,7 @@ interface SiteSettingsData {
 }
 
 export default function SiteSettings({ settings }: { settings: SiteSettingsData }) {
+    const { t } = useTranslation();
     const { data, setData, post, processing } = useForm<SiteSettingsData>({
         announcement_enabled: settings.announcement_enabled ?? false,
         announcement_message: settings.announcement_message ?? '',
@@ -53,7 +55,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                         href="/admin/users"
                         className="text-xs font-semibold text-slate-600 hover:text-[#2c1f6d]"
                     >
-                        ← Back to Admin Users
+                        {t('admin.common.back_to_users', '← Back to Admin Users')}
                     </Link>
                 </div>
 

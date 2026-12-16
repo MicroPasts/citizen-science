@@ -24,6 +24,9 @@ Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
 Route::get('/', [DashboardController::class, 'home'])->name('home');
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/docs', fn () => Inertia::render('Docs'))->name('docs');
+Route::post('/webhooks/support', [\App\Http\Controllers\SupportWebhookController::class, 'handle'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->name('webhooks.support');
 Route::get('/support', function () {
     $settings = app(\App\Services\SiteSettingsService::class)->all();
     abort_unless((bool) ($settings['support_enabled'] ?? false), 404);
@@ -113,10 +116,12 @@ Route::middleware('auth')->group(function () {
 
     // Admin RBAC Console
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::post('/admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
     Route::get('/admin/users/export/{format}', [AdminUserController::class, 'export'])->name('admin.users.export');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
     Route::post('/admin/users/{user}/revoke-mfa', [AdminUserController::class, 'revokeMfa'])->name('admin.users.revoke_mfa');
     Route::post('/admin/users/{user}/impersonate', [AdminUserController::class, 'impersonate'])->name('admin.users.impersonate');
+    Route::post('/admin/users/{user}/supporter-badge', [AdminUserController::class, 'awardSupporterBadge'])->name('admin.users.supporter_badge');
     Route::post('/impersonate/leave', [AdminUserController::class, 'leaveImpersonation'])->name('impersonate.leave');
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
 

@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 
@@ -22,6 +23,7 @@ const inputCls =
     'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/30';
 
 export default function HorsfieldPresenter({ projectShortName }: { projectShortName: string }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<HorsfieldTaskInfo, typeof INITIAL_STATE>(projectShortName);
 

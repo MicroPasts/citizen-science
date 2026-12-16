@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from '../../hooks/useTranslation';
 import {
     DISCOVERED_TEMPLATES,
     PresenterField,
@@ -223,6 +224,7 @@ function renderComponentMock(slug: string) {
 
 /** Modal showing a mock preview of any presenter template with dummy data. */
 export default function TemplatePreviewModal({ slug, name, description, schema, question, onClose, onSelect }: Props) {
+    const { t } = useTranslation();
     const manifest = DISCOVERED_TEMPLATES[slug];
     const preset = TEMPLATE_PRESETS[slug];
     const title = name || manifest?.label || slug;
@@ -350,7 +352,7 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                         onClick={onClose}
                         className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
                     >
-                        Close
+                        {t('common.close', 'Close')}
                     </button>
                     {onSelect && (
                         <button

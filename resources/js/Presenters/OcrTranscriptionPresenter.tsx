@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useEffect, useRef, useState } from 'react';
 import Tooltip from '../Components/Tooltip';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
@@ -29,6 +30,7 @@ export default function OcrTranscriptionPresenter({
 }: {
     projectShortName: string;
 }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<OcrTaskInfo, OcrAnswer>(projectShortName);
 

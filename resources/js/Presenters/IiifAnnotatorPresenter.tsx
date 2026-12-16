@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
@@ -73,6 +74,7 @@ function summarizeAnnotation(anno: W3CAnnotationRecord): {
  * Captures rectangles, polygons, and points directly from the viewer and syncs them live.
  */
 export default function IiifAnnotatorPresenter({ projectShortName }: { projectShortName: string }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<IiifTaskInfo, Record<string, unknown>>(projectShortName);
 
@@ -237,7 +239,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
                             onClick={clearAll}
                             className="px-2.5 py-1 text-red-600 border border-red-200 hover:bg-red-50 font-semibold cursor-pointer"
                         >
-                            Clear All
+                            {t('common.clear_all', 'Clear All')}
                         </button>
                     )}
                 </div>
@@ -339,7 +341,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
                         onClick={skipTask}
                         className="ml-auto px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] cursor-pointer transition"
                     >
-                        Skip Canvas
+                        {t('common.skip_canvas', 'Skip Canvas')}
                     </button>
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from '../hooks/useTranslation';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 
@@ -24,6 +25,7 @@ export default function MiddleEastPostcardsPresenter({
 }: {
     projectShortName: string;
 }) {
+    const { t } = useTranslation();
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<PostcardTaskInfo, typeof INITIAL_STATE>(projectShortName);
 

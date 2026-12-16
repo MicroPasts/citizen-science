@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import { useTranslation } from '../hooks/useTranslation';
 import ProjectMediaModal from '../Components/ProjectMediaModal';
 
 interface ProjectSummary {
@@ -65,6 +66,7 @@ export default function Home({
     projects: PaginatedProjects;
     filters?: HomeFilters;
 }) {
+    const { t } = useTranslation();
     const { auth, systemTheme, siteSettings } = usePage<{
         siteSettings?: { support_enabled?: boolean };
         auth: { user: { id: number; is_admin?: boolean } | null };
@@ -105,22 +107,22 @@ export default function Home({
                 <div className="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2.5">
                     <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-indigo-950">Support MicroPasts CitSci:</span>
+                            <span className="font-bold text-indigo-950">{t('support.banner.title', 'Support MicroPasts CitSci:')}</span>
                             <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
-                                🏅 Friend ($5/mo)
+                                {t('support.banner.friend', '🏅 Friend ($5/mo)')}
                             </Link>
                             <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
-                                ✨ Gemini AI ($15/mo)
+                                {t('support.banner.gemini', '✨ Gemini AI ($15/mo)')}
                             </Link>
                             <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
-                                ☁️ 1 Month Hosting ($30/mo)
+                                {t('support.banner.hosting', '☁️ 1 Month Hosting ($30/mo)')}
                             </Link>
                             <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
-                                🏛️ Patron ($100+)
+                                {t('support.banner.patron', '🏛️ Patron ($100+)')}
                             </Link>
                         </div>
                         <Link href="/support" className="font-semibold text-indigo-700 hover:underline shrink-0">
-                            View tiers &amp; Open Badges →
+                            {t('support.banner.cta', 'View tiers & Open Badges →')}
                         </Link>
                     </div>
                 </div>
@@ -132,7 +134,7 @@ export default function Home({
                             Turn collective insight into structured research data
                         </h1>
                         <p className="text-base sm:text-lg opacity-75 max-w-2xl mx-auto leading-relaxed">
-                            Launch micro-tasking projects in minutes. Import tasks from Museum APIs, IIIF, Linked Art, CSV, or Google Docs &amp; Sheets.
+                            Launch micro-tasking projects in minutes. Import tasks from Museum APIs, IIIF, Linked Art, CSV, or {t('common.go', 'Go')}ogle Docs &amp; Sheets.
                         </p>
                     </div>
                 </section>
@@ -237,7 +239,7 @@ export default function Home({
                             type="submit"
                             className="sm:col-span-1 px-3 py-2 bg-[#2c1f6d] text-white text-xs font-semibold cursor-pointer hover:opacity-95"
                         >
-                            Go
+                            {t('common.go', 'Go')}
                         </button>
                         {hasActiveFilters && (
                             <div className="sm:col-span-12 flex justify-end">

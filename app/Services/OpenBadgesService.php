@@ -92,25 +92,25 @@ class OpenBadgesService
                 'slug' => 'supporter-friend',
                 'name' => 'Friend of MicroPasts',
                 'description' => 'Supported MicroPasts CitSci community infrastructure ($5/mo).',
-                'icon' => '🏅',
+                'icon' => '/themes/micropasts/badges/first-contribution.svg',
             ],
             'gemini' => [
                 'slug' => 'supporter-gemini',
                 'name' => 'Gemini AI Supporter',
                 'description' => 'Funded Gemini Vision HTR & archival pre-enrichment ($15/mo).',
-                'icon' => '✨',
+                'icon' => '/themes/micropasts/badges/citizen-scientist.svg',
             ],
             'hosting' => [
                 'slug' => 'supporter-hosting',
                 'name' => 'Hosting Patron',
                 'description' => 'Sponsored a month of cloud hosting & PostGIS/Meilisearch ($30/mo).',
-                'icon' => '☁️',
+                'icon' => '/themes/micropasts/badges/heritage-champion.svg',
             ],
             'patron' => [
                 'slug' => 'supporter-patron',
                 'name' => 'Heritage Patron',
                 'description' => 'Institutional or major patron supporting open-source heritage ($100+).',
-                'icon' => '🏛️',
+                'icon' => '/themes/micropasts/badges/master-cataloguer.svg',
             ],
         ];
 
@@ -119,11 +119,12 @@ class OpenBadgesService
             return null;
         }
 
-        $badge = Badge::firstOrCreate(
+        $badge = Badge::updateOrCreate(
             ['slug' => $meta['slug']],
             [
                 'name' => $meta['name'],
                 'description' => $meta['description'],
+                'criteria' => $meta['description'],
                 'icon' => $meta['icon'],
                 'threshold_runs' => 0,
             ]
@@ -132,7 +133,7 @@ class OpenBadgesService
         $assertion = BadgeAssertion::firstOrCreate(
             ['user_id' => $user->id, 'badge_id' => $badge->id],
             [
-                'uid' => (string) \Illuminate\Support\Str::uuid(),
+                'uuid' => (string) \Illuminate\Support\Str::uuid(),
                 'evidence_url' => url('/support'),
                 'issued_at' => now(),
             ]

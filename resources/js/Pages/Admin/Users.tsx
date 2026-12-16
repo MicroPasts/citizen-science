@@ -1,3 +1,4 @@
+import { useTranslation } from '../../hooks/useTranslation';
 import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -48,9 +49,26 @@ export default function AdminUsers({
     roleCounts: { admin: number; curator: number; moderator: number; volunteer: number };
     exportAuditLogs?: ExportAuditEntry[];
 }) {
-    const { auth } = usePage<{ auth: { user: { id: number } | null } }>().props;
+    const { t } = useTranslation();
+    const { auth, siteSettings } = usePage<{
+        auth: { user: { id: number } | null };
+        siteSettings?: { support_enabled?: boolean };
+    }>().props;
     const [search, setSearch] = useState(filters.search);
     const [role, setRole] = useState(filters.role);
+    const [showAddUser, setShowAddUser] = useState(false);
+    const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'volunteer' });
+
+    const createUser = (e: React.FormEvent) => {
+        e.preventDefault();
+        router.post('/admin/users', newUser, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNewUser({ name: '', email: '', password: '', role: 'volunteer' });
+                setShowAddUser(false);
+            },
+        });
+    };
 
     const applyFilters = (nextSearch = search, nextRole = role) => {
         router.get(
@@ -94,20 +112,94 @@ export default function AdminUsers({
                         <span className="text-xs font-mono px-3 py-1.5 border border-slate-200 bg-slate-50">
                             {users.total} total accounts
                         </span>
+                        <button
+                            type="button"
+                            onClick={() => setShowAddUser((v) => !v)}
+                            className="px-3.5 py-2 text-xs uppercase tracking-wider font-semibold bg-emerald-600 text-white border border-emerald-600 hover:bg-emerald-700 transition cursor-pointer"
+                        >
+                            + Add User
+                        </button>
                         <a
                             href={`/admin/users/export/csv?search=${encodeURIComponent(search)}&role=${encodeURIComponent(role)}`}
                             className="px-3.5 py-2 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] transition"
                         >
-                            Export CSV
+                            {t('admin.users.export_csv', 'Export CSV')}
                         </a>
                         <a
                             href={`/admin/users/export/json?search=${encodeURIComponent(search)}&role=${encodeURIComponent(role)}`}
                             className="px-3.5 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"
                         >
-                            Export JSON
+                            {t('admin.users.export_json', 'Export JSON')}
                         </a>
                     </div>
                 </div>
+
+                {showAddUser && (
+                    <form
+                        onSubmit={createUser}
+                        className="p-4 bg-white border border-slate-200 grid sm:grid-cols-5 gap-3 items-end"
+                    >
+                        <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Name</label>
+                            <input
+                                type="text"
+                                required
+                                value={newUser.name}
+                                onChange={(e) => setNewUser((p) => ({ ...p, name: e.target.value }))}
+                                className="w-full px-2.5 py-1.5 border border-slate-300 text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Email</label>
+                            <input
+                                type="email"
+                                required
+                                value={newUser.email}
+                                onChange={(e) => setNewUser((p) => ({ ...p, email: e.target.value }))}
+                                className="w-full px-2.5 py-1.5 border border-slate-300 text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Password (min 8)</label>
+                            <input
+                                type="password"
+                                required
+                                minLength={8}
+                                value={newUser.password}
+                                onChange={(e) => setNewUser((p) => ({ ...p, password: e.target.value }))}
+                                className="w-full px-2.5 py-1.5 border border-slate-300 text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Role</label>
+                            <select
+                                value={newUser.role}
+                                onChange={(e) => setNewUser((p) => ({ ...p, role: e.target.value }))}
+                                className="w-full px-2.5 py-1.5 border border-slate-300 text-xs bg-white"
+                            >
+                                <option value="volunteer">Volunteer</option>
+                                <option value="curator">Curator</option>
+                                <option value="moderator">Moderator</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                type="submit"
+                                className="px-3 py-1.5 text-xs font-semibold bg-[#2c1f6d] text-white cursor-pointer"
+                            >
+                                Create
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowAddUser(false)}
+                                className="px-3 py-1.5 text-xs font-semibold border border-slate-300 text-slate-600 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                )}
 
                 {/* Role KPIs */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -155,7 +247,7 @@ export default function AdminUsers({
                         }}
                         className="px-3.5 py-2 border border-slate-200 bg-white text-sm"
                     >
-                        <option value="">All Roles</option>
+                        <option value="">{t('admin.users.all_roles', 'All Roles')}</option>
                         <option value="admin">Admin</option>
                         <option value="curator">Curator</option>
                         <option value="moderator">Moderator</option>
@@ -249,6 +341,25 @@ export default function AdminUsers({
                                                 >
                                                     Revoke MFA
                                                 </button>
+                                            )}
+                                            {siteSettings?.support_enabled && (
+                                                <select
+                                                    defaultValue=""
+                                                    aria-label={`Grant supporter badge to ${u.name}`}
+                                                    onChange={(e) => {
+                                                        const tier = e.target.value;
+                                                        if (!tier) return;
+                                                        router.post(`/admin/users/${u.id}/supporter-badge`, { tier });
+                                                        e.target.value = '';
+                                                    }}
+                                                    className="px-2 py-1 text-xs border border-slate-200 bg-white text-slate-700 cursor-pointer"
+                                                >
+                                                    <option value="">🏅 Grant Badge…</option>
+                                                    <option value="friend">Friend ($5/mo)</option>
+                                                    <option value="gemini">Gemini AI ($15/mo)</option>
+                                                    <option value="hosting">Hosting ($30/mo)</option>
+                                                    <option value="patron">Patron ($100+)</option>
+                                                </select>
                                             )}
                                             {!isSelf && (
                                                 <button
