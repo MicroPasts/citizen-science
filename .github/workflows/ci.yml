@@ -75,3 +75,28 @@ jobs:
         run: |
           php artisan migrate --force
           php artisan test
+
+      - name: Run Playwright E2E smoke tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: micropasts_cit_sci_test
+          DB_USERNAME: micropasts_cit_sci
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          SCOUT_DRIVER: collection
+          E2E_BASE_URL: http://127.0.0.1:8000
+        run: |
+          npx playwright install --with-deps chromium
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          SERVER_PID=$!
+          sleep 3
+          npx playwright test
+          STATUS=$?
+          kill $SERVER_PID || true
+          exit $STATUS

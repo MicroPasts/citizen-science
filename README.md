@@ -264,11 +264,38 @@ Open **`http://localhost:8080`** in your browser.
 
 ### Running Tests
 
+#### Backend Unit & Feature Suite (PHPUnit)
+
+Run the full PHPUnit suite (31 tests covering unit services and feature workflows) against PostgreSQL inside Docker:
+
 ```bash
-docker compose exec -e DB_CONNECTION=pgsql app php artisan test --filter="ProductionHardeningTest|MeilisearchDiscoveryTest"
+docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php artisan test --compact
 ```
 
-Covers auth/MFA, password reset routes, co-creator RBAC, audited exports, task-run validation & XSS stripping, and live Meilisearch typo tolerance & facets.
+| Test File | Scope |
+| :--- | :--- |
+| `tests/Unit/TaskClaimServiceTest.php` | Atomic task-claim leases, concurrent-claimer blocking, and lease release. |
+| `tests/Unit/QueuesAndI18nTest.php` | Horizon queue guardrails, job uniqueness, and i18n locale fallback. |
+| `tests/Feature/CrowdsourcingWorkflowTest.php` | Volunteer task assignment (`newtask`), `taskruns` submission, `userprogress`, `n_answers` retirement, and task comments. |
+| `tests/Feature/DataOutAndQaReviewTest.php` | Privacy-safe W3C `annotations.jsonld`, `tasks.json`, `task_runs.json`, `consensus-geojson`, `citation.json`, and QA Review RBAC/approval. |
+| `tests/Feature/ExternalLookupTest.php` | GeoNames & Historic England NHLE proxy validation, normalization, grade mapping, deduplication, and caching. |
+| `tests/Feature/ClassroomAndCommunityTest.php` | Classrooms, 8-character join codes, CSV export, leaderboard/analytics, and OpenBadges 2.0 issuer JSON-LD. |
+| `tests/Feature/ProductionHardeningTest.php` | Auth/MFA challenge & admin revocation, co-creator RBAC, audited exports, and task-run validation & XSS stripping. |
+| `tests/Feature/MeilisearchDiscoveryTest.php` | Live Meilisearch typo-tolerant discovery and facets. |
+| `tests/Feature/InstanceSetupTest.php` | First-run `/setup` wizard and `citsci:install` lockouts. |
+| `tests/Feature/ProjectSurveyTest.php` | Per-project demographic survey triggers and exports. |
+| `tests/Feature/TemplateDiscoveryTest.php` | Presenter template auto-discovery and admin governance. |
+
+#### Browser End-to-End Suite (Playwright)
+
+Requires Node.js 20+ and the application running at `http://localhost:8080` (or set `E2E_BASE_URL`):
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Covers public page rendering without JS errors (`/`, `/discover`, `/docs`, `/leaderboard`), user registration → dashboard → security settings → classrooms navigation, and `/api/v1/templates` + OpenBadges API checks (`tests/e2e/smoke.spec.ts`). Both PHPUnit and Playwright E2E run automatically in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ### Optional OAuth & Theme Environment Variables
 
