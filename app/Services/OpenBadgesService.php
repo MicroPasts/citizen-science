@@ -81,4 +81,70 @@ class OpenBadgesService
             }
         }
     }
+
+    /**
+     * Issue a verifiable Open Badge to a user for a Support Us donation tier.
+     */
+    public function awardSupporterBadge(User $user, string $tier): ?BadgeAssertion
+    {
+        $tiers = [
+            'friend' => [
+                'slug' => 'supporter-friend',
+                'name' => 'Friend of MicroPasts',
+                'description' => 'Supported MicroPasts CitSci community infrastructure ($5/mo).',
+                'icon' => '🏅',
+            ],
+            'gemini' => [
+                'slug' => 'supporter-gemini',
+                'name' => 'Gemini AI Supporter',
+                'description' => 'Funded Gemini Vision HTR & archival pre-enrichment ($15/mo).',
+                'icon' => '✨',
+            ],
+            'hosting' => [
+                'slug' => 'supporter-hosting',
+                'name' => 'Hosting Patron',
+                'description' => 'Sponsored a month of cloud hosting & PostGIS/Meilisearch ($30/mo).',
+                'icon' => '☁️',
+            ],
+            'patron' => [
+                'slug' => 'supporter-patron',
+                'name' => 'Heritage Patron',
+                'description' => 'Institutional or major patron supporting open-source heritage ($100+).',
+                'icon' => '🏛️',
+            ],
+        ];
+
+        $meta = $tiers[$tier] ?? null;
+        if (! $meta) {
+            return null;
+        }
+
+        $badge = Badge::firstOrCreate(
+            ['slug' => $meta['slug']],
+            [
+                'name' => $meta['name'],
+                'description' => $meta['description'],
+                'icon' => $meta['icon'],
+                'threshold_runs' => 0,
+            ]
+        );
+
+        $assertion = BadgeAssertion::firstOrCreate(
+            ['user_id' => $user->id, 'badge_id' => $badge->id],
+            [
+                'uid' => (string) \Illuminate\Support\Str::uuid(),
+                'evidence_url' => url('/support'),
+                'issued_at' => now(),
+            ]
+        );
+
+        if ($assertion->wasRecentlyCreated && $user->badge_email_opt_in) {
+            $user->notify(
+                (new BadgeAwardedNotification($badge, $assertion))
+                    ->locale($user->locale ?: config('app.locale', 'en'))
+            );
+        }
+
+        return $assertion;
+    }
 }

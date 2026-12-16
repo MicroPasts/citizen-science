@@ -24,6 +24,12 @@ Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
 Route::get('/', [DashboardController::class, 'home'])->name('home');
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/docs', fn () => Inertia::render('Docs'))->name('docs');
+Route::get('/support', function () {
+    $settings = app(\App\Services\SiteSettingsService::class)->all();
+    abort_unless((bool) ($settings['support_enabled'] ?? false), 404);
+
+    return Inertia::render('Support');
+})->name('support');
 Route::get('/leaderboard', [CommunityController::class, 'leaderboard'])->name('leaderboard');
 Route::post('/leaderboard/opt-in', [CommunityController::class, 'toggleOptIn'])
     ->middleware('auth')

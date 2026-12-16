@@ -65,7 +65,8 @@ export default function Home({
     projects: PaginatedProjects;
     filters?: HomeFilters;
 }) {
-    const { auth, systemTheme } = usePage<{
+    const { auth, systemTheme, siteSettings } = usePage<{
+        siteSettings?: { support_enabled?: boolean };
         auth: { user: { id: number; is_admin?: boolean } | null };
         systemTheme?: { slug: string };
     }>().props;
@@ -100,6 +101,30 @@ export default function Home({
 
     return (
         <AppLayout>
+            {siteSettings?.support_enabled && (
+                <div className="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2.5">
+                    <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-indigo-950">Support MicroPasts CitSci:</span>
+                            <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
+                                🏅 Friend ($5/mo)
+                            </Link>
+                            <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
+                                ✨ Gemini AI ($15/mo)
+                            </Link>
+                            <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
+                                ☁️ 1 Month Hosting ($30/mo)
+                            </Link>
+                            <Link href="/support" className="px-2 py-0.5 bg-white border border-indigo-200 rounded-full text-indigo-800 hover:bg-indigo-100">
+                                🏛️ Patron ($100+)
+                            </Link>
+                        </div>
+                        <Link href="/support" className="font-semibold text-indigo-700 hover:underline shrink-0">
+                            View tiers &amp; Open Badges →
+                        </Link>
+                    </div>
+                </div>
+            )}
             {!hasCustomHero && (
                 <section className="relative overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-surface)] px-8 py-14 sm:px-14 sm:py-20 text-center shadow-sm">
                     <div className="relative max-w-3xl mx-auto space-y-6">
