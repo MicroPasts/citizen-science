@@ -182,6 +182,8 @@ Background work is routed across **three isolated Horizon supervisors** (`config
 
 ## Quick Start (Docker)
 
+MicroPasts CitSci ships as a **clean, empty system** by default. After running migrations, complete first-run configuration either in your browser at **`/setup`** or via the CLI installer (`php artisan citsci:install`).
+
 ```bash
 # 1. Copy environment file and adjust secrets/OAuth keys as needed
 cp .env.example .env
@@ -189,16 +191,42 @@ cp .env.example .env
 # 2. Boot the full stack (PHP 8.4, Nginx, PostGIS, Redis Cache, Redis Queue, Meilisearch, Horizon, Reverb)
 docker compose up -d
 
-# 3. Run migrations, seed demo projects, and index search
-docker compose exec app php artisan migrate --seed
+# 3. Run migrations and link storage
+docker compose exec app php artisan migrate
 docker compose exec app php artisan storage:link
 docker compose exec app php artisan scout:sync-index-settings
-docker compose exec app php artisan scout:import "App\Models\Project"
 
 # 4. Build frontend assets
 docker compose run --rm node npm run build
 rm -f public/hot
 ```
+
+### Initial Instance Setup (Admin & Configuration)
+
+Until an administrator account exists, visiting the application automatically redirects to **`/setup`**. You can initialize the instance using either method:
+
+1. **Web Setup Wizard (`/setup`)** — Open **`http://localhost:8080/setup`** to create the initial administrator account, set the site/platform name, choose the active theme and default language, and optionally seed example demo projects. Once submitted, `/setup` locks automatically.
+2. **Interactive CLI Installer (`php artisan citsci:install`)** — Run interactively or pass flags for automated/CI/Docker deployments:
+
+```bash
+# Interactive setup
+docker compose exec app php artisan citsci:install
+
+# Non-interactive setup (empty system)
+docker compose exec app php artisan citsci:install \
+  --name="Site Administrator" \
+  --email="admin@example.org" \
+  --password="change-me-please" \
+  --site-name="My Heritage CitSci" \
+  --theme="micropasts" \
+  --locale="en"
+
+# Optional: include example demo projects and index them in Meilisearch
+docker compose exec app php artisan citsci:install --seed-demo --force
+docker compose exec app php artisan scout:import "App\Models\Project"
+```
+
+> **Security**: Both `/setup` and `citsci:install` refuse to re-run once an administrator account exists (`citsci:install` requires `--force` to update settings or add/promote another admin).
 
 Open **`http://localhost:8080`** in your browser.
 

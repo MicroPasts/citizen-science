@@ -56,7 +56,8 @@ class LocaleSettingsService
 
     public function defaultLocale(): string
     {
-        $default = (string) config('citsci.default_locale', 'en');
+        $configured = app(InstanceSetupService::class)->configuredDefaultLocale();
+        $default = $configured ?? (string) config('citsci.default_locale', 'en');
         $all = array_keys($this->allLocales());
 
         return in_array($default, $all, true) ? $default : ($all[0] ?? 'en');

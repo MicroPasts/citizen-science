@@ -11,11 +11,15 @@ use App\Http\Controllers\ProjectExportController;
 use App\Http\Controllers\ProjectSurveyController;
 use App\Http\Controllers\ProjectWebController;
 use App\Http\Controllers\QaReviewController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VolunteerProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::get('/setup', [SetupController::class, 'show'])->name('setup.show');
+Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
 
 Route::get('/', [DashboardController::class, 'home'])->name('home');
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');

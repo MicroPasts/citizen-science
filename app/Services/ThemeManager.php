@@ -8,7 +8,9 @@ class ThemeManager
 {
     public function activeSlug(): string
     {
-        return (string) config('citsci.theme', 'default');
+        $configured = app(InstanceSetupService::class)->configuredTheme();
+
+        return $configured ?? (string) config('citsci.theme', 'default');
     }
 
     /**
@@ -61,8 +63,12 @@ class ThemeManager
         $all = $this->all();
         $slug = $this->activeSlug();
 
+        $siteName = app(InstanceSetupService::class)->siteName();
+
         foreach ($all as $theme) {
             if ($theme['slug'] === $slug) {
+                $theme['brand_name'] = $siteName ?: ($theme['brand_name'] ?? config('app.name', 'MicroPasts CitSci'));
+
                 return $theme;
             }
         }
@@ -70,7 +76,7 @@ class ThemeManager
         return $all[0] ?? [
             'slug' => 'default',
             'name' => 'Default',
-            'brand_name' => config('app.name', 'MicroPasts CitSci'),
+            'brand_name' => $siteName,
             'tokens' => [],
             'css' => '',
         ];
