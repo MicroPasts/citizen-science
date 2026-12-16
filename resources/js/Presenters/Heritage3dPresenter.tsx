@@ -160,6 +160,14 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                                         title={info.title || `Task #${task.id}`}
                                         subtitle={info.subtitle || '3D Heritage Mesh · W3C Annotations Enabled'}
                                         badge="GLB"
+                                        locale="en"
+                                        initialBackground="#090d16"
+                                        theme={{ accent: '#0abaf5' }}
+                                        showHeader={false}
+                                        showThemeToggle={false}
+                                        enableExport={false}
+                                        enableDeepLink={false}
+                                        showAnnotationTour={false}
                                         annotations={annotations}
                                         showAnnotations={true}
                                         enableAnnotationCreate={true}
