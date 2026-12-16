@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DataOutController;
+use App\Http\Controllers\Api\ExternalLookupController;
 use App\Http\Controllers\Api\OpenBadgesController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\TaskCommentController;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::get('/templates', [TemplateController::class, 'index']);
     Route::get('/discover', [\App\Http\Controllers\DiscoverController::class, 'api']);
+    Route::get('/lookups/geonames', [ExternalLookupController::class, 'geonames'])->middleware('throttle:60,1');
+    Route::get('/lookups/nhle', [ExternalLookupController::class, 'nhle'])->middleware('throttle:60,1');
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{project:short_name}', [ProjectController::class, 'show']);
     Route::get('/projects/{project:short_name}/newtask', [ProjectController::class, 'newTask']);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import Pagination, { type Paginated } from '../../Components/Pagination';
 
 interface ClassroomItem {
     id: number;
@@ -13,14 +14,18 @@ interface ClassroomItem {
 }
 
 export default function ClassroomsIndex({
-    ownedClassrooms,
-    joinedClassrooms,
+    ownedClassrooms: ownedProp,
+    joinedClassrooms: joinedProp,
     projects,
 }: {
-    ownedClassrooms: ClassroomItem[];
-    joinedClassrooms: ClassroomItem[];
+    ownedClassrooms: Paginated<ClassroomItem> | ClassroomItem[];
+    joinedClassrooms: Paginated<ClassroomItem> | ClassroomItem[];
     projects: { id: number; name: string; short_name: string }[];
 }) {
+    const ownedClassrooms = Array.isArray(ownedProp) ? ownedProp : ownedProp.data;
+    const ownedPagination = Array.isArray(ownedProp) ? null : ownedProp;
+    const joinedClassrooms = Array.isArray(joinedProp) ? joinedProp : joinedProp.data;
+    const joinedPagination = Array.isArray(joinedProp) ? null : joinedProp;
     const createForm = useForm({
         project_id: projects[0]?.id ?? '',
         name: '',
@@ -161,6 +166,15 @@ export default function ClassroomsIndex({
                                 </Link>
                             ))}
                         </div>
+                        {ownedPagination && (
+                            <Pagination
+                                links={ownedPagination.links}
+                                from={ownedPagination.from}
+                                to={ownedPagination.to}
+                                total={ownedPagination.total}
+                                lastPage={ownedPagination.last_page}
+                            />
+                        )}
                     </div>
                 )}
 
@@ -183,6 +197,15 @@ export default function ClassroomsIndex({
                                 </Link>
                             ))}
                         </div>
+                        {joinedPagination && (
+                            <Pagination
+                                links={joinedPagination.links}
+                                from={joinedPagination.from}
+                                to={joinedPagination.to}
+                                total={joinedPagination.total}
+                                lastPage={joinedPagination.last_page}
+                            />
+                        )}
                     </div>
                 )}
             </div>

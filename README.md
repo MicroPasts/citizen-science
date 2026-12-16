@@ -106,6 +106,27 @@ flowchart TB
 | `image_classification` | General Classification | Configurable choice buttons with keyboard-friendly submission. |
 | `custom_html` | Custom HTML/JS | Sandboxed iframe runner exposing `window.CITSCI_TASK`, `window.citsciSave()`, `window.citsciSkip()` (with legacy `PYBOSSA_*` aliases). |
 
+### Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)
+
+Schema-based presenters (editable visually in **Manage → Presenter Studio**) support the following configurable field types:
+
+| Field Type | Config Key | Purpose |
+| :--- | :--- | :--- |
+| `text` / `textarea` | `maxLength` | Standard single-line and multi-line text inputs. |
+| `markdown` | `markdownConfig` | Accessible Markdown editor with Write/Preview tabs, formatting toolbar, `rows`, `maxLength`, and `helperText`. |
+| `select` / `radio` / `multiselect` | `options` | Controlled-vocabulary dropdowns, radio buttons, and multi-select chip groups. |
+| `geopoint` | `mapConfig` | Interactive Leaflet map pin picker (`GeoMapPicker`) with configurable centre, zoom, basemap tiles, and place search. |
+| `geonames` | `geonamesConfig` | GeoNames gazetteer lookup (`/api/v1/lookups/geonames`) returning `geonameId`, coordinates, and URI (`GEONAMES_USERNAME` in `.env`). |
+| `nhle` | `nhleConfig` | Historic England NHLE lookup (`/api/v1/lookups/nhle`) by List Entry # or name; supports optional static GeoJSON shards in `public/data/nhle/` with live ArcGIS fallback. |
+| `date` / `daterange` | `dateConfig` | Single date or start/end date range pickers with `min`/`max`, optional time, and "approximate / circa" flag. |
+| `slider` | `sliderConfig` | Accessible numerical range slider synced with an exact number input (`min`, `max`, `step`, `unit`, endpoint labels). |
+| `rating` | `ratingConfig` | Configurable numeric or star (`★`) Likert / confidence scale. |
+| `tags` | `tagsConfig` | Freeform tag chips with optional suggested-vocabulary quick picks and `maxTags` limit. |
+| `measurement` | `measurementConfig` | Numeric measurement paired with configurable unit dropdown (`mm`, `cm`, `m`, `g`, `kg`, etc.) and "estimated" flag. |
+| `color` | `colorConfig` | Named color palette swatches (with text labels) plus optional custom hex color picker. |
+
+> **GeoNames Setup**: The `geonames` field requires a free GeoNames account username (the shared `demo` account is rate-limited). Register at https://www.geonames.org/login, enable **Free Web Services** on your GeoNames account page, and set `GEONAMES_USERNAME=<your_username>` in `.env`.
+
 ---
 
 ## Zero-Script Task Ingestion ("Task Factory")
@@ -128,6 +149,8 @@ flowchart TB
 | :--- | :--- | :--- |
 | `GET /api/v1/templates` | JSON | Machine-readable catalogue of built-in presenter templates and schemas. |
 | `GET /api/v1/discover` | JSON | Meilisearch-powered project discovery (`q`, `template`, `license`). |
+| `GET /api/v1/lookups/geonames` | JSON | Cached proxy to GeoNames `searchJSON` (`q`, `country`, `featureClass`, `maxRows`) using `GEONAMES_USERNAME`. |
+| `GET /api/v1/lookups/nhle` | JSON | Historic England NHLE lookup by List Entry # or name (uses local `public/data/nhle` shards when present, with ArcGIS FeatureServer fallback). |
 | `GET /api/v1/projects/{slug}/newtask` | JSON | Assigns next available task with atomic Redis lease. |
 | `GET /api/v1/projects/{slug}/userprogress` | JSON | Returns contributor `done` / `total` task counts. |
 | `POST /api/v1/taskruns` | JSON | Submits a task run (rate limited, sanitised, validated against required fields / option allowlists / geo bounds) and dispatches `ReduceTaskConsensus` on the `critical` queue. |

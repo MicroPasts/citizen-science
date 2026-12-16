@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ThemeOption {
     slug: string;
@@ -24,6 +25,7 @@ interface SetupProps {
 }
 
 export default function Setup({ defaults, themes, locales }: SetupProps) {
+    const { t } = useTranslation();
     const idPrefix = useId();
     const form = useForm({
         name: 'Site Administrator',
@@ -43,18 +45,22 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
     return (
         <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] flex flex-col justify-center py-12 px-4 sm:px-6">
-            <Head title="Instance Setup" />
+            <Head title={t('setup.title', 'Instance Setup')} />
 
             <main id="main-content" className="w-full max-w-xl mx-auto">
                 <div className="bg-white border border-slate-200 shadow-sm overflow-hidden">
                     <div className="px-6 py-5 bg-[#192036] text-white">
                         <p className="text-[11px] font-bold uppercase tracking-widest text-[#fcbb00]">
-                            First-Run Configuration
+                            {t('setup.eyebrow', 'First-Run Configuration')}
                         </p>
-                        <h1 className="text-xl font-bold mt-1">Set up your CitSci instance</h1>
+                        <h1 className="text-xl font-bold mt-1">
+                            {t('setup.heading', 'Set up your CitSci instance')}
+                        </h1>
                         <p className="text-xs text-slate-300 mt-1">
-                            Create the initial administrator account and configure basic platform settings.
-                            Once completed, this setup page will be locked automatically.
+                            {t(
+                                'setup.subtitle',
+                                'Create the initial administrator account and configure basic platform settings. Once completed, this setup page will be locked automatically.'
+                            )}
                         </p>
                     </div>
 
@@ -223,7 +229,9 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                                 disabled={form.processing}
                                 className="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                             >
-                                {form.processing ? 'Configuring…' : 'Complete Setup'}
+                                {form.processing
+                                    ? t('setup.submitting', 'Configuring…')
+                                    : t('setup.submit', 'Complete Setup')}
                             </button>
                         </div>
                     </form>

@@ -22,13 +22,15 @@ class ClassroomController extends Controller
             ->with('project:id,name,short_name')
             ->withCount('members')
             ->latest()
-            ->get();
+            ->paginate(20, ['*'], 'owned_page')
+            ->withQueryString();
 
         $joined = Classroom::whereHas('members', fn ($q) => $q->where('users.id', $user->id))
             ->with(['project:id,name,short_name', 'owner:id,name'])
             ->withCount('members')
             ->latest()
-            ->get();
+            ->paginate(20, ['*'], 'joined_page')
+            ->withQueryString();
 
         $availableProjects = Project::where('visibility', 'public')
             ->orWhere('owner_id', $user->id)

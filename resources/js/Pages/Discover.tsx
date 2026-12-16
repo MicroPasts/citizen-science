@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import Pagination, { type PaginationLink } from '../Components/Pagination';
 
 interface DiscoveredProject {
     id: number;
@@ -18,10 +19,19 @@ export default function Discover({
     engine,
     filters,
     results,
+    pagination,
 }: {
     engine: string;
     filters: { q: string; template: string; license: string };
     results: DiscoveredProject[];
+    pagination?: {
+        current_page: number;
+        last_page: number;
+        total: number;
+        from: number | null;
+        to: number | null;
+        links: PaginationLink[];
+    };
 }) {
     const [q, setQ] = useState(filters.q);
     const [template, setTemplate] = useState(filters.template);
@@ -150,6 +160,16 @@ export default function Discover({
                             </Link>
                         ))}
                     </div>
+                )}
+
+                {pagination && (
+                    <Pagination
+                        links={pagination.links}
+                        from={pagination.from}
+                        to={pagination.to}
+                        total={pagination.total}
+                        lastPage={pagination.last_page}
+                    />
                 )}
             </div>
         </AppLayout>

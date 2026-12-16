@@ -5,10 +5,86 @@ export interface MapFieldConfig {
     enableSearch?: boolean;
 }
 
+export interface DateFieldConfig {
+    min?: string;
+    max?: string;
+    includeTime?: boolean;
+    startLabel?: string;
+    endLabel?: string;
+    allowApproximate?: boolean;
+}
+
+export interface SliderFieldConfig {
+    min?: number;
+    max?: number;
+    step?: number;
+    unit?: string;
+    minLabel?: string;
+    maxLabel?: string;
+}
+
+export interface RatingFieldConfig {
+    min?: number;
+    max?: number;
+    minLabel?: string;
+    maxLabel?: string;
+    style?: 'numbers' | 'stars';
+}
+
+export interface TagsFieldConfig {
+    suggestions?: string[];
+    maxTags?: number;
+}
+
+export interface MeasurementFieldConfig {
+    units?: string[];
+    min?: number;
+    max?: number;
+    step?: number | 'any';
+    allowUncertain?: boolean;
+}
+
+export interface ColorFieldConfig {
+    swatches?: Array<{ label: string; hex: string }>;
+    allowCustom?: boolean;
+}
+
+export interface MarkdownFieldConfig {
+    rows?: number;
+    helperText?: string;
+    maxLength?: number;
+}
+
+export interface GeoNamesFieldConfig {
+    country?: string;
+    featureClass?: string;
+    maxRows?: number;
+}
+
+export interface NhleFieldConfig {
+    limit?: number;
+}
+
 export interface PresenterField {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'select' | 'radio' | 'multiselect' | 'geopoint';
+    type:
+        | 'text'
+        | 'textarea'
+        | 'markdown'
+        | 'select'
+        | 'radio'
+        | 'multiselect'
+        | 'geopoint'
+        | 'geonames'
+        | 'nhle'
+        | 'date'
+        | 'daterange'
+        | 'slider'
+        | 'rating'
+        | 'tags'
+        | 'measurement'
+        | 'color';
     placeholder?: string;
     options?: string[];
     width?: 'half' | 'full';
@@ -16,6 +92,15 @@ export interface PresenterField {
     required?: boolean;
     maxLength?: number;
     mapConfig?: MapFieldConfig;
+    dateConfig?: DateFieldConfig;
+    sliderConfig?: SliderFieldConfig;
+    ratingConfig?: RatingFieldConfig;
+    tagsConfig?: TagsFieldConfig;
+    measurementConfig?: MeasurementFieldConfig;
+    colorConfig?: ColorFieldConfig;
+    markdownConfig?: MarkdownFieldConfig;
+    geonamesConfig?: GeoNamesFieldConfig;
+    nhleConfig?: NhleFieldConfig;
 }
 
 export interface DiscoveredTemplateManifest {

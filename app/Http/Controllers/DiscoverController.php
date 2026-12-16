@@ -31,7 +31,7 @@ class DiscoverController extends Controller
         $template = trim((string) $request->query('template', ''));
         $license = trim((string) $request->query('license', ''));
         $engine = 'meilisearch';
-        $results = null;
+        $paginator = null;
 
         if (config('scout.driver') === 'meilisearch') {
             try {
@@ -44,17 +44,17 @@ class DiscoverController extends Controller
                     $builder->where('license', $license);
                 }
 
-                $results = $builder->query(fn ($eloquent) => $eloquent->with('owner:id,name')->withCount(['tasks', 'taskRuns']))
-                    ->take(24)
-                    ->get();
+                $paginator = $builder->query(fn ($eloquent) => $eloquent->with('owner:id,name')->withCount(['tasks', 'taskRuns']))
+                    ->paginate(20)
+                    ->withQueryString();
             } catch (\Throwable) {
-                $results = null;
+                $paginator = null;
             }
         }
 
-        if ($results === null) {
+        if ($paginator === null) {
             $engine = 'pgsql-fallback';
-            $results = Project::query()
+            $paginator = Project::query()
                 ->where('visibility', 'public')
                 ->when($q !== '', function ($query) use ($q) {
                     $query->where(function ($sub) use ($q) {
@@ -67,9 +67,11 @@ class DiscoverController extends Controller
                 ->with('owner:id,name')
                 ->withCount(['tasks', 'taskRuns'])
                 ->latest()
-                ->limit(24)
-                ->get();
+                ->paginate(20)
+                ->withQueryString();
         }
+
+        $paginatedArray = $paginator->toArray();
 
         return [
             'engine' => $engine,
@@ -78,7 +80,16 @@ class DiscoverController extends Controller
                 'template' => $template,
                 'license' => $license,
             ],
-            'results' => $results->values(),
+            'results' => $paginator->getCollection()->values(),
+            'pagination' => [
+                'current_page' => $paginatedArray['current_page'] ?? 1,
+                'last_page' => $paginatedArray['last_page'] ?? 1,
+                'per_page' => $paginatedArray['per_page'] ?? 20,
+                'total' => $paginatedArray['total'] ?? 0,
+                'from' => $paginatedArray['from'] ?? null,
+                'to' => $paginatedArray['to'] ?? null,
+                'links' => $paginatedArray['links'] ?? [],
+            ],
         ];
     }
 }

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import Pagination, { type Paginated } from '../Components/Pagination';
 
 interface DashboardProject {
     id: number;
@@ -39,7 +40,13 @@ const CARD_MOCKUPS = [
     '/themes/micropasts/cards/loop.jpg',
 ];
 
-export default function Dashboard({ projects }: { projects: DashboardProject[] }) {
+export default function Dashboard({
+    projects: projectsProp,
+}: {
+    projects: Paginated<DashboardProject> | DashboardProject[];
+}) {
+    const projects = Array.isArray(projectsProp) ? projectsProp : projectsProp.data;
+    const pagination = Array.isArray(projectsProp) ? null : projectsProp;
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<'all' | 'public' | 'invite_only' | 'unlisted' | 'draft'>('all');
 
@@ -254,6 +261,16 @@ export default function Dashboard({ projects }: { projects: DashboardProject[] }
                             );
                         })}
                     </div>
+                )}
+
+                {pagination && (
+                    <Pagination
+                        links={pagination.links}
+                        from={pagination.from}
+                        to={pagination.to}
+                        total={pagination.total}
+                        lastPage={pagination.last_page}
+                    />
                 )}
             </div>
         </AppLayout>

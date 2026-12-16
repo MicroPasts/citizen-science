@@ -75,7 +75,8 @@ class DashboardController extends Controller
                 'taskRuns',
             ])
             ->latest()
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Dashboard', [
             'projects' => $projects,

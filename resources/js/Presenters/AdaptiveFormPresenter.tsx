@@ -2,6 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import type { PresenterField } from './templatePresets';
 import GeoMapPicker from './GeoMapPicker';
+import {
+    ColorSwatchField,
+    DateRangePicker,
+    GeoNamesLookupField,
+    MarkdownTextField,
+    MeasurementField,
+    NhleLookupField,
+    NumericSliderField,
+    RatingScaleField,
+    TagChipsField,
+} from './fields';
+import type { DateRangeValue, GeoNamesValue, MeasurementValue, NhleValue } from './fields';
 import TaskProgressIndicator from './TaskProgressIndicator';
 import IiifMinimalViewer from './IiifMinimalViewer';
 
@@ -80,14 +92,27 @@ export default function AdaptiveFormPresenter({
             if (!f.required) continue;
             const val = values[f.key];
             const empty =
-                f.type === 'multiselect'
+                f.type === 'multiselect' || f.type === 'tags'
                     ? !Array.isArray(val) || val.length === 0
                     : f.type === 'geopoint'
                       ? !val ||
                         typeof val !== 'object' ||
                         !(val as { lat?: string; lon?: string }).lat ||
                         !(val as { lat?: string; lon?: string }).lon
-                      : val === undefined || val === null || String(val).trim() === '';
+                      : f.type === 'daterange'
+                        ? !val ||
+                          typeof val !== 'object' ||
+                          !(val as DateRangeValue).start ||
+                          !(val as DateRangeValue).end
+                        : f.type === 'measurement'
+                          ? !val ||
+                            typeof val !== 'object' ||
+                            String((val as MeasurementValue).amount ?? '').trim() === ''
+                          : f.type === 'geonames'
+                            ? !val || typeof val !== 'object' || !(val as GeoNamesValue).geonameId
+                            : f.type === 'nhle'
+                              ? !val || typeof val !== 'object' || !(val as NhleValue).listEntry
+                              : val === undefined || val === null || String(val).trim() === '';
             if (empty) {
                 nextErrors[f.key] = `${f.label} is required.`;
             }
@@ -214,6 +239,15 @@ export default function AdaptiveFormPresenter({
                                         }
                                         className={inputCls}
                                     />
+                                ) : field.type === 'markdown' ? (
+                                    <MarkdownTextField
+                                        value={String(values[field.key] ?? '')}
+                                        placeholder={field.placeholder}
+                                        config={field.markdownConfig}
+                                        onChange={(md) =>
+                                            setValues((p) => ({ ...p, [field.key]: md }))
+                                        }
+                                    />
                                 ) : field.type === 'select' ? (
                                     <select
                                         value={String(values[field.key] ?? '')}
@@ -305,6 +339,108 @@ export default function AdaptiveFormPresenter({
                                         mapConfig={field.mapConfig}
                                         onChange={(coords) =>
                                             setValues((p) => ({ ...p, [field.key]: coords }))
+                                        }
+                                    />
+                                ) : field.type === 'geonames' ? (
+                                    <GeoNamesLookupField
+                                        value={(values[field.key] as GeoNamesValue | null) ?? null}
+                                        config={field.geonamesConfig}
+                                        placeholder={field.placeholder}
+                                        onChange={(place) =>
+                                            setValues((p) => ({ ...p, [field.key]: place }))
+                                        }
+                                    />
+                                ) : field.type === 'nhle' ? (
+                                    <NhleLookupField
+                                        value={(values[field.key] as NhleValue | null) ?? null}
+                                        config={field.nhleConfig}
+                                        placeholder={field.placeholder}
+                                        onChange={(entry) =>
+                                            setValues((p) => ({ ...p, [field.key]: entry }))
+                                        }
+                                    />
+                                ) : field.type === 'date' ? (
+                                    <input
+                                        type={field.dateConfig?.includeTime ? 'datetime-local' : 'date'}
+                                        min={field.dateConfig?.min}
+                                        max={field.dateConfig?.max}
+                                        value={String(values[field.key] ?? '')}
+                                        onChange={(e) =>
+                                            setValues((p) => ({ ...p, [field.key]: e.target.value }))
+                                        }
+                                        className={inputCls}
+                                    />
+                                ) : field.type === 'daterange' ? (
+                                    <DateRangePicker
+                                        value={
+                                            (values[field.key] as DateRangeValue) ?? {
+                                                start: '',
+                                                end: '',
+                                            }
+                                        }
+                                        config={field.dateConfig}
+                                        onChange={(range) =>
+                                            setValues((p) => ({ ...p, [field.key]: range }))
+                                        }
+                                    />
+                                ) : field.type === 'slider' ? (
+                                    <NumericSliderField
+                                        label={field.label}
+                                        value={
+                                            typeof values[field.key] === 'number'
+                                                ? (values[field.key] as number)
+                                                : ''
+                                        }
+                                        config={field.sliderConfig}
+                                        onChange={(num) =>
+                                            setValues((p) => ({ ...p, [field.key]: num }))
+                                        }
+                                    />
+                                ) : field.type === 'rating' ? (
+                                    <RatingScaleField
+                                        label={field.label}
+                                        value={
+                                            typeof values[field.key] === 'number'
+                                                ? (values[field.key] as number)
+                                                : ''
+                                        }
+                                        config={field.ratingConfig}
+                                        onChange={(num) =>
+                                            setValues((p) => ({ ...p, [field.key]: num }))
+                                        }
+                                    />
+                                ) : field.type === 'tags' ? (
+                                    <TagChipsField
+                                        value={
+                                            Array.isArray(values[field.key])
+                                                ? (values[field.key] as string[])
+                                                : []
+                                        }
+                                        config={field.tagsConfig}
+                                        placeholder={field.placeholder}
+                                        onChange={(tags) =>
+                                            setValues((p) => ({ ...p, [field.key]: tags }))
+                                        }
+                                    />
+                                ) : field.type === 'measurement' ? (
+                                    <MeasurementField
+                                        value={
+                                            (values[field.key] as MeasurementValue) ?? {
+                                                amount: '',
+                                                unit: field.measurementConfig?.units?.[0] ?? 'mm',
+                                            }
+                                        }
+                                        config={field.measurementConfig}
+                                        onChange={(m) =>
+                                            setValues((p) => ({ ...p, [field.key]: m }))
+                                        }
+                                    />
+                                ) : field.type === 'color' ? (
+                                    <ColorSwatchField
+                                        value={String(values[field.key] ?? '')}
+                                        config={field.colorConfig}
+                                        onChange={(hex) =>
+                                            setValues((p) => ({ ...p, [field.key]: hex }))
                                         }
                                     />
                                 ) : (

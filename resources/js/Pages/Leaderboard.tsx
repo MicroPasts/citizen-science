@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import Pagination, { type Paginated } from '../Components/Pagination';
 
 interface LeaderProject {
     name: string;
@@ -38,16 +39,18 @@ interface BadgeDef {
 }
 
 export default function Leaderboard({
-    leaders,
+    leaders: leadersProp,
     optedIn,
     myBadges,
     allBadges,
 }: {
-    leaders: Leader[];
+    leaders: Paginated<Leader> | Leader[];
     optedIn: boolean;
     myBadges: EarnedBadge[];
     allBadges: BadgeDef[];
 }) {
+    const leaders = Array.isArray(leadersProp) ? leadersProp : leadersProp.data;
+    const leadersPagination = Array.isArray(leadersProp) ? null : leadersProp;
     const { auth } = usePage<{ auth: { user: { id: number; name: string } | null } }>().props;
     const [selectedLeader, setSelectedLeader] = useState<Leader | null>(null);
 
@@ -196,6 +199,15 @@ export default function Leaderboard({
                                 </tbody>
                             </table>
                         </div>
+                    )}
+                    {leadersPagination && (
+                        <Pagination
+                            links={leadersPagination.links}
+                            from={leadersPagination.from}
+                            to={leadersPagination.to}
+                            total={leadersPagination.total}
+                            lastPage={leadersPagination.last_page}
+                        />
                     )}
                 </section>
 

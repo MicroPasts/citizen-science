@@ -28,10 +28,10 @@ class CommunityController extends Controller
             )
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('runs_count')
-            ->limit(50)
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
-        $leaderIds = $leaders->pluck('id')->all();
+        $leaderIds = collect($leaders->items())->pluck('id')->all();
         $breakdownRows = $leaderIds !== []
             ? DB::table('task_runs')
                 ->join('projects', 'projects.id', '=', 'task_runs.project_id')
@@ -60,30 +60,32 @@ class CommunityController extends Controller
             'image_classification' => 'Image Classification',
         ];
 
-        $leaders = $leaders->map(function ($leader) use ($breakdownRows, $templateLabels) {
-            $projects = ($breakdownRows[$leader->id] ?? collect())->map(function ($row) use ($templateLabels) {
-                $cfg = is_string($row->presenter_config) ? json_decode($row->presenter_config, true) : (array) $row->presenter_config;
-                $tpl = $row->presenter_type === 'custom_html'
-                    ? 'Custom Presenter'
-                    : ($templateLabels[$cfg['template'] ?? 'image_classification'] ?? 'Crowdsourcing');
+        $leaders->setCollection(
+            $leaders->getCollection()->map(function ($leader) use ($breakdownRows, $templateLabels) {
+                $projects = ($breakdownRows[$leader->id] ?? collect())->map(function ($row) use ($templateLabels) {
+                    $cfg = is_string($row->presenter_config) ? json_decode($row->presenter_config, true) : (array) $row->presenter_config;
+                    $tpl = $row->presenter_type === 'custom_html'
+                        ? 'Custom Presenter'
+                        : ($templateLabels[$cfg['template'] ?? 'image_classification'] ?? 'Crowdsourcing');
+
+                    return [
+                        'name' => $row->project_name,
+                        'short_name' => $row->short_name,
+                        'type' => $tpl,
+                        'runs' => (int) $row->runs,
+                    ];
+                })->values()->all();
 
                 return [
-                    'name' => $row->project_name,
-                    'short_name' => $row->short_name,
-                    'type' => $tpl,
-                    'runs' => (int) $row->runs,
+                    'id' => $leader->id,
+                    'name' => $leader->name,
+                    'runs_count' => (int) $leader->runs_count,
+                    'projects_count' => (int) $leader->projects_count,
+                    'project_types' => array_values(array_unique(array_column($projects, 'type'))),
+                    'projects' => $projects,
                 ];
-            })->values()->all();
-
-            return [
-                'id' => $leader->id,
-                'name' => $leader->name,
-                'runs_count' => (int) $leader->runs_count,
-                'projects_count' => (int) $leader->projects_count,
-                'project_types' => array_values(array_unique(array_column($projects, 'type'))),
-                'projects' => $projects,
-            ];
-        })->values();
+            })->values()
+        );
 
         $user = $request->user();
         $myBadges = $user

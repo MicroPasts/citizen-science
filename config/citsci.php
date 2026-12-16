@@ -6,6 +6,8 @@ return [
 
     'default_locale' => env('APP_LOCALE', 'en'),
 
+    'geonames_username' => env('GEONAMES_USERNAME', ''),
+
     'locales' => [
         'en' => ['code' => 'en', 'name' => 'English', 'native' => 'English', 'dir' => 'ltr'],
         'es' => ['code' => 'es', 'name' => 'Spanish', 'native' => 'Español', 'dir' => 'ltr'],
