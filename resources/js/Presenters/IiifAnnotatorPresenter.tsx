@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import { buildSinglePageIiifManifest } from './buildSinglePageIiifManifest';
 
 interface IiifTaskInfo {
     image_url?: string;
@@ -89,7 +90,8 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
 
     useEffect(() => {
         const manifestUrl = task?.info?.manifest_url;
-        if (!iiifViewerRef.current || !manifestUrl) {
+        const singlePageManifest = task?.info ? buildSinglePageIiifManifest(task.info) : null;
+        if (!iiifViewerRef.current || (!singlePageManifest && !manifestUrl)) {
             return;
         }
 
@@ -115,7 +117,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
 
                 if (ViewerCtor) {
                     instance = new ViewerCtor(iiifViewerRef.current, {
-                        manifestUrl,
+                        ...(singlePageManifest ? { manifest: singlePageManifest } : { manifestUrl }),
                         height: '800px',
                         showSidebar: false,
                         showUrlInput: false,

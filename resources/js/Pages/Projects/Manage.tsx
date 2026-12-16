@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import MarkdownEditor from '../../Components/MarkdownEditor';
@@ -209,6 +209,10 @@ export default function ManageProject({
     });
     const collaboratorForm = useForm({ email: '' });
     const logoForm = useForm<{ logo: File | null }>({ logo: null });
+
+    useEffect(() => {
+        settingsForm.setData('logo_url', project.logo_url ?? '');
+    }, [project.logo_url]);
     const surveyForm = useForm<ProjectSurveyConfig>({
         enabled: Boolean(project.survey?.enabled),
         title: project.survey?.title ?? 'Volunteer Feedback Survey',

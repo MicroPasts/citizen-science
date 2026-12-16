@@ -172,7 +172,7 @@ export default function OcrTranscriptionPresenter({
                     </div>
 
                     {info.manifest_url ? (
-                        <IiifMinimalViewer manifestUrl={info.manifest_url} height="560px" />
+                        <IiifMinimalViewer manifestUrl={info.manifest_url} taskInfo={info} height="560px" />
                     ) : (
                         <div className="overflow-auto bg-slate-900/95 h-[560px] flex items-center justify-center p-4">
                             {imageUrl ? (

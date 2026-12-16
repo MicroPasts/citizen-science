@@ -158,7 +158,7 @@ export default function AdaptiveFormPresenter({
                         )}
                     </div>
                     {info.manifest_url ? (
-                        <IiifMinimalViewer manifestUrl={info.manifest_url} height="480px" />
+                        <IiifMinimalViewer manifestUrl={info.manifest_url} taskInfo={info} height="480px" />
                     ) : imageUrl ? (
                         <div className="overflow-hidden rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
                             <img
