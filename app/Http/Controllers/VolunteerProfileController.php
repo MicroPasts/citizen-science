@@ -43,7 +43,7 @@ class VolunteerProfileController extends Controller
                 'uuid' => $a->uuid,
                 'name' => $a->badge?->name ?? 'Badge',
                 'description' => $a->badge?->description ?? '',
-                'image_url' => $a->badge?->image_url,
+                'image_url' => $a->badge?->icon ?? $a->badge?->image_url,
                 'issued_at' => $a->issued_at?->toDateString(),
                 'assertion_url' => "/api/v1/openbadges/assertions/{$a->uuid}.json",
             ]);
