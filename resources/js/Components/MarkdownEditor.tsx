@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
+import Tooltip from './Tooltip';
 
 interface MarkdownEditorProps {
     label?: string;
@@ -70,6 +71,7 @@ export default function MarkdownEditor({
 }: MarkdownEditorProps) {
     const [mode, setMode] = useState<'write' | 'preview'>('write');
     const ref = useRef<HTMLTextAreaElement>(null);
+    const textareaId = useId();
 
     const wrap = (before: string, after = '', fallback = 'text') => {
         const el = ref.current;
@@ -87,17 +89,22 @@ export default function MarkdownEditor({
 
     return (
         <div className="space-y-1">
-            {label && <label className="block text-xs font-semibold text-slate-700">{label}</label>}
+            {label && (
+                <label htmlFor={textareaId} className="block text-xs font-semibold text-slate-700">
+                    {label}
+                </label>
+            )}
             <div className="border border-slate-200 bg-white">
                 {/* Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200">
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1" role="group" aria-label="Editor mode">
                         <button
                             type="button"
+                            aria-pressed={mode === 'write'}
                             onClick={() => setMode('write')}
-                            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider cursor-pointer transition ${
+                            className={`min-h-7 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider cursor-pointer transition ${
                                 mode === 'write'
-                                    ? 'bg-[#2c1f6d] text-white'
+                                    ? 'bg-[#2c1f6d] text-white underline underline-offset-4'
                                     : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
@@ -105,10 +112,11 @@ export default function MarkdownEditor({
                         </button>
                         <button
                             type="button"
+                            aria-pressed={mode === 'preview'}
                             onClick={() => setMode('preview')}
-                            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider cursor-pointer transition ${
+                            className={`min-h-7 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider cursor-pointer transition ${
                                 mode === 'preview'
-                                    ? 'bg-[#2c1f6d] text-white'
+                                    ? 'bg-[#2c1f6d] text-white underline underline-offset-4'
                                     : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
@@ -117,67 +125,80 @@ export default function MarkdownEditor({
                     </div>
 
                     {mode === 'write' && (
-                        <div className="flex items-center gap-1 text-xs">
-                            <button
-                                type="button"
-                                title="Bold"
-                                onClick={() => wrap('**', '**', 'bold text')}
-                                className="px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                B
-                            </button>
-                            <button
-                                type="button"
-                                title="Italic"
-                                onClick={() => wrap('*', '*', 'italic text')}
-                                className="px-2 py-0.5 italic text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                I
-                            </button>
-                            <button
-                                type="button"
-                                title="Heading"
-                                onClick={() => wrap('## ', '', 'Heading')}
-                                className="px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                H2
-                            </button>
-                            <button
-                                type="button"
-                                title="Bullet List"
-                                onClick={() => wrap('- ', '', 'List item')}
-                                className="px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                • List
-                            </button>
-                            <button
-                                type="button"
-                                title="Link"
-                                onClick={() => wrap('[', '](https://example.org)', 'link text')}
-                                className="px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                Link
-                            </button>
-                            <button
-                                type="button"
-                                title="Inline Code"
-                                onClick={() => wrap('`', '`', 'code')}
-                                className="px-2 py-0.5 font-mono text-slate-700 hover:bg-slate-200 cursor-pointer"
-                            >
-                                {'</>'}
-                            </button>
+                        <div className="flex items-center gap-1 text-xs" role="toolbar" aria-label="Markdown formatting">
+                            <Tooltip content="Bold">
+                                <button
+                                    type="button"
+                                    aria-label="Bold"
+                                    onClick={() => wrap('**', '**', 'bold text')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    <span aria-hidden="true">B</span>
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Italic">
+                                <button
+                                    type="button"
+                                    aria-label="Italic"
+                                    onClick={() => wrap('*', '*', 'italic text')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 italic text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    <span aria-hidden="true">I</span>
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Heading">
+                                <button
+                                    type="button"
+                                    aria-label="Heading"
+                                    onClick={() => wrap('## ', '', 'Heading')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    <span aria-hidden="true">H2</span>
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Bullet list">
+                                <button
+                                    type="button"
+                                    aria-label="Bullet list"
+                                    onClick={() => wrap('- ', '', 'List item')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    <span aria-hidden="true">• </span>List
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Insert link">
+                                <button
+                                    type="button"
+                                    aria-label="Insert link"
+                                    onClick={() => wrap('[', '](https://example.org)', 'link text')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    Link
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Inline code">
+                                <button
+                                    type="button"
+                                    aria-label="Inline code"
+                                    onClick={() => wrap('`', '`', 'code')}
+                                    className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-mono text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                >
+                                    <span aria-hidden="true">{'</>'}</span>
+                                </button>
+                            </Tooltip>
                         </div>
                     )}
                 </div>
 
                 {mode === 'write' ? (
                     <textarea
+                        id={textareaId}
                         ref={ref}
                         rows={rows}
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         placeholder={placeholder}
-                        className="w-full px-3.5 py-2.5 text-sm font-mono bg-white focus:outline-none resize-y"
+                        className="w-full px-3.5 py-2.5 text-sm font-mono bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2c1f6d] resize-y"
                     />
                 ) : (
                     <div

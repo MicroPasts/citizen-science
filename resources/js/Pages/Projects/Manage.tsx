@@ -748,10 +748,10 @@ export default function ManageProject({
                                                                             schema: updated,
                                                                         });
                                                                     }}
-                                                                    className="col-span-1 px-1.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-                                                                    title="Remove field"
+                                                                    className="col-span-1 min-w-7 min-h-7 inline-flex items-center justify-center px-1.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                                                                    aria-label="Remove field"
                                                                 >
-                                                                    ×
+                                                                    <span aria-hidden="true">×</span>
                                                                 </button>
                                                             </div>
 

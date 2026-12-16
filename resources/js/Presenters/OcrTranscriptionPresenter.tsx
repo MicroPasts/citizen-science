@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Tooltip from '../Components/Tooltip';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
 import IiifMinimalViewer from './IiifMinimalViewer';
@@ -152,18 +153,21 @@ export default function OcrTranscriptionPresenter({
                             >
                                 Rotate 90°
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => setHighContrast((c) => !c)}
-                                className={`px-2.5 py-1 border font-semibold cursor-pointer transition ${
-                                    highContrast
-                                        ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
-                                        : 'bg-white text-slate-700 border-slate-300 hover:border-[#2c1f6d]'
-                                }`}
-                                title="Boost contrast for faded ink"
-                            >
-                                Ink Boost
-                            </button>
+                            <Tooltip content="Boost contrast for faded ink">
+                                <button
+                                    type="button"
+                                    aria-pressed={highContrast}
+                                    onClick={() => setHighContrast((c) => !c)}
+                                    className={`min-h-7 px-2.5 py-1 border font-semibold cursor-pointer transition ${
+                                        highContrast
+                                            ? 'bg-[#2c1f6d] text-white border-[#2c1f6d] underline underline-offset-4'
+                                            : 'bg-white text-slate-700 border-slate-300 hover:border-[#2c1f6d]'
+                                    }`}
+                                >
+                                    {highContrast && <span aria-hidden="true">✓ </span>}
+                                    Ink Boost
+                                </button>
+                            </Tooltip>
                         </div>
                     </div>
 
@@ -256,7 +260,7 @@ export default function OcrTranscriptionPresenter({
                             value={transcription}
                             onChange={(e) => setTranscription(e.target.value)}
                             placeholder="Transcribe line-by-line preserving original spelling and line breaks…"
-                            className="w-full px-3 py-2.5 text-sm font-mono leading-6 bg-white focus:outline-none resize-y"
+                            className="w-full px-3 py-2.5 text-sm font-mono leading-6 bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2c1f6d] resize-y"
                         />
                     </div>
                     {validationError && (

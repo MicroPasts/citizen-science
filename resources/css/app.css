@@ -44,7 +44,7 @@
 [data-theme="museum"] {
     --theme-bg: #f7f3eb;
     --theme-fg: #1c1917;
-    --theme-muted: #78716c;
+    --theme-muted: #57534e;
     --theme-accent: #9a3412;
     --theme-accent-fg: #ffffff;
     --theme-surface: #fffdf9;
@@ -117,10 +117,15 @@ select:hover:not(:disabled) {
     background-color: #f8fafc;
 }
 
-select:focus {
-    outline: none;
+select:focus-visible {
+    outline: 2px solid var(--theme-accent, #2c1f6d);
+    outline-offset: 2px;
     border-color: var(--theme-accent, #2c1f6d);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, #2c1f6d) 20%, transparent);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--theme-accent, #2c1f6d);
+    outline-offset: 2px;
 }
 
 select:disabled {

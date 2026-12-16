@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import Tooltip from './Tooltip';
 
 interface UserAvatarProps {
     src?: string | null;
@@ -23,15 +25,8 @@ export default function UserAvatar({
     className = '',
 }: UserAvatarProps) {
     const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-        if (!open) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpen(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open]);
+    const handleClose = useCallback(() => setOpen(false), []);
+    const dialogRef = useDialogFocus<HTMLDivElement>(open, handleClose);
 
     const sizeCls = SIZE_CLASSES[size];
     const circleStyle: React.CSSProperties = { borderRadius: '9999px' };
@@ -58,25 +53,29 @@ export default function UserAvatar({
 
     return (
         <>
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    setOpen(true);
-                }}
-                title={`View ${name} avatar`}
-                style={circleStyle}
-                className="inline-flex cursor-pointer hover:ring-2 hover:ring-[#f59e0b] transition focus:outline-none"
-            >
-                {content}
-            </button>
+            <Tooltip content={`View ${name} avatar`}>
+                <button
+                    type="button"
+                    aria-label={`View ${name} avatar`}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setOpen(true);
+                    }}
+                    style={circleStyle}
+                    className="min-w-6 min-h-6 inline-flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f59e0b] transition"
+                >
+                    {content}
+                </button>
+            </Tooltip>
 
             {open && (
                 <div
+                    ref={dialogRef}
+                    tabIndex={-1}
                     role="dialog"
                     aria-modal="true"
                     aria-label={`${name} avatar`}
-                    onClick={() => setOpen(false)}
+                    onClick={handleClose}
                     className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-xs flex items-center justify-center p-6"
                 >
                     <div
@@ -85,11 +84,11 @@ export default function UserAvatar({
                     >
                         <button
                             type="button"
-                            onClick={() => setOpen(false)}
+                            onClick={handleClose}
                             aria-label="Close avatar preview"
-                            className="self-end px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/15 text-white hover:bg-white/25 border border-white/25 cursor-pointer transition"
+                            className="self-end min-h-7 px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/15 text-white hover:bg-white/25 border border-white/25 cursor-pointer transition"
                         >
-                            Close ×
+                            Close <span aria-hidden="true">×</span>
                         </button>
                         <img
                             src={src}

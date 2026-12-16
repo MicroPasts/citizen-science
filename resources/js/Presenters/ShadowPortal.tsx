@@ -20,15 +20,26 @@ export default function ShadowPortal({ css, className = '', children }: Props) {
         if (!host) return;
 
         const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-        shadow.innerHTML = '';
 
-        const style = document.createElement('style');
-        style.textContent = `:host { display: block; width: 100%; height: 100%; overflow: hidden; position: relative; }\n.shadow-root-inner { width: 100%; height: 100%; overflow: hidden; position: relative; }\n${css}`;
-        shadow.appendChild(style);
+        let style = shadow.querySelector<HTMLStyleElement>('style[data-shadow-portal-style]');
+        if (!style) {
+            style = document.createElement('style');
+            style.setAttribute('data-shadow-portal-style', 'true');
+            shadow.appendChild(style);
+        }
+        style.textContent = [
+            ':host { display: block; width: 100%; height: 100%; position: relative; }',
+            '.shadow-root-inner { width: 100%; height: 100%; position: relative; }',
+            '.shadow-root-inner :focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }',
+            css,
+        ].join('\n');
 
-        const inner = document.createElement('div');
-        inner.className = 'shadow-root-inner';
-        shadow.appendChild(inner);
+        let inner = shadow.querySelector<HTMLDivElement>('div.shadow-root-inner');
+        if (!inner) {
+            inner = document.createElement('div');
+            inner.className = 'shadow-root-inner';
+            shadow.appendChild(inner);
+        }
 
         setMountNode(inner);
     }, [css]);

@@ -32,7 +32,7 @@ export default function LocaleSwitcher({ variant = 'light', className = '' }: Lo
                 aria-label={t('locale.label', 'Language')}
                 value={locale}
                 onChange={(e) => switchLocale(e.target.value)}
-                className="appearance-none bg-transparent py-1.5 pl-1.5 pr-6 text-[11px] font-bold tracking-wider uppercase focus:outline-none cursor-pointer"
+                className="appearance-none bg-transparent py-1.5 pl-1.5 pr-6 text-[11px] font-bold tracking-wider uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-accent,#2c1f6d)] cursor-pointer"
             >
                 {supportedLocales.map((item) => (
                     <option

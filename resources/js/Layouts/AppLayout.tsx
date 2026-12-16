@@ -123,15 +123,24 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
         router.post('/logout');
     };
 
+    const isCurrent = (path: string) =>
+        currentUrl === path || (path !== '/' && currentUrl.startsWith(path));
+
     const navLinkClass = (path: string) =>
         `px-3 py-1.5 rounded-lg text-sm font-medium transition ${
-            currentUrl === path || (path !== '/' && currentUrl.startsWith(path))
+            isCurrent(path)
                 ? 'bg-[var(--theme-accent)]/12 text-[var(--theme-accent)]'
                 : 'opacity-75 hover:opacity-100 hover:bg-black/5'
         }`;
 
     return (
         <div className="min-h-screen flex flex-col bg-[var(--theme-bg)] text-[var(--theme-fg)]">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#2c1f6d] focus:text-white focus:font-semibold focus:shadow-lg"
+            >
+                Skip to main content
+            </a>
             {systemTheme?.css && <style>{systemTheme.css}</style>}
             <CookieConsentBanner />
 
@@ -144,22 +153,22 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                             </span>
                             <span className="text-lg font-bold tracking-tight">{brandName}</span>
                         </Link>
-                        <nav className="hidden lg:flex items-center gap-1">
-                            <Link href="/" className={navLinkClass('/')}>
+                        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
+                            <Link href="/" aria-current={isCurrent('/') ? 'page' : undefined} className={navLinkClass('/')}>
                                 Explore
                             </Link>
-                            <Link href="/discover" className={navLinkClass('/discover')}>
+                            <Link href="/discover" aria-current={isCurrent('/discover') ? 'page' : undefined} className={navLinkClass('/discover')}>
                                 Discover
                             </Link>
                             {auth.user && (
-                                <Link href="/dashboard" className={navLinkClass('/dashboard')}>
+                                <Link href="/dashboard" aria-current={isCurrent('/dashboard') ? 'page' : undefined} className={navLinkClass('/dashboard')}>
                                     Dashboard
                                 </Link>
                             )}
-                            <Link href="/leaderboard" className={navLinkClass('/leaderboard')}>
+                            <Link href="/leaderboard" aria-current={isCurrent('/leaderboard') ? 'page' : undefined} className={navLinkClass('/leaderboard')}>
                                 Leaderboard
                             </Link>
-                            <Link href="/analytics" className={navLinkClass('/analytics')}>
+                            <Link href="/analytics" aria-current={isCurrent('/analytics') ? 'page' : undefined} className={navLinkClass('/analytics')}>
                                 Health
                             </Link>
                         </nav>
@@ -245,16 +254,27 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                 )}
             </header>
 
-            <main className={fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
+            <main
+                id="main-content"
+                tabIndex={-1}
+                className={fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}
+            >
                 {flash.success && (
-                    <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-sm font-medium">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-sm font-medium"
+                    >
+                        <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                         <span>{flash.success}</span>
                     </div>
                 )}
                 {flash.error && (
-                    <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-300 text-sm font-medium">
-                        <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                    <div
+                        role="alert"
+                        className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-300 text-sm font-medium"
+                    >
+                        <span aria-hidden="true" className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
                         <span>{flash.error}</span>
                     </div>
                 )}

@@ -50,19 +50,38 @@ export default function MicroPastsLayout({
                 setMenuOpen(false);
             }
         };
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setMenuOpen(false);
+                menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+            }
+        };
         document.addEventListener('mousedown', onClickOutside);
-        return () => document.removeEventListener('mousedown', onClickOutside);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', onClickOutside);
+            document.removeEventListener('keydown', onKeyDown);
+        };
     }, [menuOpen]);
+
+    const isCurrent = (path: string) =>
+        currentUrl === path || (path !== '/' && currentUrl.startsWith(path));
 
     const navClass = (path: string) =>
         `px-3 py-1.5 text-sm font-medium transition ${
-            currentUrl === path || (path !== '/' && currentUrl.startsWith(path))
-                ? 'text-white font-semibold'
+            isCurrent(path)
+                ? 'text-white font-semibold underline underline-offset-4'
                 : 'text-white/80 hover:text-white'
         }`;
 
     return (
         <div className="min-h-screen flex flex-col bg-[#fafbf9] text-[#0f172a]">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#fcbb00] focus:text-[#192036] focus:font-bold focus:shadow-lg"
+            >
+                Skip to main content
+            </a>
             {/* Main MicroPasts Navbar (#192036) */}
             <header className="sticky top-0 z-30 bg-[#192036] text-white">
                 <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
@@ -126,6 +145,7 @@ export default function MicroPastsLayout({
                                         type="button"
                                         onClick={() => setMenuOpen((o) => !o)}
                                         aria-expanded={menuOpen}
+                                        aria-haspopup="menu"
                                         className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition"
                                     >
                                         <UserAvatar
@@ -340,7 +360,7 @@ export default function MicroPastsLayout({
                 </section>
             )}
 
-            <main className={isHome || fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
+            <main id="main-content" tabIndex={-1} className={isHome || fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
                 {flash.success && (
                     <div className="max-w-7xl mx-auto px-6 pt-6">
                         <div className="mb-4 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">

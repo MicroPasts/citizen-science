@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useId, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import ShadowPortal from './ShadowPortal';
 import TaskProgressIndicator from './TaskProgressIndicator';
@@ -45,6 +45,10 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
         useTaskPresenter<Heritage3dTaskInfo, Record<string, unknown>>(projectShortName);
 
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
+    const [statusMessage, setStatusMessage] = useState('');
+    const surfaceQualityId = useId();
+    const completenessId = useId();
+    const paradataNotesId = useId();
     const [paradata, setParadata] = useState({
         surfaceQuality: 'good',
         completeness: 'complete',
@@ -56,8 +60,20 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
         setAnnotations([]);
     }, [task?.id]);
 
-    if (loading) return <div className="p-8 text-center opacity-70">Loading 3D heritage asset…</div>;
-    if (error) return <div className="p-6 bg-red-50 text-red-700">{error}</div>;
+    if (loading) {
+        return (
+            <div role="status" aria-live="polite" className="p-8 text-center opacity-70">
+                Loading 3D heritage asset…
+            </div>
+        );
+    }
+    if (error) {
+        return (
+            <div role="alert" className="p-6 bg-red-50 text-red-700">
+                {error}
+            </div>
+        );
+    }
     if (completedAll || !task) {
         return (
             <div className="p-8 text-center space-y-2 bg-[var(--theme-surface)] border border-[var(--theme-border)]">
@@ -121,7 +137,11 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                         {assetUrl ? (
                             <Suspense
                                 fallback={
-                                    <div className="h-full flex items-center justify-center text-sm text-slate-300">
+                                    <div
+                                        role="status"
+                                        aria-live="polite"
+                                        className="h-full flex items-center justify-center text-sm text-slate-300"
+                                    >
                                         Loading {isSplat ? 'Gaussian Splat' : '3D GLB'} viewer…
                                     </div>
                                 }
@@ -146,16 +166,32 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                                         enableAnnotationEdit={true}
                                         enableAnnotationDelete={true}
                                         onCreateAnnotation={(created) => {
-                                            setAnnotations((prev) => [...prev, created as Annotation]);
+                                            const item = created as Annotation;
+                                            setAnnotations((prev) => {
+                                                const next = [...prev, item];
+                                                setStatusMessage(
+                                                    `Annotation "${item.body?.title || `#${next.length}`}" added. ${next.length} ${next.length === 1 ? 'annotation' : 'annotations'} total.`
+                                                );
+                                                return next;
+                                            });
                                         }}
                                         onUpdateAnnotation={(updated) => {
                                             const item = updated as Annotation;
                                             setAnnotations((prev) =>
                                                 prev.map((a) => (a.id === item.id ? item : a))
                                             );
+                                            setStatusMessage(
+                                                `Annotation "${item.body?.title || item.id}" updated.`
+                                            );
                                         }}
                                         onDeleteAnnotation={(id) => {
-                                            setAnnotations((prev) => prev.filter((a) => a.id !== id));
+                                            setAnnotations((prev) => {
+                                                const next = prev.filter((a) => a.id !== id);
+                                                setStatusMessage(
+                                                    `Annotation removed. ${next.length} ${next.length === 1 ? 'annotation' : 'annotations'} remaining.`
+                                                );
+                                                return next;
+                                            });
                                         }}
                                     />
                                 )}
@@ -173,6 +209,9 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                     onSubmit={handleSubmit}
                     className="lg:col-span-2 p-6 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4"
                 >
+                    <div role="status" aria-live="polite" className="sr-only">
+                        {statusMessage}
+                    </div>
                     <h2 className="text-lg font-bold">
                         {info.question ?? 'Place 3D W3C annotations & record paradata'}
                     </h2>
@@ -209,14 +248,19 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                                             </div>
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    setAnnotations((prev) =>
-                                                        prev.filter((x) => x.id !== a.id)
-                                                    )
-                                                }
-                                                className="text-red-600 font-semibold cursor-pointer"
+                                                aria-label={`Remove annotation ${a.body?.title || `#${idx + 1}`}`}
+                                                onClick={() => {
+                                                    setAnnotations((prev) => {
+                                                        const next = prev.filter((x) => x.id !== a.id);
+                                                        setStatusMessage(
+                                                            `Annotation "${a.body?.title || `#${idx + 1}`}" removed. ${next.length} ${next.length === 1 ? 'annotation' : 'annotations'} remaining.`
+                                                        );
+                                                        return next;
+                                                    });
+                                                }}
+                                                className="min-w-6 min-h-6 inline-flex items-center justify-center text-red-600 hover:bg-red-50 font-semibold cursor-pointer"
                                             >
-                                                ×
+                                                <span aria-hidden="true">×</span>
                                             </button>
                                         </li>
                                     ))}
@@ -227,8 +271,11 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
 
                     <div className="grid sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-semibold mb-1">Surface Quality</label>
+                            <label htmlFor={surfaceQualityId} className="block text-xs font-semibold mb-1">
+                                Surface Quality
+                            </label>
                             <select
+                                id={surfaceQualityId}
                                 value={paradata.surfaceQuality}
                                 onChange={(e) =>
                                     setParadata((p) => ({ ...p, surfaceQuality: e.target.value }))
@@ -242,8 +289,11 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold mb-1">Completeness</label>
+                            <label htmlFor={completenessId} className="block text-xs font-semibold mb-1">
+                                Completeness
+                            </label>
                             <select
+                                id={completenessId}
                                 value={paradata.completeness}
                                 onChange={(e) =>
                                     setParadata((p) => ({ ...p, completeness: e.target.value }))
@@ -269,10 +319,11 @@ export default function Heritage3dPresenter({ projectShortName }: { projectShort
                     </label>
 
                     <div>
-                        <label className="block text-xs font-semibold mb-1">
+                        <label htmlFor={paradataNotesId} className="block text-xs font-semibold mb-1">
                             Paradata / Provenance Notes
                         </label>
                         <textarea
+                            id={paradataNotesId}
                             rows={2}
                             value={paradata.paradataNotes}
                             onChange={(e) =>

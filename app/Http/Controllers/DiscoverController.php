@@ -31,21 +31,28 @@ class DiscoverController extends Controller
         $template = trim((string) $request->query('template', ''));
         $license = trim((string) $request->query('license', ''));
         $engine = 'meilisearch';
+        $results = null;
 
-        try {
-            $builder = Project::search($q);
-            $builder->where('visibility', 'public');
-            if ($template !== '') {
-                $builder->where('template', $template);
-            }
-            if ($license !== '') {
-                $builder->where('license', $license);
-            }
+        if (config('scout.driver') === 'meilisearch') {
+            try {
+                $builder = Project::search($q);
+                $builder->where('visibility', 'public');
+                if ($template !== '') {
+                    $builder->where('template', $template);
+                }
+                if ($license !== '') {
+                    $builder->where('license', $license);
+                }
 
-            $results = $builder->query(fn ($eloquent) => $eloquent->with('owner:id,name')->withCount(['tasks', 'taskRuns']))
-                ->take(24)
-                ->get();
-        } catch (\Throwable) {
+                $results = $builder->query(fn ($eloquent) => $eloquent->with('owner:id,name')->withCount(['tasks', 'taskRuns']))
+                    ->take(24)
+                    ->get();
+            } catch (\Throwable) {
+                $results = null;
+            }
+        }
+
+        if ($results === null) {
             $engine = 'pgsql-fallback';
             $results = Project::query()
                 ->where('visibility', 'public')

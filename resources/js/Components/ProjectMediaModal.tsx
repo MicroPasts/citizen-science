@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import Tooltip from './Tooltip';
 
 interface ProjectMediaModalProps {
     url: string;
@@ -57,51 +59,90 @@ export default function ProjectMediaModal({
 }: ProjectMediaModalProps) {
     const [open, setOpen] = useState(false);
     const media = parseMediaUrl(url);
-
-    useEffect(() => {
-        if (!open) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpen(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open]);
+    const handleClose = useCallback(() => setOpen(false), []);
+    const dialogRef = useDialogFocus<HTMLDivElement>(open, handleClose);
 
     if (!media) return null;
 
     const isAudio = media.kind === 'audio';
-    const buttonLabel = compact
-        ? isAudio
-            ? '♪ Audio'
-            : '▶ Video'
-        : isAudio
-          ? '♪ Listen to Intro'
-          : '▶ Watch Intro';
+    const accessibleLabel = isAudio
+        ? `Listen to intro audio for ${projectName}`
+        : `Watch intro video for ${projectName}`;
+    const fullButtonLabel = isAudio ? (
+        <>
+            <span aria-hidden="true">♪ </span>Listen to Intro
+        </>
+    ) : (
+        <>
+            <span aria-hidden="true">▶ </span>Watch Intro
+        </>
+    );
+
+    const triggerButton = (
+        <button
+            type="button"
+            aria-label={compact ? accessibleLabel : undefined}
+            onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(true);
+            }}
+            className={
+                compact
+                    ? 'min-w-9 min-h-9 px-2.5 py-2.5 inline-flex items-center justify-center shrink-0 bg-[#eef4f6] text-[#2c1f6d] border border-slate-300 hover:bg-[#2c1f6d] hover:text-white hover:border-[#2c1f6d] cursor-pointer transition'
+                    : 'px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-[#eef4f6] text-[#2c1f6d] border border-[#2c1f6d]/30 hover:bg-[#2c1f6d] hover:text-white cursor-pointer transition'
+            }
+        >
+            {compact ? (
+                isAudio ? (
+                    <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                    </svg>
+                ) : (
+                    <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                    >
+                        <path d="M8 5.14v14l11-7-11-7z" />
+                    </svg>
+                )
+            ) : (
+                fullButtonLabel
+            )}
+        </button>
+    );
 
     return (
         <>
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setOpen(true);
-                }}
-                className={
-                    compact
-                        ? 'px-3 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#eef4f6] text-[#2c1f6d] border border-slate-300 hover:bg-[#2c1f6d] hover:text-white hover:border-[#2c1f6d] cursor-pointer transition'
-                        : 'px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-[#eef4f6] text-[#2c1f6d] border border-[#2c1f6d]/30 hover:bg-[#2c1f6d] hover:text-white cursor-pointer transition'
-                }
-            >
-                {buttonLabel}
-            </button>
+            {compact ? (
+                <Tooltip content={isAudio ? 'Listen to intro audio' : 'Watch intro video'}>
+                    {triggerButton}
+                </Tooltip>
+            ) : (
+                triggerButton
+            )}
 
             {open && (
                 <div
+                    ref={dialogRef}
+                    tabIndex={-1}
                     role="dialog"
                     aria-modal="true"
                     aria-label={`${projectName} intro media`}
-                    onClick={() => setOpen(false)}
+                    onClick={handleClose}
                     className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
                 >
                     <div
@@ -117,10 +158,11 @@ export default function ProjectMediaModal({
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setOpen(false)}
-                                className="px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
+                                onClick={handleClose}
+                                aria-label={`Close ${projectName} intro media`}
+                                className="min-h-7 px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
                             >
-                                Close ×
+                                Close <span aria-hidden="true">×</span>
                             </button>
                         </div>
 

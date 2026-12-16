@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface SurveyQuestion {
     key: string;
@@ -26,6 +27,9 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const idPrefix = useId();
+    const handleEscape = useCallback(() => setOpen(false), []);
+    const dialogRef = useDialogFocus<HTMLDivElement>(open && Boolean(survey && milestone), handleEscape);
 
     const checkMilestone = useCallback(async () => {
         try {
@@ -103,6 +107,8 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
 
     return (
         <div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={survey.title}
@@ -120,9 +126,10 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                         type="button"
                         disabled={submitting}
                         onClick={() => sendPayload(true)}
-                        className="px-2.5 py-1 text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
+                        aria-label="Opt out of survey"
+                        className="min-h-7 px-2.5 py-1 text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
                     >
-                        Opt Out ×
+                        Opt Out <span aria-hidden="true">×</span>
                     </button>
                 </div>
 
@@ -131,22 +138,30 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                         <p className="text-xs text-slate-600 leading-relaxed">{survey.intro_text}</p>
                     )}
 
-                    {survey.questions.map((q) => (
+                    {survey.questions.map((q) => {
+                        const fieldId = `${idPrefix}-${q.key}`;
+                        return (
                         <div key={q.key} className="space-y-1.5">
-                            <label className="block text-xs font-semibold text-slate-800">
+                            <label htmlFor={q.type === 'radio' || q.type === 'scale' ? undefined : fieldId} id={`${fieldId}-label`} className="block text-xs font-semibold text-slate-800">
                                 {q.label}
-                                {q.required && <span className="text-red-600 ml-1">*</span>}
+                                {q.required && <span className="text-red-600 ml-1" aria-hidden="true">*</span>}
                             </label>
 
                             {q.type === 'textarea' ? (
                                 <textarea
+                                    id={fieldId}
                                     rows={3}
+                                    required={q.required}
+                                    aria-required={q.required || undefined}
                                     value={answers[q.key] ?? ''}
                                     onChange={(e) => setAnswers((p) => ({ ...p, [q.key]: e.target.value }))}
                                     className="w-full px-3 py-2 border border-slate-300 bg-white text-xs"
                                 />
                             ) : q.type === 'select' ? (
                                 <select
+                                    id={fieldId}
+                                    required={q.required}
+                                    aria-required={q.required || undefined}
                                     value={answers[q.key] ?? ''}
                                     onChange={(e) => setAnswers((p) => ({ ...p, [q.key]: e.target.value }))}
                                     className="w-full px-3 py-2 border border-slate-300 bg-white text-xs"
@@ -159,17 +174,18 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                                     ))}
                                 </select>
                             ) : q.type === 'radio' ? (
-                                <div className="flex flex-wrap gap-2">
+                                <div role="group" aria-labelledby={`${fieldId}-label`} className="flex flex-wrap gap-2">
                                     {(q.options ?? []).map((opt) => {
                                         const checked = answers[q.key] === opt;
                                         return (
                                             <button
                                                 key={opt}
                                                 type="button"
+                                                aria-pressed={checked}
                                                 onClick={() => setAnswers((p) => ({ ...p, [q.key]: opt }))}
                                                 className={`px-3 py-1.5 text-xs font-semibold border cursor-pointer ${
                                                     checked
-                                                        ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
+                                                        ? 'bg-[#2c1f6d] text-white border-[#2c1f6d] underline underline-offset-4'
                                                         : 'bg-white text-slate-700 border-slate-300 hover:border-[#2c1f6d]'
                                                 }`}
                                             >
@@ -179,35 +195,44 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                                     })}
                                 </div>
                             ) : q.type === 'scale' ? (
-                                <div className="flex items-center gap-2">
+                                <div role="group" aria-labelledby={`${fieldId}-label`} className="flex items-center gap-2">
                                     {['1', '2', '3', '4', '5'].map((n) => (
                                         <button
                                             key={n}
                                             type="button"
+                                            aria-pressed={answers[q.key] === n}
                                             onClick={() => setAnswers((p) => ({ ...p, [q.key]: n }))}
                                             className={`w-9 h-9 text-xs font-bold border cursor-pointer ${
                                                 answers[q.key] === n
-                                                    ? 'bg-[#2c1f6d] text-white border-[#2c1f6d]'
+                                                    ? 'bg-[#2c1f6d] text-white border-[#2c1f6d] underline underline-offset-4'
                                                     : 'bg-white text-slate-700 border-slate-300 hover:border-[#2c1f6d]'
                                             }`}
                                         >
                                             {n}
                                         </button>
                                     ))}
-                                    <span className="text-[11px] text-slate-400 ml-1">1 = Low · 5 = High</span>
+                                    <span className="text-[11px] text-slate-500 ml-1">1 = Low · 5 = High</span>
                                 </div>
                             ) : (
                                 <input
+                                    id={fieldId}
                                     type="text"
+                                    required={q.required}
+                                    aria-required={q.required || undefined}
                                     value={answers[q.key] ?? ''}
                                     onChange={(e) => setAnswers((p) => ({ ...p, [q.key]: e.target.value }))}
                                     className="w-full px-3 py-2 border border-slate-300 bg-white text-xs"
                                 />
                             )}
                         </div>
-                    ))}
+                        );
+                    })}
 
-                    {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+                    {error && (
+                        <p role="alert" className="text-xs font-medium text-red-600">
+                            {error}
+                        </p>
+                    )}
 
                     <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
                         <button
