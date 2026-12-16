@@ -20,7 +20,8 @@
         "league/csv": "^9.31",
         "league/flysystem-aws-s3-v3": "^3.35",
         "meilisearch/meilisearch-php": "^1.17",
-        "pragmarx/google2fa-laravel": "^3.0"
+        "pragmarx/google2fa-laravel": "^3.0",
+        "resend/resend-php": "*"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.4",
@@ -83,7 +84,9 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": []
+            "dont-discover": [
+                "laravel/telescope"
+            ]
         }
     },
     "config": {

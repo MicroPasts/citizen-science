@@ -15,6 +15,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
+
         $this->app->bind(TaskPreEnricher::class, CompositePreEnricher::class);
         $this->app->bind(PythonReducerClient::class, HttpPythonReducerClient::class);
     }

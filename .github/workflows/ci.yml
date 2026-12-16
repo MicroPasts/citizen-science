@@ -74,4 +74,4 @@ jobs:
           SCOUT_DRIVER: collection
         run: |
           php artisan migrate --force
-          php artisan test --filter=ProductionHardeningTest
+          php artisan test
