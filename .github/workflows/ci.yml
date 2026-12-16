@@ -86,12 +86,20 @@ jobs:
           DB_USERNAME: micropasts_cit_sci
           DB_PASSWORD: secret
           REDIS_HOST: 127.0.0.1
-          CACHE_STORE: array
-          SESSION_DRIVER: array
+          CACHE_STORE: file
+          SESSION_DRIVER: file
           QUEUE_CONNECTION: sync
           SCOUT_DRIVER: collection
           E2E_BASE_URL: http://127.0.0.1:8000
         run: |
+          php artisan citsci:install \
+            --name="CI Admin" \
+            --email="ci-admin@example.org" \
+            --password="CiAdminPassword123!" \
+            --site-name="MicroPasts CitSci" \
+            --theme="micropasts" \
+            --locale="en" \
+            --force
           npx playwright install --with-deps chromium
           php artisan serve --host=127.0.0.1 --port=8000 &
           SERVER_PID=$!

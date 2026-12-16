@@ -22,8 +22,10 @@ export default function Register() {
                 <h1 className="text-2xl font-bold">Create an account</h1>
                 <form onSubmit={submit} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium mb-1">Name</label>
+                        <label htmlFor="name" className="block text-sm font-medium mb-1">Name</label>
                         <input
+                            id="name"
+                            name="name"
                             type="text"
                             value={data.name}
                             onChange={(e) => setData('name', e.target.value)}
@@ -33,8 +35,10 @@ export default function Register() {
                         {errors.name && <p className="text-sm text-red-600 mt-1">{errors.name}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Email</label>
+                        <label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
                         <input
+                            id="email"
+                            name="email"
                             type="email"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
@@ -44,8 +48,10 @@ export default function Register() {
                         {errors.email && <p className="text-sm text-red-600 mt-1">{errors.email}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Password</label>
+                        <label htmlFor="password" className="block text-sm font-medium mb-1">Password</label>
                         <input
+                            id="password"
+                            name="password"
                             type="password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
@@ -55,8 +61,10 @@ export default function Register() {
                         {errors.password && <p className="text-sm text-red-600 mt-1">{errors.password}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Confirm Password</label>
+                        <label htmlFor="password_confirmation" className="block text-sm font-medium mb-1">Confirm Password</label>
                         <input
+                            id="password_confirmation"
+                            name="password_confirmation"
                             type="password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}

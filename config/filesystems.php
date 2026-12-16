@@ -60,6 +60,16 @@ return [
             'report' => false,
         ],
 
+        'azure' => [
+            'driver' => 'azure-storage-blob',
+            'connection_string' => env('AZURE_STORAGE_CONNECTION_STRING'),
+            'container' => env('AZURE_STORAGE_CONTAINER', 'citsci'),
+            'prefix' => env('AZURE_STORAGE_PREFIX', ''),
+            'url' => env('AZURE_STORAGE_URL'),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

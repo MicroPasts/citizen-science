@@ -12,7 +12,7 @@ use Laravel\Socialite\Facades\Socialite;
 
 class SocialAuthController extends Controller
 {
-    private const PROVIDERS = ['github', 'google'];
+    private const PROVIDERS = ['github', 'google', 'azure'];
 
     public function redirect(string $provider): RedirectResponse
     {

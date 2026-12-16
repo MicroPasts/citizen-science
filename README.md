@@ -331,4 +331,50 @@ BACKUP_DISK=local
 
 CI runs on every push / PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
+### Deploying to Microsoft Azure
+
+MicroPasts CitSci ships with Azure-ready configuration for **Azure Blob Storage** (`config/filesystems.php`), **Microsoft Entra ID (Azure AD)** OAuth (`config/services.php` + `/auth/azure/redirect`), and a full environment template in [`.env.azure.example`](.env.azure.example).
+
+#### Recommended Azure Architecture
+
+| Platform Component | Azure Service | Notes |
+| :--- | :--- | :--- |
+| **Web (`app` + `nginx`), `horizon`, `scheduler`, `reverb`** | **Azure Container Apps** (or App Service / AKS) | Build once from `Dockerfile.prod`, push to **Azure Container Registry (ACR)**, and run 4 Container Apps with different commands (`php-fpm`+nginx, `php artisan horizon`, `php artisan schedule:work`, `php artisan reverb:start`). |
+| **PostgreSQL 17 + PostGIS 3.5** | **Azure Database for PostgreSQL – Flexible Server** | Enable the `postgis` extension in *Server Parameters → `azure.extensions`* and set `DB_SSLMODE=require`. |
+| **Redis (Cache & Horizon Queues)** | **Azure Cache for Redis** | Connect over TLS (`REDIS_SCHEME=tls`, port `6380`). Use two instances (or separate DBs) to isolate cache LRU from non-evicting Horizon queues. |
+| **Avatars, Logos & DB Backups** | **Azure Blob Storage** | Install `azure-oss/storage-blob-laravel`, set `FILESYSTEM_DISK=azure`, `AVATAR_DISK=azure`, `BACKUP_DISK=azure`, and provide `AZURE_STORAGE_CONNECTION_STRING` + `AZURE_STORAGE_CONTAINER`. |
+| **Search** | **Meilisearch** | Run as an internal Container App backed by an Azure Files volume, or connect to Meilisearch Cloud. |
+| **Transactional Email** | **Azure Communication Services (SMTP)** | Configure `MAIL_HOST=smtp.azurecomm.net` (`587`, TLS) for password resets and project invitations. |
+| **Institutional SSO (Optional)** | **Microsoft Entra ID (Azure AD)** | Install `socialiteproviders/microsoft-azure`, register an App Registration with redirect URI `https://<your-domain>/auth/azure/callback`, and set `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, and `AZURE_TENANT_ID`. |
+
+#### Step-by-Step Azure Setup
+
+1. **Install optional Azure Composer packages** (if using Azure Blob Storage and/or Entra ID SSO):
+   ```bash
+   composer require azure-oss/storage-blob-laravel
+   composer require socialiteproviders/microsoft-azure
+   ```
+   For Entra ID, register the Socialite listener in `AppServiceProvider::boot()` per the `socialiteproviders/microsoft-azure` docs:
+   ```php
+   \Illuminate\Support\Facades\Event::listen(function (\SocialiteProviders\Manager\SocialiteWasCalled $event) {
+       $event->extendSocialite('azure', \SocialiteProviders\Azure\Provider::class);
+   });
+   ```
+2. **Provision PostgreSQL Flexible Server + PostGIS** and enable PostGIS on your database:
+   ```sql
+   CREATE EXTENSION IF NOT EXISTS postgis;
+   ```
+3. **Configure environment secrets** by copying [`.env.azure.example`](.env.azure.example) into Azure Key Vault / Container App secrets.
+4. **Build and push the production image to ACR**:
+   ```bash
+   az acr build --registry <your-acr> --image micropasts-citsci:latest --file Dockerfile.prod .
+   ```
+5. **Run first-time migrations, search setup, and admin bootstrap** against the deployed web container:
+   ```bash
+   php artisan migrate --force
+   php artisan scout:sync-index-settings
+   php artisan citsci:install
+   ```
+6. **Configure TLS & WebSockets**: Enable HTTPS ingress on the web Container App (custom domain + managed certificate) and route `/app/*` WebSocket traffic to the `reverb` Container App on port `8081`.
+
 See [`themes/README.md`](themes/README.md) for creating custom institutional themes.
