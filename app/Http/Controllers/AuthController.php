@@ -57,6 +57,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'marketing_opt_in' => ['sometimes', 'boolean'],
         ]);
 
         $user = User::create([
@@ -64,6 +65,15 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);
+
+        if ($request->boolean('marketing_opt_in')) {
+            app(\App\Services\MailchimpSyncService::class)->updateUserConsent(
+                $user,
+                true,
+                'register',
+                $request->ip()
+            );
+        }
 
         Auth::login($user);
 

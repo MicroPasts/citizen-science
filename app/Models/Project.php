@@ -23,6 +23,8 @@ class Project extends Model
         'intro_media_url',
         'attribution',
         'goal_description',
+        'announcement_message',
+        'announcement_level',
         'help_steps',
         'long_description',
         'presenter_type',

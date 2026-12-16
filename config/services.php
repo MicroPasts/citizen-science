@@ -56,11 +56,18 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
     ],
 
     'flickr' => [
         'api_key' => env('FLICKR_API_KEY'),
+    ],
+
+    'mailchimp' => [
+        'api_key' => env('MAILCHIMP_API_KEY'),
+        'server_prefix' => env('MAILCHIMP_SERVER_PREFIX'),
+        'list_id' => env('MAILCHIMP_LIST_ID'),
+        'double_opt_in' => env('MAILCHIMP_DOUBLE_OPT_IN', true),
     ],
 
 ];

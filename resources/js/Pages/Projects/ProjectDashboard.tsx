@@ -76,7 +76,13 @@ export default function ProjectDashboard({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                            href={`/projects/${project.short_name}/share-card`}
+                            className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
+                        >
+                            QR Share Card
+                        </Link>
                         <Link
                             href={`/projects/${project.short_name}/manage`}
                             className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"

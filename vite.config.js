@@ -12,12 +12,17 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
+                    optimizedFallbacks: false,
                 }),
             ],
         }),
         tailwindcss(),
         react(),
     ],
+    build: {
+        // 3D Gaussian Splat, IIIF, and Three.js viewer bundles are already lazy-loaded chunks
+        chunkSizeWarningLimit: 3500,
+    },
     server: {
         hmr: {
             host: 'localhost',

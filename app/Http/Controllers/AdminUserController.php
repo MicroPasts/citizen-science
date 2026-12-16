@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -239,6 +240,75 @@ class AdminUserController extends Controller
         ])->save();
 
         return back()->with('success', "Revoked MFA authenticator device and recovery codes for {$user->name}.");
+    }
+
+    public function impersonate(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $admin = $request->user();
+        if ($user->id === $admin->id) {
+            return back()->with('error', 'You are already signed in as this account.');
+        }
+
+        if ($request->session()->has('impersonator_id')) {
+            return back()->with('error', 'Stop your current impersonation session before switching to another user.');
+        }
+
+        AuditLog::create([
+            'actor_id' => $admin->id,
+            'action' => 'users.impersonate.start',
+            'format' => null,
+            'record_count' => 1,
+            'ip_address' => $request->ip(),
+            'metadata' => [
+                'target_user_id' => $user->id,
+                'target_email' => $user->email,
+                'target_role' => $user->role ?? ($user->is_admin ? 'admin' : 'volunteer'),
+            ],
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->put('impersonator_id', $admin->id);
+        $request->session()->put('impersonator_name', $admin->name);
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', "Now impersonating {$user->name} ({$user->role}).");
+    }
+
+    public function leaveImpersonation(Request $request): RedirectResponse
+    {
+        $impersonatorId = $request->session()->pull('impersonator_id');
+        $request->session()->forget('impersonator_name');
+
+        if (! $impersonatorId) {
+            return redirect()->route('dashboard');
+        }
+
+        $impersonatedUser = $request->user();
+        $admin = User::find($impersonatorId);
+        abort_unless($admin && $admin->isAdmin(), 403);
+
+        AuditLog::create([
+            'actor_id' => $admin->id,
+            'action' => 'users.impersonate.stop',
+            'format' => null,
+            'record_count' => 1,
+            'ip_address' => $request->ip(),
+            'metadata' => [
+                'target_user_id' => $impersonatedUser?->id,
+                'target_email' => $impersonatedUser?->email,
+            ],
+        ]);
+
+        Auth::login($admin);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', "Returned to your admin account ({$admin->name}).");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

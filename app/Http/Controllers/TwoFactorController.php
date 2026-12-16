@@ -54,7 +54,51 @@ class TwoFactorController extends Controller
             'recoveryCodes' => $recoveryCodes,
             'oauthProvider' => $user->oauth_provider,
             'avatarUrl' => $user->avatar_url,
+            'marketingOptIn' => (bool) $user->marketing_opt_in,
+            'marketingOptInAt' => $user->marketing_opt_in_at?->toDateTimeString(),
+            'marketingUnsubscribedAt' => $user->marketing_unsubscribed_at?->toDateTimeString(),
+            'marketingConsentText' => \App\Services\MailchimpSyncService::CONSENT_TEXT,
+            'badgeEmailOptIn' => (bool) $user->badge_email_opt_in,
         ]);
+    }
+
+    public function updateMarketingPreferences(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'marketing_opt_in' => ['required', 'boolean'],
+        ]);
+
+        $optIn = (bool) $validated['marketing_opt_in'];
+        app(\App\Services\MailchimpSyncService::class)->updateUserConsent(
+            $request->user(),
+            $optIn,
+            'settings',
+            $request->ip()
+        );
+
+        return back()->with(
+            'success',
+            $optIn
+                ? 'You have opted in to mailing list updates. If double opt-in is enabled, please check your inbox to confirm.'
+                : 'You have been unsubscribed from the mailing list and your consent withdrawal has been recorded.'
+        );
+    }
+
+    public function updateNotificationPreferences(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'badge_email_opt_in' => ['required', 'boolean'],
+        ]);
+
+        $optIn = (bool) $validated['badge_email_opt_in'];
+        $request->user()->forceFill(['badge_email_opt_in' => $optIn])->save();
+
+        return back()->with(
+            'success',
+            $optIn
+                ? __('settings.badge_emails.enabled_flash')
+                : __('settings.badge_emails.disabled_flash')
+        );
     }
 
     public function updateAvatar(Request $request): RedirectResponse

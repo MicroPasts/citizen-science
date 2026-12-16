@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/security', [TwoFactorController::class, 'showSettings'])->name('settings.security');
     Route::post('/settings/avatar', [TwoFactorController::class, 'updateAvatar'])->name('settings.avatar.update');
     Route::delete('/settings/avatar', [TwoFactorController::class, 'deleteAvatar'])->name('settings.avatar.delete');
+    Route::post('/settings/marketing-preferences', [TwoFactorController::class, 'updateMarketingPreferences'])->name('settings.marketing.update');
+    Route::post('/settings/notification-preferences', [TwoFactorController::class, 'updateNotificationPreferences'])->name('settings.notifications.update');
     Route::post('/settings/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
     Route::post('/settings/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
     Route::post('/settings/two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery-codes');
@@ -76,6 +78,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:short_name}/logo', [ProjectWebController::class, 'uploadLogo'])->name('projects.logo.upload');
     Route::delete('/projects/{project:short_name}/logo', [ProjectWebController::class, 'deleteLogo'])->name('projects.logo.delete');
     Route::delete('/projects/{project:short_name}', [ProjectWebController::class, 'destroy'])->name('projects.destroy');
+    Route::delete('/projects/{project:short_name}/task-runs/reset', [ProjectWebController::class, 'resetTaskRuns'])->name('projects.task_runs.reset');
     Route::post('/projects/{project:short_name}/invitations', [ProjectWebController::class, 'inviteUser'])->name('projects.invitations.store');
     Route::delete('/projects/{project:short_name}/invitations/{invitation}', [ProjectWebController::class, 'revokeInvitation'])->name('projects.invitations.destroy');
     Route::post('/projects/{project:short_name}/collaborators', [ProjectWebController::class, 'addCollaborator'])->name('projects.collaborators.store');
@@ -107,6 +110,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/users/export/{format}', [AdminUserController::class, 'export'])->name('admin.users.export');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
     Route::post('/admin/users/{user}/revoke-mfa', [AdminUserController::class, 'revokeMfa'])->name('admin.users.revoke_mfa');
+    Route::post('/admin/users/{user}/impersonate', [AdminUserController::class, 'impersonate'])->name('admin.users.impersonate');
+    Route::post('/impersonate/leave', [AdminUserController::class, 'leaveImpersonation'])->name('impersonate.leave');
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
 
     // Admin Presenter Template Auto-Discovery & Governance
@@ -117,6 +122,10 @@ Route::middleware('auth')->group(function () {
     // Admin Interface Languages
     Route::get('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'index'])->name('admin.locales.index');
     Route::post('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'update'])->name('admin.locales.update');
+
+    // Admin Global Site Settings (Announcements, Maintenance Mode, Beta Banner)
+    Route::get('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'index'])->name('admin.site_settings.index');
+    Route::post('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'update'])->name('admin.site_settings.update');
 });
 
 Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])
@@ -124,3 +133,7 @@ Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update']
 
 Route::get('/projects/{project:short_name}/contribute', [ProjectWebController::class, 'contribute'])
     ->name('projects.contribute');
+Route::get('/projects/{project:short_name}/share-card', [\App\Http\Controllers\ProjectShareCardController::class, 'show'])
+    ->name('projects.share_card');
+Route::get('/projects/{project:short_name}/share-card/qr.svg', [\App\Http\Controllers\ProjectShareCardController::class, 'downloadQr'])
+    ->name('projects.share_card.qr');

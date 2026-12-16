@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import PasswordInput from '../../Components/PasswordInput';
 import SocialLoginButtons from './SocialLoginButtons';
 
 export default function Register() {
@@ -9,6 +10,7 @@ export default function Register() {
         email: '',
         password: '',
         password_confirmation: '',
+        marketing_opt_in: false,
     });
 
     const submit = (e: React.FormEvent) => {
@@ -49,10 +51,9 @@ export default function Register() {
                     </div>
                     <div>
                         <label htmlFor="password" className="block text-sm font-medium mb-1">Password</label>
-                        <input
+                        <PasswordInput
                             id="password"
                             name="password"
-                            type="password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             className="w-full px-3 py-2 rounded-lg border border-current/20 bg-transparent"
@@ -62,15 +63,29 @@ export default function Register() {
                     </div>
                     <div>
                         <label htmlFor="password_confirmation" className="block text-sm font-medium mb-1">Confirm Password</label>
-                        <input
+                        <PasswordInput
                             id="password_confirmation"
                             name="password_confirmation"
-                            type="password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             className="w-full px-3 py-2 rounded-lg border border-current/20 bg-transparent"
                             required
                         />
+                    </div>
+                    <div className="pt-1">
+                        <label htmlFor="marketing_opt_in" className="flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer">
+                            <input
+                                id="marketing_opt_in"
+                                name="marketing_opt_in"
+                                type="checkbox"
+                                checked={data.marketing_opt_in}
+                                onChange={(e) => setData('marketing_opt_in', e.target.checked)}
+                                className="mt-0.5 rounded border-current/30"
+                            />
+                            <span className="opacity-80">
+                                <strong>Optional mailing list:</strong> I would like to receive occasional email updates about new citizen science projects and research news. You can withdraw consent and unsubscribe at any time in your account settings (GDPR Art. 7).
+                            </span>
+                        </label>
                     </div>
                     <button
                         type="submit"

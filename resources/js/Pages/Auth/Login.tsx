@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import PasswordInput from '../../Components/PasswordInput';
 import SocialLoginButtons from './SocialLoginButtons';
 
 export default function Login() {
@@ -41,8 +42,9 @@ export default function Login() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium mb-1">Password</label>
-                            <input
-                                type="password"
+                            <PasswordInput
+                                id="password"
+                                name="password"
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
                                 className="w-full px-3 py-2 rounded-lg border border-current/20 bg-transparent"

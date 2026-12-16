@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, router } from '@inertiajs/react';
 import LocaleSwitcher from '../../Components/LocaleSwitcher';
+import SiteBanners from '../../Components/SiteBanners';
 
 interface ThemeLayoutProps {
     children: React.ReactNode;
@@ -65,6 +66,7 @@ export default function HeritageLayout({ children, brandName, user, flash, fullB
                     </nav>
                 </div>
             </header>
+            <SiteBanners />
 
             <main className={fullBleed ? 'flex-1 w-full flex flex-col' : 'flex-1 max-w-6xl w-full mx-auto px-6 py-10'}>
                 {flash.success && (

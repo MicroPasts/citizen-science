@@ -251,6 +251,15 @@ export default function AdminUsers({
                                             {!isSelf && (
                                                 <button
                                                     type="button"
+                                                    onClick={() => router.post(`/admin/users/${u.id}/impersonate`)}
+                                                    className="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+                                                >
+                                                    Impersonate
+                                                </button>
+                                            )}
+                                            {!isSelf && (
+                                                <button
+                                                    type="button"
                                                     onClick={() => deleteUser(u)}
                                                     className="px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 cursor-pointer"
                                                 >

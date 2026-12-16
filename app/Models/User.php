@@ -35,6 +35,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'marketing_opt_in' => 'boolean',
+            'marketing_opt_in_at' => 'datetime',
+            'marketing_unsubscribed_at' => 'datetime',
+            'badge_email_opt_in' => 'boolean',
         ];
     }
 

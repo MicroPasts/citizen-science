@@ -31,6 +31,8 @@ class HandleInertiaRequests extends Middleware
                     'is_admin' => (bool) ($request->user()->is_admin || ($request->user()->role ?? null) === 'admin'),
                     'avatar_url' => $request->user()->avatar_url,
                 ] : null,
+                'impersonating' => $request->session()->has('impersonator_id'),
+                'impersonator_name' => $request->session()->get('impersonator_name'),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
@@ -42,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                 $themes->all()
             ),
             'i18n' => fn () => $this->sharedI18n(),
+            'siteSettings' => fn () => app(\App\Services\SiteSettingsService::class)->all(),
         ];
     }
 

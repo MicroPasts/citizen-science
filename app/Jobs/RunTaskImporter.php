@@ -85,6 +85,11 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
             ->flip()
             ->all();
 
+        $preEnrich = $project->info['pre_enrichment'] ?? [];
+        $shouldEnrich = ! empty($preEnrich['gemini_htr'])
+            || ! empty($preEnrich['gemini_vision_tags'])
+            || ! empty($preEnrich['webhook_url']);
+
         foreach ($importer->extract($this->config) as $rawInfo) {
             $sourceUri = isset($rawInfo['source_uri']) ? (string) $rawInfo['source_uri'] : (
                 isset($rawInfo['canvas_id']) ? (string) $rawInfo['canvas_id'] : null
@@ -94,34 +99,24 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
                 continue;
             }
 
-            $enrichOptions = array_merge($project->info['pre_enrichment'] ?? [], $this->config);
-            $info = $preEnricher->enrich($rawInfo, $enrichOptions);
-
-            $batch[] = [
+            $task = Task::create([
                 'project_id' => $project->id,
                 'stage_id' => $stageId,
                 'state' => 'ongoing',
                 'n_answers' => $nAnswers,
                 'priority_0' => 0.0,
                 'source_uri' => $sourceUri,
-                'license' => $info['license'] ?? $project->license ?? 'CC-BY-4.0',
-                'info' => json_encode($info, JSON_THROW_ON_ERROR),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
+                'license' => $rawInfo['license'] ?? $project->license ?? 'CC-BY-4.0',
+                'info' => $rawInfo,
+            ]);
+
+            if ($shouldEnrich) {
+                RunPreEnrichmentJob::dispatch($task->id);
+            }
 
             if ($sourceUri) {
                 $existingUris[$sourceUri] = true;
             }
-
-            if (count($batch) >= 500) {
-                Task::insert($batch);
-                $batch = [];
-            }
-        }
-
-        if ($batch !== []) {
-            Task::insert($batch);
         }
     }
 }

@@ -5,6 +5,7 @@ import PartnerStrip from '../components/PartnerStrip';
 import ThemeFooter from '../components/ThemeFooter';
 import UserAvatar from '../../Components/UserAvatar';
 import LocaleSwitcher from '../../Components/LocaleSwitcher';
+import SiteBanners from '../../Components/SiteBanners';
 import { useTranslation } from '../../hooks/useTranslation';
 
 interface ThemeLayoutProps {
@@ -234,6 +235,12 @@ export default function MicroPastsLayout({
                                                         >
                                                             Interface Languages
                                                         </Link>
+                                                        <Link
+                                                            href="/admin/site-settings"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            Site Settings &amp; Banners
+                                                        </Link>
                                                         <a
                                                             href="/telescope"
                                                             target="_blank"
@@ -317,6 +324,7 @@ export default function MicroPastsLayout({
                     </nav>
                 )}
             </header>
+            <SiteBanners />
 
             {/* Full-bleed MicroPasts Rich Blue Upper Section (#2c1f6d) */}
             {isHome && (

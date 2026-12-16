@@ -421,6 +421,30 @@ export default function ManageProject({
                             </div>
                         </div>
 
+                        {/* Danger Warning: Schema changes after campaign launch */}
+                        <div
+                            role="alert"
+                            className={`rounded-xl border p-4 flex items-start gap-3 ${
+                                project.task_runs_count > 0 || project.published
+                                    ? 'bg-red-50 border-red-300 text-red-900'
+                                    : 'bg-amber-50 border-amber-300 text-amber-950'
+                            }`}
+                        >
+                            <span className="text-lg leading-none mt-0.5 shrink-0" aria-hidden="true">
+                                ⚠
+                            </span>
+                            <div className="space-y-1 text-xs sm:text-sm leading-relaxed">
+                                <p className="font-bold">
+                                    {project.task_runs_count > 0
+                                        ? `Danger — Active Campaign (${project.task_runs_count} task run${project.task_runs_count === 1 ? '' : 's'} recorded): Changing fields now will create inconsistent result frames.`
+                                        : 'Important — Finalize your form fields before going live.'}
+                                </p>
+                                <p className="opacity-90">
+                                    Adding, removing, or renaming presenter fields after volunteers have started submitting answers will result in <strong>inconsistent result frames</strong> across exported CSV/JSON/JSON-LD datasets (earlier runs will lack the new keys). Test your presenter in <strong>Draft</strong> mode and clear test task runs in Settings before publishing.
+                                </p>
+                            </div>
+                        </div>
+
                         {settingsForm.data.presenter_type === 'react' ? (
                             <div className="grid sm:grid-cols-2 gap-5">
                                 <div>
@@ -3301,6 +3325,43 @@ export default function ManageProject({
                                     ))}
                                 </ul>
                             )}
+                        </div>
+
+                        {/* Pre-Launch Testing & Clear Test Task Runs */}
+                        <div className="pt-6 border-t border-amber-200 space-y-3 max-w-xl">
+                            <h3 className="text-base font-bold text-amber-900">
+                                Pre-Launch Testing &amp; Reset Test Runs
+                            </h3>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                                You can test your project in <strong>Draft</strong> mode via the contributor view before publishing. Once you are happy with the presenter and form fields, clear all test task runs and consensus results below to reset every task back to <code>ongoing</code> without deleting your imported tasks.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Link
+                                    href={`/projects/${project.short_name}/contribute`}
+                                    className="px-4 py-2 bg-white text-[#2c1f6d] border border-[#2c1f6d]/30 text-xs font-semibold hover:bg-indigo-50 transition"
+                                >
+                                    Preview &amp; Test Presenter →
+                                </Link>
+                                <button
+                                    type="button"
+                                    disabled={project.task_runs_count === 0}
+                                    onClick={() => {
+                                        if (
+                                            confirm(
+                                                `Clear all ${project.task_runs_count} task run(s) and consensus results for "${project.name}" and reset all tasks to ongoing? This cannot be undone.`
+                                            )
+                                        ) {
+                                            router.delete(
+                                                `/projects/${project.short_name}/task-runs/reset`,
+                                                { preserveScroll: true }
+                                            );
+                                        }
+                                    }}
+                                    className="px-4 py-2 bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+                                >
+                                    Clear Test Task Runs ({project.task_runs_count})
+                                </button>
+                            </div>
                         </div>
 
                         {/* Danger Zone */}

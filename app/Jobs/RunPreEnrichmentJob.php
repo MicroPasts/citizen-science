@@ -16,7 +16,12 @@ class RunPreEnrichmentJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 3;
 
+    /** @var array<int, int> */
+    public array $backoff = [10, 30, 60];
+
     public int $uniqueFor = 300;
+
+    private const MAX_ATTEMPTS = 3;
 
     public function __construct(public int $taskId)
     {
@@ -30,13 +35,25 @@ class RunPreEnrichmentJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(TaskPreEnricher $enricher): void
     {
-        $task = Task::find($this->taskId);
+        $task = Task::with('project')->find($this->taskId);
         if (! $task) {
             return;
         }
 
         $info = is_array($task->info) ? $task->info : [];
-        $enriched = $enricher->enrich($info);
+        $attempts = (int) ($info['pre_enrichment_attempts'] ?? 0);
+        if ($attempts >= self::MAX_ATTEMPTS) {
+            return;
+        }
+
+        $info['pre_enrichment_attempts'] = $attempts + 1;
+        $task->update(['info' => $info]);
+
+        $options = is_array($task->project?->info['pre_enrichment'] ?? null)
+            ? $task->project->info['pre_enrichment']
+            : [];
+
+        $enriched = $enricher->enrich($info, $options);
 
         if ($enriched !== $info) {
             $task->update([

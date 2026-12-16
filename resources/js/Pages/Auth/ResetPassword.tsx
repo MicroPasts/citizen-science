@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import PasswordInput from '../../Components/PasswordInput';
 
 export default function ResetPassword({ token, email }: { token: string; email: string }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -43,8 +44,9 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                             New Password
                         </label>
-                        <input
-                            type="password"
+                        <PasswordInput
+                            id="password"
+                            name="password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             className="w-full px-3.5 py-2.5 border border-slate-300 bg-white text-sm"
@@ -56,8 +58,9 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                             Confirm New Password
                         </label>
-                        <input
-                            type="password"
+                        <PasswordInput
+                            id="password_confirmation"
+                            name="password_confirmation"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             className="w-full px-3.5 py-2.5 border border-slate-300 bg-white text-sm"

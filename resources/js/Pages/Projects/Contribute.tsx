@@ -17,6 +17,8 @@ interface ContributeProject {
     intro_media_url?: string | null;
     attribution?: string | null;
     goal_description?: string | null;
+    announcement_message?: string | null;
+    announcement_level?: 'info' | 'warning' | 'success' | null;
     help_steps?: CustomHelpStep[] | null;
     theme: string;
     presenter_type: 'react' | 'custom_html';
@@ -129,6 +131,12 @@ export default function Contribute({ project }: { project: ContributeProject }) 
                                 </Link>
                             )}
                             <Link
+                                href={`/projects/${project.short_name}/share-card`}
+                                className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"
+                            >
+                                Share / QR Card
+                            </Link>
+                            <Link
                                 href="/"
                                 className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"
                             >
@@ -143,6 +151,21 @@ export default function Contribute({ project }: { project: ContributeProject }) 
                                 What we are trying to achieve:
                             </span>
                             {project.goal_description || project.description}
+                        </div>
+                    )}
+
+                    {project.announcement_message && (
+                        <div
+                            role="status"
+                            className={`mt-3 rounded-lg border px-4 py-2.5 text-sm font-medium ${
+                                project.announcement_level === 'warning'
+                                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                    : project.announcement_level === 'success'
+                                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                    : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+                            }`}
+                        >
+                            {project.announcement_message}
                         </div>
                     )}
                 </div>

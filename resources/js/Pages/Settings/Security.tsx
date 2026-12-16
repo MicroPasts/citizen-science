@@ -2,6 +2,7 @@ import React from 'react';
 import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface SecurityProps {
     twoFactorEnabled: boolean;
@@ -11,6 +12,11 @@ interface SecurityProps {
     recoveryCodes: string[];
     oauthProvider: string | null;
     avatarUrl: string | null;
+    marketingOptIn?: boolean;
+    marketingOptInAt?: string | null;
+    marketingUnsubscribedAt?: string | null;
+    marketingConsentText?: string;
+    badgeEmailOptIn?: boolean;
 }
 
 const AVATAR_PRESETS = [
@@ -34,7 +40,13 @@ export default function Security({
     recoveryCodes,
     oauthProvider,
     avatarUrl,
+    marketingOptIn = false,
+    marketingOptInAt = null,
+    marketingUnsubscribedAt = null,
+    marketingConsentText = '',
+    badgeEmailOptIn = false,
 }: SecurityProps) {
+    const { t } = useTranslation();
     const confirmForm = useForm({ code: '' });
     const avatarForm = useForm<{ avatar: File | null }>({ avatar: null });
 
@@ -296,6 +308,102 @@ export default function Security({
                             </div>
                         </div>
                     )}
+                </div>
+
+                {/* Achievement & OpenBadges Email Notifications */}
+                <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-[#192036]">
+                            {t('settings.badge_emails.title', 'Achievement & OpenBadges Emails')}
+                        </h2>
+                        <span
+                            className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
+                                badgeEmailOptIn
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
+                        >
+                            {badgeEmailOptIn
+                                ? t('settings.badge_emails.status_on', 'Opted in')
+                                : t('settings.badge_emails.status_off', 'Opted out')}
+                        </span>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        {t(
+                            'settings.badge_emails.description',
+                            'Receive an email notification when you earn a new achievement or OpenBadges 2.0 digital badge. All users are opted out by default and can opt in or out at any time.'
+                        )}
+                    </p>
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    '/settings/notification-preferences',
+                                    { badge_email_opt_in: !badgeEmailOptIn },
+                                    { preserveScroll: true }
+                                )
+                            }
+                            className={`px-4 py-2 text-xs uppercase tracking-wider font-semibold border cursor-pointer transition ${
+                                badgeEmailOptIn
+                                    ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-600 hover:text-white'
+                                    : 'bg-[#2c1f6d] text-white border-[#2c1f6d] hover:bg-[#192036]'
+                            }`}
+                        >
+                            {badgeEmailOptIn
+                                ? t('settings.badge_emails.disable', 'Opt Out of Badge Emails')
+                                : t('settings.badge_emails.enable', 'Opt In to Badge Emails')}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Mailing List & GDPR Consent Preferences */}
+                <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-[#192036]">Mailing List &amp; GDPR Consent</h2>
+                        <span
+                            className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
+                                marketingOptIn
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
+                        >
+                            {marketingOptIn ? 'Subscribed' : 'Not subscribed'}
+                        </span>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        {marketingConsentText ||
+                            'Receive occasional email updates about new citizen science projects, research findings, and community news. You can withdraw your consent at any time.'}
+                    </p>
+                    {marketingOptIn && marketingOptInAt && (
+                        <p className="text-xs text-slate-500">
+                            Consent recorded on <span className="font-mono">{marketingOptInAt}</span>.
+                        </p>
+                    )}
+                    {!marketingOptIn && marketingUnsubscribedAt && (
+                        <p className="text-xs text-slate-500">
+                            Consent withdrawn on <span className="font-mono">{marketingUnsubscribedAt}</span>.
+                        </p>
+                    )}
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    '/settings/marketing-preferences',
+                                    { marketing_opt_in: !marketingOptIn },
+                                    { preserveScroll: true }
+                                )
+                            }
+                            className={`px-4 py-2 text-xs uppercase tracking-wider font-semibold border cursor-pointer transition ${
+                                marketingOptIn
+                                    ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-600 hover:text-white'
+                                    : 'bg-[#2c1f6d] text-white border-[#2c1f6d] hover:bg-[#192036]'
+                            }`}
+                        >
+                            {marketingOptIn ? 'Withdraw Consent & Unsubscribe' : 'Opt In to Mailing List'}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Connected Social Login */}

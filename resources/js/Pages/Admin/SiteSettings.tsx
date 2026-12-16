@@ -1,0 +1,196 @@
+import React from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import AppLayout from '../../Layouts/AppLayout';
+
+interface SiteSettingsData {
+    announcement_enabled: boolean;
+    announcement_message: string;
+    announcement_level: 'info' | 'warning' | 'success';
+    maintenance_enabled: boolean;
+    maintenance_message: string;
+    beta_enabled: boolean;
+    beta_label: string;
+    beta_message: string;
+}
+
+export default function SiteSettings({ settings }: { settings: SiteSettingsData }) {
+    const { data, setData, post, processing } = useForm<SiteSettingsData>({
+        announcement_enabled: settings.announcement_enabled ?? false,
+        announcement_message: settings.announcement_message ?? '',
+        announcement_level: settings.announcement_level ?? 'info',
+        maintenance_enabled: settings.maintenance_enabled ?? false,
+        maintenance_message: settings.maintenance_message ?? '',
+        beta_enabled: settings.beta_enabled ?? false,
+        beta_label: settings.beta_label ?? 'BETA',
+        beta_message: settings.beta_message ?? '',
+    });
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post('/admin/site-settings', { preserveScroll: true });
+    };
+
+    return (
+        <AppLayout>
+            <Head title="Site Settings" />
+            <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
+                            Admin Console
+                        </p>
+                        <h1 className="text-2xl font-bold text-[#192036]">Global Site Settings</h1>
+                    </div>
+                    <Link
+                        href="/admin/users"
+                        className="text-xs font-semibold text-slate-600 hover:text-[#2c1f6d]"
+                    >
+                        ← Back to Admin Users
+                    </Link>
+                </div>
+
+                <form onSubmit={submit} className="space-y-6">
+                    {/* Global Announcement Banner */}
+                    <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <h2 className="text-base font-bold text-[#192036]">Global Announcement Banner</h2>
+                                <p className="text-xs text-slate-500">
+                                    Display a site-wide banner at the top of every page.
+                                </p>
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={data.announcement_enabled}
+                                    onChange={(e) => setData('announcement_enabled', e.target.checked)}
+                                />
+                                Enabled
+                            </label>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div className="sm:col-span-2">
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Announcement Message
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.announcement_message}
+                                    onChange={(e) => setData('announcement_message', e.target.value)}
+                                    placeholder="e.g. New Bronze Age transcription campaign is now live!"
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Banner Style
+                                </label>
+                                <select
+                                    value={data.announcement_level}
+                                    onChange={(e) =>
+                                        setData('announcement_level', e.target.value as 'info' | 'warning' | 'success')
+                                    }
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                >
+                                    <option value="info">Info (Indigo)</option>
+                                    <option value="warning">Warning (Amber)</option>
+                                    <option value="success">Success (Green)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Beta Testing Banner / Badge */}
+                    <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <h2 className="text-base font-bold text-[#192036]">Beta Testing Badge &amp; Banner</h2>
+                                <p className="text-xs text-slate-500">
+                                    Show a visible BETA badge and feedback notice while testing with users.
+                                </p>
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={data.beta_enabled}
+                                    onChange={(e) => setData('beta_enabled', e.target.checked)}
+                                />
+                                Enabled
+                            </label>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Badge Label
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.beta_label}
+                                    onChange={(e) => setData('beta_label', e.target.value)}
+                                    placeholder="BETA"
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                                />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Beta Notice Message
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.beta_message}
+                                    onChange={(e) => setData('beta_message', e.target.value)}
+                                    placeholder="This platform is currently in public beta testing."
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                                />
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Maintenance Mode */}
+                    <section className="p-6 bg-white border border-rose-200 rounded-xl shadow-xs space-y-4">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <h2 className="text-base font-bold text-rose-800">Maintenance Mode</h2>
+                                <p className="text-xs text-slate-500">
+                                    Shows a 503 maintenance page to visitors. Signed-in administrators bypass it automatically.
+                                </p>
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-sm font-semibold text-rose-700 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={data.maintenance_enabled}
+                                    onChange={(e) => setData('maintenance_enabled', e.target.checked)}
+                                />
+                                Enable Maintenance
+                            </label>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Maintenance Message
+                            </label>
+                            <textarea
+                                rows={2}
+                                value={data.maintenance_message}
+                                onChange={(e) => setData('maintenance_message', e.target.value)}
+                                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                            />
+                        </div>
+                    </section>
+
+                    <div className="flex justify-end">
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
+                        >
+                            {processing ? 'Saving…' : 'Save Site Settings'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

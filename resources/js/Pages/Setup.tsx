@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import PasswordInput from '../Components/PasswordInput';
 import { useTranslation } from '../hooks/useTranslation';
 
 interface ThemeOption {
@@ -111,9 +112,8 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                                     <label htmlFor={`${idPrefix}-password`} className="block text-xs font-semibold mb-1">
                                         Password (min 8 chars)
                                     </label>
-                                    <input
+                                    <PasswordInput
                                         id={`${idPrefix}-password`}
-                                        type="password"
                                         required
                                         minLength={8}
                                         autoComplete="new-password"
@@ -130,9 +130,8 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                                     <label htmlFor={`${idPrefix}-password-confirm`} className="block text-xs font-semibold mb-1">
                                         Confirm Password
                                     </label>
-                                    <input
+                                    <PasswordInput
                                         id={`${idPrefix}-password-confirm`}
-                                        type="password"
                                         required
                                         minLength={8}
                                         autoComplete="new-password"

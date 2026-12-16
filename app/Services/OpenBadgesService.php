@@ -7,6 +7,7 @@ use App\Models\BadgeAssertion;
 use App\Models\Project;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Notifications\BadgeAwardedNotification;
 use Illuminate\Support\Str;
 
 class OpenBadgesService
@@ -62,7 +63,7 @@ class OpenBadgesService
         $eligibleBadges = Badge::where('threshold_runs', '<=', $totalRuns)->get();
 
         foreach ($eligibleBadges as $badge) {
-            BadgeAssertion::firstOrCreate(
+            $assertion = BadgeAssertion::firstOrCreate(
                 ['badge_id' => $badge->id, 'user_id' => $user->id],
                 [
                     'uuid' => (string) Str::uuid(),
@@ -71,6 +72,13 @@ class OpenBadgesService
                     'issued_at' => now(),
                 ]
             );
+
+            if ($assertion->wasRecentlyCreated && $user->badge_email_opt_in) {
+                $user->notify(
+                    (new BadgeAwardedNotification($badge, $assertion))
+                        ->locale($user->locale ?: config('app.locale', 'en'))
+                );
+            }
         }
     }
 }

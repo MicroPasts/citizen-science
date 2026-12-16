@@ -35,7 +35,36 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('viewHorizon', function ($user = null) {
-            return $user !== null && (bool) ($user->is_admin || ($user->role ?? null) === 'admin');
+            return $user !== null && $user->isAdmin();
         });
+
+        Gate::define('viewTelescope', function ($user = null) {
+            return $user !== null && $user->isAdmin();
+        });
+
+        if (class_exists(\Laravel\Sentinel\Sentinel::class)) {
+            $passthrough = new class
+            {
+                public function authorize(\Illuminate\Http\Request $request): bool
+                {
+                    return true;
+                }
+            };
+
+            \Laravel\Sentinel\Sentinel::extend('horizon', fn () => $passthrough);
+            \Laravel\Sentinel\Sentinel::extend('telescope', fn () => $passthrough);
+        }
+
+        if (class_exists(\Laravel\Horizon\Horizon::class)) {
+            \Laravel\Horizon\Horizon::auth(function ($request) {
+                return (bool) $request->user()?->isAdmin();
+            });
+        }
+
+        if (class_exists(\Laravel\Telescope\Telescope::class)) {
+            \Laravel\Telescope\Telescope::auth(function ($request) {
+                return (bool) $request->user()?->isAdmin();
+            });
+        }
     }
 }

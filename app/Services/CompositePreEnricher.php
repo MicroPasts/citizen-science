@@ -12,7 +12,7 @@ class CompositePreEnricher implements TaskPreEnricher
 
     public function enrich(array $taskInfo, array $options = []): array
     {
-        $imageUrl = $taskInfo['image_url'] ?? $taskInfo['url_b'] ?? null;
+        $imageUrl = $this->resolveOptimalImageUrl($taskInfo);
 
         // 1. Opt-in Gemini Vision HTR / OCR Draft
         if (! empty($options['gemini_htr']) && empty($taskInfo['ocr_draft']) && is_string($imageUrl) && $imageUrl !== '') {
@@ -49,6 +49,18 @@ class CompositePreEnricher implements TaskPreEnricher
         return $taskInfo;
     }
 
+    private function resolveOptimalImageUrl(array $taskInfo): ?string
+    {
+        $iiifService = trim((string) ($taskInfo['iiif_service'] ?? ''));
+        if ($iiifService !== '') {
+            return rtrim($iiifService, '/').'/full/1000,/0/default.jpg';
+        }
+
+        $fallback = $taskInfo['image_url'] ?? $taskInfo['url_b'] ?? null;
+
+        return is_string($fallback) && $fallback !== '' ? $fallback : null;
+    }
+
     private function callGeminiVision(string $imageUrl, string $prompt): ?string
     {
         $apiKey = (string) config('services.gemini.api_key', '');
@@ -58,7 +70,12 @@ class CompositePreEnricher implements TaskPreEnricher
             return null;
         }
 
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $primaryModel = (string) config('services.gemini.model', 'gemini-3.5-flash');
+        $fallbackModels = array_values(array_unique(array_filter([
+            $primaryModel,
+            'gemini-3.1-flash-lite',
+            'gemini-flash-latest',
+        ])));
 
         try {
             $imgRes = Http::timeout(20)->get($imageUrl);
@@ -69,34 +86,52 @@ class CompositePreEnricher implements TaskPreEnricher
             $mime = explode(';', (string) ($imgRes->header('Content-Type') ?: 'image/jpeg'))[0];
             $base64 = base64_encode($imgRes->body());
 
-            $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-
-            $res = Http::timeout(45)->post($endpoint, [
-                'contents' => [[
-                    'parts' => [
-                        ['text' => $prompt],
-                        [
-                            'inline_data' => [
-                                'mime_type' => $mime,
-                                'data' => $base64,
-                            ],
-                        ],
-                    ],
-                ]],
-            ]);
-
-            if (! $res->successful()) {
-                Log::warning('Gemini Vision pre-enrichment failed', [
-                    'status' => $res->status(),
+            foreach ($fallbackModels as $model) {
+                Log::info('Gemini Vision pre-enrichment request', [
+                    'model' => $model,
                     'image_url' => $imageUrl,
+                    'mime_type' => $mime,
+                    'bytes' => strlen($imgRes->body()),
                 ]);
 
-                return null;
+                $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+                $res = Http::timeout(60)
+                    ->withOptions(['force_ip_resolve' => 'v4', 'version' => '1.1'])
+                    ->withHeaders(['Expect' => ''])
+                    ->post($endpoint, [
+                        'contents' => [[
+                            'parts' => [
+                                ['text' => $prompt],
+                                [
+                                    'inline_data' => [
+                                        'mime_type' => $mime,
+                                        'data' => $base64,
+                                    ],
+                                ],
+                            ],
+                        ]],
+                    ]);
+
+                if ($res->successful()) {
+                    $text = $res->json('candidates.0.content.parts.0.text');
+
+                    return is_string($text) && trim($text) !== '' ? trim($text) : null;
+                }
+
+                Log::warning('Gemini Vision pre-enrichment failed', [
+                    'status' => $res->status(),
+                    'model' => $model,
+                    'image_url' => $imageUrl,
+                    'body' => substr($res->body(), 0, 500),
+                ]);
+
+                if (! in_array($res->status(), [429, 503], true)) {
+                    return null;
+                }
             }
 
-            $text = $res->json('candidates.0.content.parts.0.text');
-
-            return is_string($text) && trim($text) !== '' ? trim($text) : null;
+            return null;
         } catch (\Throwable $e) {
             Log::warning('Gemini Vision pre-enrichment exception', [
                 'error' => $e->getMessage(),

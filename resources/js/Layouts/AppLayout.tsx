@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import PartnerStrip, { PartnersConfig } from '../Themes/components/PartnerStrip';
 import ThemeFooter, { FooterConfig } from '../Themes/components/ThemeFooter';
 import LocaleSwitcher from '../Components/LocaleSwitcher';
+import ImpersonationBanner from '../Components/ImpersonationBanner';
+import SiteBanners from '../Components/SiteBanners';
 import CookieConsentBanner from '../Components/CookieConsentBanner';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -105,6 +107,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
         return (
             <>
                 {systemTheme?.css && <style>{systemTheme.css}</style>}
+                <ImpersonationBanner />
                 <CookieConsentBanner />
                 <CustomLayout
                     brandName={brandName}
@@ -142,6 +145,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                 Skip to main content
             </a>
             {systemTheme?.css && <style>{systemTheme.css}</style>}
+            <ImpersonationBanner />
             <CookieConsentBanner />
 
             <header className="sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/85 backdrop-blur-md">
@@ -253,6 +257,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                     </nav>
                 )}
             </header>
+            <SiteBanners />
 
             <main
                 id="main-content"

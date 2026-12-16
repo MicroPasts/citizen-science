@@ -149,6 +149,8 @@ class ProjectWebController extends Controller
             ],
             'attribution' => ['nullable', 'string', 'max:500'],
             'goal_description' => ['nullable', 'string', 'max:3000'],
+            'announcement_message' => ['nullable', 'string', 'max:1000'],
+            'announcement_level' => ['nullable', 'string', 'in:info,warning,success'],
             'help_steps' => ['nullable', 'array'],
             'pre_enrichment' => ['nullable', 'array'],
             'pre_enrichment.gemini_htr' => ['nullable', 'boolean'],
@@ -554,5 +556,35 @@ class ProjectWebController extends Controller
         return Inertia::render('Projects/Contribute', [
             'project' => $project,
         ]);
+    }
+
+    public function resetTaskRuns(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $deletedRuns = $project->taskRuns()->count();
+        $project->taskRuns()->delete();
+        $project->results()->delete();
+        $project->tasks()->update([
+            'state' => 'ongoing',
+            'claimed_until' => null,
+        ]);
+
+        \App\Models\AuditLog::create([
+            'actor_id' => $request->user()->id,
+            'action' => 'project.task_runs.reset',
+            'format' => null,
+            'record_count' => $deletedRuns,
+            'ip_address' => $request->ip(),
+            'metadata' => [
+                'project_id' => $project->id,
+                'project_short_name' => $project->short_name,
+            ],
+        ]);
+
+        return back()->with(
+            'success',
+            "Cleared {$deletedRuns} test task run(s) and reset all tasks to ongoing."
+        );
     }
 }
