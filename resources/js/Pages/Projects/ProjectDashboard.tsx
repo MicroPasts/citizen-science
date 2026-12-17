@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import { getEcho } from '../../lib/echo';
 
 interface ProjectMeta {
     id: number;
@@ -37,7 +38,7 @@ interface Contributor {
 
 export default function ProjectDashboard({
     project,
-    stats,
+    stats: initialStats,
     dailyVelocity,
     topContributors,
 }: {
@@ -46,6 +47,39 @@ export default function ProjectDashboard({
     dailyVelocity: DayPoint[];
     topContributors: Contributor[];
 }) {
+    const [stats, setStats] = useState<ProjectStats>(initialStats);
+
+    useEffect(() => {
+        setStats(initialStats);
+    }, [initialStats]);
+
+    useEffect(() => {
+        const echo = getEcho();
+        if (!echo) {
+            return;
+        }
+
+        const channelName = `campaign.${project.id}`;
+        echo.channel(channelName).listen(
+            '.campaign.progress',
+            (payload: { delta?: { total_tasks?: number; completed_tasks?: number; progress_percent?: number } }) => {
+                const delta = payload?.delta;
+                if (!delta) {
+                    return;
+                }
+                setStats((prev) => ({
+                    ...prev,
+                    tasks: delta.total_tasks ?? prev.tasks,
+                    completed_tasks: delta.completed_tasks ?? prev.completed_tasks,
+                    completion_pct: delta.progress_percent ?? prev.completion_pct,
+                }));
+            },
+        );
+
+        return () => {
+            echo.leaveChannel(channelName);
+        };
+    }, [project.id]);
     const maxRuns = Math.max(1, ...dailyVelocity.map((d) => d.runs));
 
     return (

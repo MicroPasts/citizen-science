@@ -155,6 +155,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/imports', [\App\Http\Controllers\AdminImportController::class, 'index'])->name('admin.imports.index');
     Route::post('/admin/imports/upload', [\App\Http\Controllers\AdminImportController::class, 'upload'])->name('admin.imports.upload');
     Route::post('/admin/imports/run', [\App\Http\Controllers\AdminImportController::class, 'run'])->name('admin.imports.run');
+
+    // Reverb WebSocket status
+    Route::get('/admin/reverb', [\App\Http\Controllers\AdminReverbController::class, 'index'])->name('admin.reverb.index');
 });
 
 Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])

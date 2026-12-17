@@ -332,6 +332,7 @@ Open **`http://localhost:8080`** in your browser.
 - **Classrooms**: `http://localhost:8080/classrooms`
 - **Laravel Telescope / Horizon (admin only)**: `http://localhost:8080/telescope`, `http://localhost:8080/horizon`
 - **Admin RBAC & Export Audit Console**: `http://localhost:8080/admin/users`
+- **Admin Reverb WebSocket Status**: `http://localhost:8080/admin/reverb`
 - **User Security, MFA & Avatar Settings**: `http://localhost:8080/settings/security`
 
 ### Running Tests
@@ -365,6 +366,7 @@ docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php art
 | `tests/Feature/ProjectResetTestRunsTest.php` | Owner draft-project testing and clearing test task runs (with stranger access blocked). |
 | `tests/Feature/ProjectShareCardTest.php` | Public project share card and QR SVG download, plus owner/admin restriction on drafts. |
 | `tests/Feature/PulseAccessTest.php` | Admin-only access control for Laravel Pulse. |
+| `tests/Feature/ReverbBroadcastTest.php` | `BroadcastCampaignProgressJob` and `CampaignProgressUpdated` Reverb channel/payload assertions. |
 | `tests/Feature/SiteSettingsAndMaintenanceTest.php` | Global announcement, beta banner, maintenance mode, and per-project announcements. |
 
 #### Browser End-to-End Suite (Playwright)
@@ -398,6 +400,20 @@ FLICKR_API_KEY=
 # Storage targets (public locally, s3 in production)
 AVATAR_DISK=public
 BACKUP_DISK=local
+
+# Laravel Reverb WebSockets (use REVERB_HOST=reverb inside Docker, localhost for local php artisan reverb:start --port=8081)
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=micropasts
+REVERB_APP_KEY=micropasts-key
+REVERB_APP_SECRET=micropasts-secret
+REVERB_HOST=localhost
+REVERB_PORT=8081
+REVERB_SCHEME=http
+
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST=localhost
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
 ```
 
 ---

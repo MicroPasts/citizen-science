@@ -17,6 +17,7 @@ const ADMIN_ITEMS: AdminNavItem[] = [
     { href: '/admin/invites', label: 'admin.nav.invites', fallback: 'Invites', roles: ['admin'] },
     { href: '/admin/imports', label: 'admin.nav.imports', fallback: 'Imports', roles: ['admin'] },
     { href: '/admin/site-settings', label: 'admin.nav.site_settings', fallback: 'Site Settings', roles: ['admin'] },
+    { href: '/admin/reverb', label: 'admin.nav.reverb', fallback: 'Reverb', roles: ['admin'] },
     { href: '/pulse', label: 'admin.nav.pulse', fallback: 'Pulse', roles: ['admin'], external: true },
 ];
 
