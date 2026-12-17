@@ -9,6 +9,27 @@ It connects museum APIs, IIIF manifests, Linked Art JSON-LD, 3D photogrammetry m
 
 ---
 
+## Table of Contents
+
+- [System Architecture](#system-architecture)
+- [Platform Capabilities](#platform-capabilities)
+- [Built-in Presenter Templates](#built-in-presenter-templates)
+  - [Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)](#configurable-presenter-studio-fields-adaptiveformpresenter)
+  - [Creating a New Presenter Template (Preset)](#creating-a-new-presenter-template-preset)
+- [Zero-Script Task Ingestion ("Task Factory")](#zero-script-task-ingestion-task-factory)
+- [API & Standards-Native Data Out (`/api/v1`)](#api--standards-native-data-out-apiv1)
+- [Jobs, Queues & Scheduling (Laravel Horizon)](#jobs-queues--scheduling-laravel-horizon)
+- [Internationalisation (Interfaces & Projects)](#internationalisation-interfaces--projects)
+- [Quick Start (Docker)](#quick-start-docker)
+  - [Initial Instance Setup (Admin & Configuration)](#initial-instance-setup-admin--configuration)
+  - [Running Tests](#running-tests)
+- [Production Deployment](#production-deployment)
+  - [Deploying to Microsoft Azure](#deploying-to-microsoft-azure)
+- [Linux Webserver Setup (Nginx + PHP 8.4-FPM)](#linux-webserver-setup-nginx--php-84-fpm)
+- [Updating Code on a Deployed Server](#updating-code-on-a-deployed-server)
+
+---
+
 ## System Architecture
 
 ```mermaid
@@ -336,6 +357,15 @@ docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php art
 | `tests/Feature/InstanceSetupTest.php` | First-run `/setup` wizard and `citsci:install` lockouts. |
 | `tests/Feature/ProjectSurveyTest.php` | Per-project demographic survey triggers and exports. |
 | `tests/Feature/TemplateDiscoveryTest.php` | Presenter template auto-discovery and admin governance. |
+| `tests/Feature/AdminImpersonationTest.php` | Admin user impersonation start/leave flow and audit logging. |
+| `tests/Feature/AzureConfigurationTest.php` | Azure Blob Storage disk, Entra ID OAuth config, and unconfigured redirect handling. |
+| `tests/Feature/BadgeAwardEmailTest.php` | Badge award email opt-out default, opt-in/out toggling, and localized email delivery. |
+| `tests/Feature/BetaInviteTest.php` | Invite-only registration, invite management, `ClosedBetaHome` guest restriction, invite requests, and curator/admin project creation. |
+| `tests/Feature/MailingListGdprTest.php` | GDPR marketing opt-in at registration, opt-out default, and Mailchimp double opt-in/unsubscribe sync. |
+| `tests/Feature/ProjectResetTestRunsTest.php` | Owner draft-project testing and clearing test task runs (with stranger access blocked). |
+| `tests/Feature/ProjectShareCardTest.php` | Public project share card and QR SVG download, plus owner/admin restriction on drafts. |
+| `tests/Feature/PulseAccessTest.php` | Admin-only access control for Laravel Pulse. |
+| `tests/Feature/SiteSettingsAndMaintenanceTest.php` | Global announcement, beta banner, maintenance mode, and per-project announcements. |
 
 #### Browser End-to-End Suite (Playwright)
 
