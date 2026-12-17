@@ -28,6 +28,7 @@ class CheckInviteOnlyMode
             'login',
             'logout',
             'register',
+            'invite-request',
             'forgot-password',
             'reset-password',
             'reset-password/*',

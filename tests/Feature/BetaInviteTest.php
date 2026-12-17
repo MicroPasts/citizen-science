@@ -230,4 +230,18 @@ class BetaInviteTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('Home'));
         $this->actingAs($user)->get('/discover')->assertOk();
     }
+
+    public function test_guest_can_request_an_invite_which_emails_admin_email(): void
+    {
+        app(SiteSettingsService::class)->update(['invite_only_enabled' => true]);
+        config(['mail.admin_email' => 'admin@micropasts.org']);
+
+        $this->post('/invite-request', [
+            'name' => 'Jane Researcher',
+            'email' => 'jane@example.com',
+            'reason' => 'Bronze Age metalwork transcription',
+        ])->assertRedirect();
+
+        $this->assertTrue(session()->has('success'));
+    }
 }

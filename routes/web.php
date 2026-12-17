@@ -22,6 +22,9 @@ Route::get('/setup', [SetupController::class, 'show'])->name('setup.show');
 Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
 
 Route::get('/', [DashboardController::class, 'home'])->name('home');
+Route::post('/invite-request', [\App\Http\Controllers\InviteRequestController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('invite.request');
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/docs', fn () => Inertia::render('Docs'))->name('docs');
 Route::post('/webhooks/support', [\App\Http\Controllers\SupportWebhookController::class, 'handle'])

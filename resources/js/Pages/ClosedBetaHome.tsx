@@ -1,11 +1,31 @@
-import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 export default function ClosedBetaHome({
     inviteOnlyMessage = '',
 }: {
     inviteOnlyMessage?: string;
 }) {
+    const { props } = usePage<{ flash?: { success?: string; error?: string } }>();
+    const [showRequestForm, setShowRequestForm] = useState(false);
+
+    const { data, setData, post, processing, errors, reset } = useForm({
+        name: '',
+        email: '',
+        reason: '',
+    });
+
+    const submitRequest = (e: React.FormEvent) => {
+        e.preventDefault();
+        post('/invite-request', {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setShowRequestForm(false);
+            },
+        });
+    };
+
     return (
         <div
             className="min-h-screen relative flex flex-col bg-cover bg-center bg-no-repeat text-[#192036]"
@@ -44,6 +64,12 @@ export default function ClosedBetaHome({
                             'We are currently in closed beta. Access to projects and community features is restricted to invited contributors.'}
                     </div>
 
+                    {props.flash?.success && (
+                        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium">
+                            {props.flash.success}
+                        </div>
+                    )}
+
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                         <Link
                             href="/login"
@@ -57,7 +83,74 @@ export default function ClosedBetaHome({
                         >
                             Have an Invite Code? Register
                         </Link>
+                        <button
+                            type="button"
+                            onClick={() => setShowRequestForm((v) => !v)}
+                            className="px-6 py-2.5 rounded-lg text-sm font-semibold border border-[#2c1f6d]/30 bg-[#2c1f6d]/5 text-[#2c1f6d] hover:bg-[#2c1f6d]/10 cursor-pointer transition"
+                        >
+                            {showRequestForm ? 'Close Request Form' : 'Request an Invite'}
+                        </button>
                     </div>
+
+                    {showRequestForm && (
+                        <form
+                            onSubmit={submitRequest}
+                            className="pt-4 border-t border-slate-200 text-left space-y-3"
+                        >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                        Your Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={data.name}
+                                        onChange={(e) => setData('name', e.target.value)}
+                                        placeholder="Jane Doe"
+                                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                        required
+                                    />
+                                    {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                        Email Address
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={data.email}
+                                        onChange={(e) => setData('email', e.target.value)}
+                                        placeholder="jane@example.com"
+                                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                        required
+                                    />
+                                    {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Affiliation / Interest (optional)
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    value={data.reason}
+                                    onChange={(e) => setData('reason', e.target.value)}
+                                    placeholder="Tell us briefly what you'd like to contribute to or test."
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                />
+                                {errors.reason && <p className="text-xs text-red-600 mt-1">{errors.reason}</p>}
+                            </div>
+                            <div className="flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
+                                >
+                                    {processing ? 'Sending…' : 'Send Invite Request'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
                 </div>
             </main>
 
