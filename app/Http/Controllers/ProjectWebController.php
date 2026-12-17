@@ -25,8 +25,10 @@ use Inertia\Response;
 
 class ProjectWebController extends Controller
 {
-    public function create(PresenterTemplateRegistry $registry): Response
+    public function create(Request $request, PresenterTemplateRegistry $registry): Response
     {
+        abort_unless($request->user()?->canCreateProjects(), 403);
+
         return Inertia::render('Projects/Create', [
             'availableTemplates' => $registry->enabled(),
         ]);
@@ -34,6 +36,8 @@ class ProjectWebController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canCreateProjects(), 403);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'short_name' => ['nullable', 'string', 'max:100', 'alpha_dash', 'unique:projects,short_name'],
@@ -159,6 +163,7 @@ class ProjectWebController extends Controller
             'pre_enrichment.webhook_url' => ['nullable', 'url', 'max:2048'],
             'theme' => ['nullable', 'string', 'max:64'],
             'visibility' => ['nullable', 'in:public,unlisted,invite_only,draft'],
+            'featured' => ['nullable', 'boolean'],
             'theme_tokens' => ['nullable', 'array'],
             'theme_tokens.bg' => ['nullable', 'string', 'max:32'],
             'theme_tokens.fg' => ['nullable', 'string', 'max:32'],
@@ -176,6 +181,9 @@ class ProjectWebController extends Controller
         if (isset($validated['visibility'])) {
             $validated['published'] = $validated['visibility'] === 'public';
         }
+        if (array_key_exists('featured', $validated) && ! $request->user()?->isAdmin()) {
+            unset($validated['featured']);
+        }
 
         $info = $project->info ?? [];
         if (array_key_exists('theme_tokens', $validated)) {
@@ -191,6 +199,48 @@ class ProjectWebController extends Controller
         $project->update($validated);
 
         return back()->with('success', 'Project settings updated.');
+    }
+
+    public function uploadFeatureImage(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $request->validate([
+            'feature_image' => [
+                'required',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
+        ]);
+
+        $disk = (string) env('AVATAR_DISK', 'public');
+        $file = $request->file('feature_image');
+        $ext = strtolower($file->extension() ?: 'png');
+        $filename = Str::uuid()->toString() . '.' . $ext;
+        $path = $file->storeAs('project-feature-images', $filename, $disk);
+
+        if ($project->feature_image_path) {
+            Storage::disk($disk)->delete($project->feature_image_path);
+        }
+
+        $project->update(['feature_image_path' => $path]);
+
+        return back()->with('success', 'Feature image updated.');
+    }
+
+    public function deleteFeatureImage(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $disk = (string) env('AVATAR_DISK', 'public');
+        if ($project->feature_image_path) {
+            Storage::disk($disk)->delete($project->feature_image_path);
+        }
+        $project->update(['feature_image_path' => null]);
+
+        return back()->with('success', 'Feature image removed.');
     }
 
     public function uploadLogo(Request $request, Project $project): RedirectResponse
@@ -280,6 +330,15 @@ class ProjectWebController extends Controller
         $project->delete();
 
         return redirect()->route('dashboard')->with('success', "Deleted project: {$name}.");
+    }
+
+    public function destroyAllTasks(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $deleted = $project->tasks()->delete();
+
+        return back()->with('success', "Deleted {$deleted} tasks from {$project->name}.");
     }
 
     public function inviteUser(Request $request, Project $project): RedirectResponse

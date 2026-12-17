@@ -29,6 +29,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                     'role' => $request->user()->role ?? ($request->user()->is_admin ? 'admin' : 'volunteer'),
                     'is_admin' => (bool) ($request->user()->is_admin || ($request->user()->role ?? null) === 'admin'),
+                    'can_create_projects' => $request->user()->canCreateProjects(),
                     'avatar_url' => $request->user()->avatar_url,
                 ] : null,
                 'impersonating' => $request->session()->has('impersonator_id'),

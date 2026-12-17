@@ -33,6 +33,7 @@ class ProjectShareCardController extends Controller
                 'short_name' => $project->short_name,
                 'description' => $project->translated('description'),
                 'logo_url' => $project->logo_url,
+                'feature_image_url' => $project->feature_image_url,
                 'license' => $project->license ?? 'CC BY 4.0',
                 'tasks_count' => (int) ($project->tasks_count ?? 0),
                 'completed_tasks_count' => (int) ($project->completed_tasks_count ?? 0),

@@ -42,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
             return $user !== null && $user->isAdmin();
         });
 
+        Gate::define('viewPulse', function ($user = null) {
+            return $user !== null && $user->isAdmin();
+        });
+
         if (class_exists(\Laravel\Sentinel\Sentinel::class)) {
             $passthrough = new class
             {

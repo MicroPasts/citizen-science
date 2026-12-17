@@ -35,6 +35,8 @@ class AdminSiteSettingsController extends Controller
             'beta_enabled' => ['required', 'boolean'],
             'beta_label' => ['nullable', 'string', 'max:32'],
             'beta_message' => ['nullable', 'string', 'max:500'],
+            'invite_only_enabled' => ['sometimes', 'boolean'],
+            'invite_only_message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $settings->update($validated);

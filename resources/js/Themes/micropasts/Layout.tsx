@@ -135,12 +135,14 @@ export default function MicroPastsLayout({
 
                         {user ? (
                             <div className="flex items-center gap-2 ml-2 pl-3 border-l border-white/15">
-                                <Link
-                                    href="/projects/create"
-                                    className="hidden sm:inline-flex items-center px-3.5 py-1.5 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
-                                >
-                                    {t('nav.new_project', '+ New Project')}
-                                </Link>
+                                {user.can_create_projects && (
+                                    <Link
+                                        href="/projects/create"
+                                        className="hidden sm:inline-flex items-center px-3.5 py-1.5 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
+                                    >
+                                        {t('nav.new_project', '+ New Project')}
+                                    </Link>
+                                )}
                                 <div ref={menuRef} className="relative">
                                     <button
                                         type="button"
@@ -313,7 +315,7 @@ export default function MicroPastsLayout({
                         >
                             {t('nav.blog', 'Blog')}
                         </a>
-                        {user && (
+                        {user?.can_create_projects && (
                             <Link
                                 href="/projects/create"
                                 className="mt-2 inline-flex items-center justify-center px-3.5 py-2 font-semibold bg-[#2c1f6d] text-white hover:bg-[#3a2a8c] border border-white/15 transition"
@@ -352,17 +354,19 @@ export default function MicroPastsLayout({
                         </p>
                         <div className="pt-4 flex flex-wrap justify-center gap-4">
                             <a
-                                href="#projects"
+                                href="/discover"
                                 className="px-7 py-3.5 rounded-xl font-semibold bg-[#f59e0b] text-[#0f172b] hover:bg-[#fcbb00] shadow-lg hover:shadow-xl transition"
                             >
                                 Explore Projects
                             </a>
-                            <Link
-                                href={user ? '/projects/create' : '/register'}
-                                className="px-7 py-3.5 rounded-xl font-semibold bg-white/12 backdrop-blur-xs border border-white/35 text-white hover:bg-white/20 shadow-lg hover:shadow-xl transition"
-                            >
-                                Launch a Project
-                            </Link>
+                            {(!user || user.can_create_projects) && (
+                                <Link
+                                    href={user ? '/projects/create' : '/register'}
+                                    className="px-7 py-3.5 rounded-xl font-semibold bg-white/12 backdrop-blur-xs border border-white/35 text-white hover:bg-white/20 shadow-lg hover:shadow-xl transition"
+                                >
+                                    Launch a Project
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </section>

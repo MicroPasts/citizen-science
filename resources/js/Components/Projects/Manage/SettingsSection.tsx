@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import MarkdownEditor from '../../../Components/MarkdownEditor';
 import ProjectTranslationsEditor, {
     type ProjectTranslationsMap,
@@ -14,6 +14,7 @@ import {
 } from './types';
 
 export default function SettingsSection({ project }: { project: ManagedProject }) {
+    const { auth } = usePage<{ auth?: { user?: { is_admin?: boolean } | null } }>().props;
     const settingsForm = useForm({
         name: project.name,
         description: project.description ?? '',
@@ -33,12 +34,14 @@ export default function SettingsSection({ project }: { project: ManagedProject }
         default_locale: project.default_locale || 'en',
         translations: (project.translations ?? {}) as ProjectTranslationsMap,
         visibility: project.visibility ?? (project.published ? 'public' : 'draft'),
+        featured: Boolean((project as { featured?: boolean }).featured),
         n_answers_default: project.n_answers_default,
         allow_anonymous_contributors: project.allow_anonymous_contributors,
         published: project.published,
     });
 
     const logoForm = useForm<{ logo: File | null }>({ logo: null });
+    const featureImageForm = useForm<{ feature_image: File | null }>({ feature_image: null });
     const collaboratorForm = useForm({ email: '' });
     const inviteForm = useForm({ email: '' });
 
@@ -147,6 +150,70 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         </button>
                         {logoForm.errors.logo && (
                             <p className="w-full text-xs text-red-600">{logoForm.errors.logo}</p>
+                        )}
+                    </div>
+                </div>
+
+                {/* Project Feature Image */}
+                <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            {(project as { feature_image_url?: string | null }).feature_image_url ? (
+                                <img
+                                    src={(project as { feature_image_url?: string | null }).feature_image_url!}
+                                    alt="Feature preview"
+                                    className="w-24 h-14 object-cover border border-slate-200 bg-white"
+                                />
+                            ) : (
+                                <div className="w-24 h-14 border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] font-mono text-slate-400">
+                                    NO IMAGE
+                                </div>
+                            )}
+                            <div>
+                                <h3 className="text-sm font-bold text-[#192036]">Project Feature Image</h3>
+                                <p className="text-xs text-slate-500">
+                                    Displayed on Home, Discover, and QR Share cards (PNG/JPG/WebP, max 2 MB).
+                                </p>
+                            </div>
+                        </div>
+                        {(project as { feature_image_url?: string | null }).feature_image_url && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.delete(`/projects/${project.short_name}/feature-image`, {
+                                        preserveScroll: true,
+                                    })
+                                }
+                                className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 hover:bg-red-50 cursor-pointer"
+                            >
+                                Remove Feature Image
+                            </button>
+                        )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={(e) => featureImageForm.setData('feature_image', e.target.files?.[0] ?? null)}
+                            className="text-xs file:mr-3 file:py-1.5 file:px-3 file:border file:border-slate-300 file:bg-white file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-50"
+                        />
+                        <button
+                            type="button"
+                            disabled={featureImageForm.processing || !featureImageForm.data.feature_image}
+                            onClick={() => {
+                                if (!featureImageForm.data.feature_image) return;
+                                featureImageForm.post(`/projects/${project.short_name}/feature-image`, {
+                                    forceFormData: true,
+                                    preserveScroll: true,
+                                    onSuccess: () => featureImageForm.reset(),
+                                });
+                            }}
+                            className={secondaryBtnClass}
+                        >
+                            {featureImageForm.processing ? 'Uploading…' : 'Upload Feature Image'}
+                        </button>
+                        {featureImageForm.errors.feature_image && (
+                            <p className="w-full text-xs text-red-600">{featureImageForm.errors.feature_image}</p>
                         )}
                     </div>
                 </div>
@@ -291,6 +358,16 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                                                 Progress Indicator (#tour-progress-indicator)
                                             </option>
                                         </select>
+                    {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
+                        <label className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={settingsForm.data.featured}
+                                onChange={(e) => settingsForm.setData('featured', e.target.checked)}
+                            />
+                            Feature on Front Page (Admin only)
+                        </label>
+                    )}
                                         <input
                                             type="text"
                                             value={step.title}
@@ -348,11 +425,21 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         }
                         className={inputClass}
                     >
-                        <option value="public">Public (Listed on homepage)</option>
+                        <option value="public">Public (Listed in Discover)</option>
                         <option value="unlisted">Hidden / Unlisted (Direct link only)</option>
                         <option value="invite_only">Invite-Only (Restricted to invited emails)</option>
                         <option value="draft">Draft (Owner &amp; Admins only)</option>
                     </select>
+                    {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
+                        <label className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={settingsForm.data.featured}
+                                onChange={(e) => settingsForm.setData('featured', e.target.checked)}
+                            />
+                            Feature on Front Page (Admin only)
+                        </label>
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-6 pt-1">
                     <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
@@ -462,186 +549,6 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                 </button>
             </form>
 
-            {/* Co-Creators & Shared Ownership */}
-            <div className="pt-6 border-t border-slate-200 space-y-4 max-w-xl">
-                <div>
-                    <h3 className="text-base font-bold">Co-Creators &amp; Shared Ownership</h3>
-                    <p className="text-xs text-slate-500">
-                        Add registered curators as co-creators. Co-creators can manage presenters, import tasks, export data, edit tour steps, and see this project in their Workspace.
-                    </p>
-                </div>
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        collaboratorForm.post(`/projects/${project.short_name}/collaborators`, {
-                            preserveScroll: true,
-                            onSuccess: () => collaboratorForm.reset(),
-                        });
-                    }}
-                    className="flex gap-2"
-                >
-                    <input
-                        type="email"
-                        value={collaboratorForm.data.email}
-                        onChange={(e) => collaboratorForm.setData('email', e.target.value)}
-                        placeholder="co-creator@museum.org"
-                        className={inputClass}
-                        required
-                    />
-                    <button
-                        type="submit"
-                        disabled={collaboratorForm.processing}
-                        className={primaryBtnClass}
-                    >
-                        Add Co-Creator
-                    </button>
-                </form>
-                {(project.collaborators ?? []).length > 0 && (
-                    <ul className="divide-y divide-slate-100 border border-slate-200 bg-slate-50/50">
-                        {(project.collaborators ?? []).map((c) => (
-                            <li
-                                key={c.id}
-                                className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                            >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <UserAvatar src={c.avatar_url} name={c.name} size="xs" expandable />
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-slate-800 truncate">{c.name}</p>
-                                        <p className="text-[11px] font-mono text-slate-500 truncate">{c.email}</p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.delete(
-                                            `/projects/${project.short_name}/collaborators/${c.id}`,
-                                            { preserveScroll: true }
-                                        )
-                                    }
-                                    className="text-red-600 font-semibold hover:underline cursor-pointer shrink-0"
-                                >
-                                    Remove
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-
-            {/* Invite-Only Access List */}
-            <div className="pt-6 border-t border-slate-200 space-y-4 max-w-xl">
-                <div>
-                    <h3 className="text-base font-bold">Invited Contributors</h3>
-                    <p className="text-xs text-slate-500">
-                        When visibility is set to <strong>Invite-Only</strong>, only the project owner, admins, and emails listed below can access or contribute to this project.
-                    </p>
-                </div>
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        inviteForm.post(`/projects/${project.short_name}/invitations`, {
-                            preserveScroll: true,
-                            onSuccess: () => inviteForm.reset(),
-                        });
-                    }}
-                    className="flex gap-2"
-                >
-                    <input
-                        type="email"
-                        value={inviteForm.data.email}
-                        onChange={(e) => inviteForm.setData('email', e.target.value)}
-                        placeholder="researcher@university.edu"
-                        className={inputClass}
-                        required
-                    />
-                    <button type="submit" disabled={inviteForm.processing} className={primaryBtnClass}>
-                        Invite
-                    </button>
-                </form>
-                {(project.invitations ?? []).length > 0 && (
-                    <ul className="divide-y divide-slate-100 border border-slate-200 bg-slate-50/50">
-                        {(project.invitations ?? []).map((inv) => (
-                            <li
-                                key={inv.id}
-                                className="px-3.5 py-2.5 flex items-center justify-between text-xs"
-                            >
-                                <span className="font-mono font-medium">{inv.email}</span>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.delete(
-                                            `/projects/${project.short_name}/invitations/${inv.id}`,
-                                            { preserveScroll: true }
-                                        )
-                                    }
-                                    className="text-red-600 font-semibold hover:underline cursor-pointer"
-                                >
-                                    Revoke
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-
-            {/* Pre-Launch Testing & Clear Test Task Runs */}
-            <div className="pt-6 border-t border-amber-200 space-y-3 max-w-xl">
-                <h3 className="text-base font-bold text-amber-900">
-                    Pre-Launch Testing &amp; Reset Test Runs
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                    You can test your project in <strong>Draft</strong> mode via the contributor view before publishing. Once you are happy with the presenter and form fields, clear all test task runs and consensus results below to reset every task back to <code>ongoing</code> without deleting your imported tasks.
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                        href={`/projects/${project.short_name}/contribute`}
-                        className="px-4 py-2 bg-white text-[#2c1f6d] border border-[#2c1f6d]/30 text-xs font-semibold hover:bg-indigo-50 transition"
-                    >
-                        Preview &amp; Test Presenter →
-                    </Link>
-                    <button
-                        type="button"
-                        disabled={project.task_runs_count === 0}
-                        onClick={() => {
-                            if (
-                                confirm(
-                                    `Clear all ${project.task_runs_count} task run(s) and consensus results for "${project.name}" and reset all tasks to ongoing? This cannot be undone.`
-                                )
-                            ) {
-                                router.delete(`/projects/${project.short_name}/task-runs/reset`, {
-                                    preserveScroll: true,
-                                });
-                            }
-                        }}
-                        className="px-4 py-2 bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
-                    >
-                        Clear Test Task Runs ({project.task_runs_count})
-                    </button>
-                </div>
-            </div>
-
-            {/* Danger Zone */}
-            <div className="pt-6 border-t border-red-200 space-y-3 max-w-xl">
-                <h3 className="text-base font-bold text-red-700">Danger Zone</h3>
-                <p className="text-xs text-slate-600">
-                    Permanently delete this project along with all its tasks, task runs, annotations, and results. This cannot be undone.
-                </p>
-                <button
-                    type="button"
-                    onClick={() => {
-                        if (
-                            confirm(
-                                `Permanently delete "${project.name}" and all its tasks & results?`
-                            )
-                        ) {
-                            router.delete(`/projects/${project.short_name}`);
-                        }
-                    }}
-                    className="px-4 py-2 bg-red-600 text-white text-xs font-semibold hover:bg-red-700 cursor-pointer transition"
-                >
-                    Delete Project Permanently
-                </button>
-            </div>
         </section>
     );
 }

@@ -79,7 +79,8 @@ flowchart TB
 | **Education** | Classrooms & Service-Learning | `/classrooms` cohorts with 8-character join codes, per-student progress against a target task count, and participation CSV export. |
 | **Discovery & Search** | Meilisearch via Laravel Scout | `/discover` and `GET /api/v1/discover` provide typo-tolerant search with `template` / `license` facets over public projects only (drafts are never indexed), with automatic PostgreSQL fallback. |
 | **Security & Auth** | TOTP MFA, Social Login & Hardening | Encrypted TOTP 2FA (`google2fa` + inline SVG QR + 8 recovery codes), GitHub & Google OAuth (`laravel/socialite`), password reset flow, HTTP rate limiting on auth & task-run endpoints, Redis-backed sessions, safe raster-only avatars (presets + uploads) with circular expandable lightbox. |
-| **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
+| **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), admin/curator-only project creation (`User::canCreateProjects()`) with UI button gating, account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
+| **Closed Beta & Invites** | Invite-Only Mode & Admin Tab | Toggleable in **Admin → Invites** (`/admin/invites`): restricts unauthenticated guests to a full-bleed `ClosedBetaHome` landing page (`CheckInviteOnlyMode`), requires valid invite codes for registration & OAuth sign-ups, supports single/multi-use, expiring, and email-locked invites, and displays an **Invite-Only** banner for signed-in users. |
 | **Community & Gamification** | Leaderboards, Dashboards, Profiles & OpenBadges | Opt-in leaderboards with contributor breakdown drawer, global & per-project health dashboards, SVG progress indicators, public opt-in volunteer profiles (`/u/{id}`), and OpenBadges 2.0 JSON-LD assertions with Roman coin SVGs. |
 | **Whole-System Theming** | Pluggable Institutional Themes | Drop-in themes under `themes/<slug>/` (`micropasts`, `heritage`, `default`) controlling layout, tokens, unrounded institutional logos, partner strip, and SVG social footer. |
 | **Internationalisation** | Multilingual UI & Project Content | Built-in locale resolution (`en`, `es`, `fr`, `de`, `it`, `el`, `ar` with RTL support), `lang/*.json` UI dictionaries, `useTranslation()` React hook + `<LocaleSwitcher />`, and per-project `translations` JSON with `Project::translated()` fallback. |
@@ -425,6 +426,90 @@ MicroPasts CitSci ships with Azure-ready configuration for **Azure Blob Storage*
    php artisan scout:sync-index-settings
    php artisan citsci:install
    ```
-6. **Configure TLS & WebSockets**: Enable HTTPS ingress on the web Container App (custom domain + managed certificate) and route `/app/*` WebSocket traffic to the `reverb` Container App on port `8081`.
+6. **Configure TLS & WebSockets**:
+   - **HTTPS Ingress**: On the `web` Container App, enable **External Ingress** (target port `80`), bind your custom domain, and attach an **Azure-managed TLS certificate** (which terminates HTTPS on port `443`).
+   - **Reverb Container App**: On the `reverb` Container App, enable **Internal Ingress** on target port `8081` (running `php artisan reverb:start --host=0.0.0.0 --port=8081`).
+   - **WebSocket Routing (`/app/*`)**: Proxy `/app` from your `web` Nginx config (or Azure Application Gateway / Front Door path-based routing) to the internal `reverb` Container App FQDN on port `8081` with WebSocket upgrade headers (`proxy_http_version 1.1`, `Upgrade $http_upgrade`, `Connection "Upgrade"`).
+   - **Frontend & Backend Env Vars**: Set `REVERBruntime vars) so browsers connect over `wss://<your-domain>/app/...` through the TLS ingress.
 
 See [`themes/README.md`](themes/README.md) for creating custom institutional themes.
+
+---
+
+## Linux Webserver Setup (Nginx + PHP 8.4-FPM)
+
+If you are deploying directly on a Linux server (Ubuntu/Debian) without Docker:
+
+1. **System packages**: Install `nginx`, `php8.4-fpm` (with `pgsql`, `redis`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `intl`, `bcmath`), `postgresql` + `postgis`, `redis-server`, `nodejs` (20+), `composer`, and `supervisor`.
+2. **Nginx virtual host** (`/etc/nginx/sites-available/micropasts`):
+   ```nginx
+   server {
+       listen 80;
+       server_name your-domain.example;
+       root /var/www/micropasts/public;
+       index index.php;
+
+       client_max_body_size 50M;_HOST=<your-domain>`, `REVERB_PORT=443`, `REVERB_SCHEME=https` (and the matching `VITE_REVERB_*` build/
+
+       location / {
+           try_files $uri $uri/ /index.php?$query_string;
+       }
+
+       # Reverb WebSockets
+       location /app {
+           proxy_pass http://127.0.0.1:8081;
+           proxy_http_version 1.1;
+           proxy_set_header Upgrade $http_upgrade;
+           proxy_set_header Connection "Upgrade";
+           proxy_set_header Host $host;
+       }
+
+       location ~ \.php$ {
+           fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+           fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+           include fastcgi_params;
+       }
+
+       location ~ /\.(?!well-known).* {
+           deny all;
+       }
+   }
+   ```
+   Enable the site, test, and add TLS with Certbot:
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/micropasts /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d your-domain.example
+   ```
+3. **Background workers & scheduler**:
+   - Run `php artisan horizon` and `php artisan reverb:start` under **Supervisor** (or `systemd`) so they restart automatically.
+   - Add Laravel's scheduler to `crontab -e` (as the `www-data` user):
+     ```cron
+     * * * * * cd /var/www/micropasts && php artisan schedule:run >> /dev/null 2>&1
+     ```
+
+---
+
+## Updating Code on a Deployed Server
+
+### Docker Compose (`docker-compose.prod.yml`)
+```bash
+git pull origin main
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec app php artisan migrate --force
+docker compose -f docker-compose.prod.yml exec app php artisan optimize
+docker compose -f docker-compose.prod.yml exec app php artisan horizon:terminate
+```
+
+### Bare-Metal Linux (Nginx + PHP-FPM)
+```bash
+cd /var/www/micropasts
+php artisan down
+git pull origin main
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+php artisan migrate --force
+php artisan optimize
+php artisan horizon:terminate
+php artisan up
+```

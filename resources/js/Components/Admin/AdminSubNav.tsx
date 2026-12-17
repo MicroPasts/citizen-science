@@ -7,13 +7,17 @@ interface AdminNavItem {
     label: string;
     fallback: string;
     roles: string[];
+    external?: boolean;
 }
 
 const ADMIN_ITEMS: AdminNavItem[] = [
     { href: '/admin/users', label: 'admin.nav.users', fallback: 'Users', roles: ['admin'] },
     { href: '/admin/templates', label: 'admin.nav.templates', fallback: 'Templates', roles: ['admin'] },
     { href: '/admin/locales', label: 'admin.nav.locales', fallback: 'Locales', roles: ['admin'] },
+    { href: '/admin/invites', label: 'admin.nav.invites', fallback: 'Invites', roles: ['admin'] },
+    { href: '/admin/imports', label: 'admin.nav.imports', fallback: 'Imports', roles: ['admin'] },
     { href: '/admin/site-settings', label: 'admin.nav.site_settings', fallback: 'Site Settings', roles: ['admin'] },
+    { href: '/pulse', label: 'admin.nav.pulse', fallback: 'Pulse', roles: ['admin'], external: true },
 ];
 
 /** RBAC-filtered sub-navigation bar for all admin-level pages. */
@@ -38,16 +42,24 @@ export default function AdminSubNav() {
         >
             {visibleItems.map((item) => {
                 const active = url.startsWith(item.href);
+                const className = active
+                    ? 'px-3 py-2 text-xs font-semibold border-b-2 border-[var(--theme-accent)] text-[var(--theme-accent)]'
+                    : 'px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border-b-2 border-transparent';
+
+                if (item.external) {
+                    return (
+                        <a key={item.href} href={item.href} className={className}>
+                            {t(item.label, item.fallback)}
+                        </a>
+                    );
+                }
+
                 return (
                     <Link
                         key={item.href}
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
-                        className={
-                            active
-                                ? 'px-3 py-2 text-xs font-semibold border-b-2 border-[var(--theme-accent)] text-[var(--theme-accent)]'
-                                : 'px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border-b-2 border-transparent'
-                        }
+                        className={className}
                     >
                         {t(item.label, item.fallback)}
                     </Link>

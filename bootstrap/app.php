@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \App\Http\Middleware\CheckMaintenanceMode::class,
+            \App\Http\Middleware\CheckInviteOnlyMode::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

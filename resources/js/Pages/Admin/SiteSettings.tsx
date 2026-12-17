@@ -16,6 +16,8 @@ interface SiteSettingsData {
     support_enabled: boolean;
     support_payment_url: string;
     support_intro: string;
+    invite_only_enabled: boolean;
+    invite_only_message: string;
 }
 
 export default function SiteSettings({ settings }: { settings: SiteSettingsData }) {
@@ -32,6 +34,8 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
         support_enabled: settings.support_enabled ?? false,
         support_payment_url: settings.support_payment_url ?? '',
         support_intro: settings.support_intro ?? '',
+        invite_only_enabled: settings.invite_only_enabled ?? false,
+        invite_only_message: settings.invite_only_message ?? '',
     });
 
     const submit = (e: React.FormEvent) => {
@@ -232,6 +236,46 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                                 />
                             </div>
+                        </div>
+                    </section>
+
+                    {/* Closed Beta / Invite-Only Registration */}
+                    <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <h2 className="text-base font-bold text-[#192036]">Closed Beta (Invite-Only Registration)</h2>
+                                <p className="text-xs text-slate-500">
+                                    Require a valid invite code for new account registrations (including OAuth sign-ups). Existing users can still log in.
+                                </p>
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={data.invite_only_enabled}
+                                    onChange={(e) => setData('invite_only_enabled', e.target.checked)}
+                                />
+                                Invite-Only
+                            </label>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Closed Beta Registration Message
+                            </label>
+                            <textarea
+                                rows={2}
+                                value={data.invite_only_message}
+                                onChange={(e) => setData('invite_only_message', e.target.value)}
+                                placeholder="This platform is currently in closed beta. An invite code is required to register."
+                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                            />
+                        </div>
+                        <div className="flex justify-end">
+                            <Link
+                                href="/admin/invites"
+                                className="text-xs font-semibold text-[#2c1f6d] hover:underline"
+                            >
+                                Manage Beta Invites &rarr;
+                            </Link>
                         </div>
                     </section>
 

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BetaInvite;
 use App\Models\User;
+use App\Services\SiteSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,10 +16,14 @@ class SocialAuthController extends Controller
 {
     private const PROVIDERS = ['github', 'google', 'azure'];
 
-    public function redirect(string $provider): RedirectResponse
+    public function redirect(Request $request, string $provider): RedirectResponse
     {
         if (! in_array($provider, self::PROVIDERS, true)) {
             abort(404);
+        }
+
+        if ($request->filled('invite')) {
+            $request->session()->put('beta_invite_code', (string) $request->query('invite'));
         }
 
         $config = config("services.{$provider}");
@@ -31,7 +37,7 @@ class SocialAuthController extends Controller
         return Socialite::driver($provider)->redirect();
     }
 
-    public function callback(Request $request, string $provider): RedirectResponse
+    public function callback(Request $request, string $provider, SiteSettingsService $settings): RedirectResponse
     {
         if (! in_array($provider, self::PROVIDERS, true)) {
             abort(404);
@@ -61,6 +67,20 @@ class SocialAuthController extends Controller
         }
 
         if (! $user) {
+            $inviteOnly = (bool) ($settings->all()['invite_only_enabled'] ?? false);
+            $invite = null;
+
+            if ($inviteOnly) {
+                $inviteCode = (string) $request->session()->pull('beta_invite_code', '');
+                $invite = $inviteCode !== '' ? BetaInvite::findValid($inviteCode, $email) : null;
+
+                if (! $invite) {
+                    return redirect()
+                        ->route('register')
+                        ->with('error', 'This platform is currently in closed beta. Please register with a valid invite code.');
+                }
+            }
+
             $user = User::create([
                 'name' => $socialUser->getName() ?: $socialUser->getNickname() ?: Str::before($email, '@'),
                 'email' => $email,
@@ -70,6 +90,10 @@ class SocialAuthController extends Controller
                 'avatar_url' => $socialUser->getAvatar(),
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
+
+            if ($invite) {
+                $invite->consume();
+            }
         } else {
             $user->forceFill([
                 'oauth_provider' => $provider,

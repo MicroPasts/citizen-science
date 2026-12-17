@@ -9,11 +9,18 @@ interface DiscoveredProject {
     short_name: string;
     description: string | null;
     logo_url?: string | null;
+    feature_image_url?: string | null;
     license?: string | null;
     tasks_count: number;
     task_runs_count: number;
     owner?: { id: number; name: string } | null;
 }
+
+const CARD_MOCKUPS = [
+    '/themes/micropasts/cards/16552786364_ebaaa1775b_z.jpg',
+    '/themes/micropasts/cards/3d-models.png',
+    '/themes/micropasts/cards/loop.jpg',
+];
 
 export default function Discover({
     engine,
@@ -84,7 +91,7 @@ export default function Discover({
                             setQ(e.target.value);
                             run({ q: e.target.value });
                         }}
-                        placeholder="Search projects (try typos like 'herbrium' or 'cropmrks')…"
+                        placeholder="Search projects (typo tolerant)…"
                         className="sm:col-span-6 px-3.5 py-2 border border-slate-300 bg-white text-sm"
                     />
                     <select
@@ -127,31 +134,38 @@ export default function Discover({
                     </div>
                 ) : (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {results.map((p) => (
+                        {results.map((p, idx) => (
                             <Link
                                 key={p.id}
                                 href={`/projects/${p.short_name}/contribute`}
-                                className="p-5 bg-white border border-slate-200 hover:border-[#2c1f6d] shadow-xs transition flex flex-col justify-between space-y-3"
+                                className="bg-white border border-slate-200 hover:border-[#2c1f6d] shadow-xs transition flex flex-col justify-between overflow-hidden group"
                             >
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        {p.logo_url && (
-                                            <img
-                                                src={p.logo_url}
-                                                alt={p.name}
-                                                className="h-6 max-w-[90px] object-contain"
-                                            />
-                                        )}
-                                        <span className="text-[11px] font-mono text-slate-500 ml-auto">
-                                            {p.license}
-                                        </span>
+                                <div>
+                                    <div className="relative aspect-[16/9] bg-[#192036] border-b border-slate-200 overflow-hidden">
+                                        <img
+                                            src={p.feature_image_url || CARD_MOCKUPS[idx % CARD_MOCKUPS.length]}
+                                            alt={p.name}
+                                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                        />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                                     </div>
-                                    <h2 className="text-base font-bold text-[#192036]">{p.name}</h2>
-                                    <p className="text-xs text-slate-600 line-clamp-3">
-                                        {p.description}
-                                    </p>
+                                    <div className="p-5 space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <h2 className="text-base font-bold text-[#192036] group-hover:text-[#2c1f6d] transition">
+                                                {p.name}
+                                            </h2>
+                                            {p.license && (
+                                                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                                                    {p.license}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-slate-600 line-clamp-3">
+                                            {p.description}
+                                        </p>
+                                    </div>
                                 </div>
-                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                                <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/40">
                                     <span className="font-mono text-slate-500">
                                         {p.tasks_count} tasks · {p.task_runs_count} runs
                                     </span>

@@ -3,14 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\SiteSettingsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function home(Request $request): Response
+    public function home(Request $request, SiteSettingsService $settings): Response
     {
+        $siteSettings = $settings->all();
+        if (($siteSettings['invite_only_enabled'] ?? false) && ! $request->user()) {
+            return Inertia::render('ClosedBetaHome', [
+                'inviteOnlyMessage' => (string) ($siteSettings['invite_only_message'] ?? ''),
+            ]);
+        }
+
         $search = trim((string) $request->query('search', ''));
         $type = trim((string) $request->query('type', ''));
         $license = trim((string) $request->query('license', ''));
@@ -18,6 +26,7 @@ class DashboardController extends Controller
 
         $query = Project::query()
             ->where('visibility', 'public')
+            ->where('featured', true)
             ->with('owner:id,name')
             ->withCount(['tasks', 'taskRuns']);
 

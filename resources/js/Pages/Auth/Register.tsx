@@ -4,13 +4,20 @@ import AppLayout from '../../Layouts/AppLayout';
 import PasswordInput from '../../Components/PasswordInput';
 import SocialLoginButtons from './SocialLoginButtons';
 
-export default function Register() {
+interface RegisterProps {
+    inviteCode?: string;
+    inviteOnly?: boolean;
+    inviteOnlyMessage?: string;
+}
+
+export default function Register({ inviteCode = '', inviteOnly = false, inviteOnlyMessage = '' }: RegisterProps) {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
         marketing_opt_in: false,
+        invite_code: inviteCode,
     });
 
     const submit = (e: React.FormEvent) => {
@@ -22,7 +29,28 @@ export default function Register() {
         <AppLayout>
             <div className="max-w-md mx-auto mt-10 p-6 rounded-xl bg-[var(--theme-surface)] border border-current/10 space-y-6">
                 <h1 className="text-2xl font-bold">Create an account</h1>
+                {inviteOnly && (
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+                        {inviteOnlyMessage || 'This platform is currently in closed beta. An invite code is required to register.'}
+                    </div>
+                )}
                 <form onSubmit={submit} className="space-y-4">
+                    {inviteOnly && (
+                        <div>
+                            <label htmlFor="invite_code" className="block text-sm font-medium mb-1">Invite Code</label>
+                            <input
+                                id="invite_code"
+                                name="invite_code"
+                                type="text"
+                                value={data.invite_code}
+                                onChange={(e) => setData('invite_code', e.target.value)}
+                                placeholder="Enter your beta invite code"
+                                className="w-full px-3 py-2 rounded-lg border border-current/20 bg-transparent font-mono uppercase"
+                                required
+                            />
+                            {errors.invite_code && <p className="text-sm text-red-600 mt-1">{errors.invite_code}</p>}
+                        </div>
+                    )}
                     <div>
                         <label htmlFor="name" className="block text-sm font-medium mb-1">Name</label>
                         <input

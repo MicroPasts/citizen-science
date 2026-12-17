@@ -85,8 +85,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/classrooms/{classroom}/export', [ClassroomController::class, 'exportCsv'])->name('classrooms.export');
     Route::patch('/projects/{project:short_name}', [ProjectWebController::class, 'update'])->name('projects.update');
     Route::post('/projects/{project:short_name}/logo', [ProjectWebController::class, 'uploadLogo'])->name('projects.logo.upload');
+    Route::post('/projects/{project:short_name}/feature-image', [ProjectWebController::class, 'uploadFeatureImage'])->name('projects.feature_image.upload');
+    Route::delete('/projects/{project:short_name}/feature-image', [ProjectWebController::class, 'deleteFeatureImage'])->name('projects.feature_image.delete');
     Route::delete('/projects/{project:short_name}/logo', [ProjectWebController::class, 'deleteLogo'])->name('projects.logo.delete');
     Route::delete('/projects/{project:short_name}', [ProjectWebController::class, 'destroy'])->name('projects.destroy');
+    Route::delete('/projects/{project:short_name}/tasks', [ProjectWebController::class, 'destroyAllTasks'])->name('projects.tasks.destroy_all');
     Route::delete('/projects/{project:short_name}/task-runs/reset', [ProjectWebController::class, 'resetTaskRuns'])->name('projects.task_runs.reset');
     Route::post('/projects/{project:short_name}/invitations', [ProjectWebController::class, 'inviteUser'])->name('projects.invitations.store');
     Route::delete('/projects/{project:short_name}/invitations/{invitation}', [ProjectWebController::class, 'revokeInvitation'])->name('projects.invitations.destroy');
@@ -137,6 +140,18 @@ Route::middleware('auth')->group(function () {
     // Admin Global Site Settings (Announcements, Maintenance Mode, Beta Banner)
     Route::get('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'index'])->name('admin.site_settings.index');
     Route::post('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'update'])->name('admin.site_settings.update');
+
+    // Admin Closed Beta Invites
+    Route::get('/admin/invites', [\App\Http\Controllers\AdminInviteController::class, 'index'])->name('admin.invites.index');
+    Route::post('/admin/invites/settings', [\App\Http\Controllers\AdminInviteController::class, 'updateSettings'])->name('admin.invites.settings');
+    Route::post('/admin/invites', [\App\Http\Controllers\AdminInviteController::class, 'store'])->name('admin.invites.store');
+    Route::post('/admin/invites/{invite}/revoke', [\App\Http\Controllers\AdminInviteController::class, 'revoke'])->name('admin.invites.revoke');
+    Route::delete('/admin/invites/{invite}', [\App\Http\Controllers\AdminInviteController::class, 'destroy'])->name('admin.invites.destroy');
+
+    // Admin Legacy Task Imports
+    Route::get('/admin/imports', [\App\Http\Controllers\AdminImportController::class, 'index'])->name('admin.imports.index');
+    Route::post('/admin/imports/upload', [\App\Http\Controllers\AdminImportController::class, 'upload'])->name('admin.imports.upload');
+    Route::post('/admin/imports/run', [\App\Http\Controllers\AdminImportController::class, 'run'])->name('admin.imports.run');
 });
 
 Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])

@@ -18,6 +18,7 @@ import {
 import type { DateRangeValue, GeoNamesValue, MeasurementValue, NhleValue } from './fields';
 import TaskProgressIndicator from './TaskProgressIndicator';
 import IiifMinimalViewer from './IiifMinimalViewer';
+import ZoomableImageViewer from '../Components/ZoomableImageViewer';
 
 interface GenericTaskInfo {
     image_url?: string;
@@ -61,6 +62,7 @@ export default function AdaptiveFormPresenter({
     const [values, setValues] = useState<Record<string, unknown>>({});
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [rotation, setRotation] = useState(0);
+    const [zoom, setZoom] = useState(1);
     const [currentStep, setCurrentStep] = useState(0);
 
     const steps = useMemo(() => {
@@ -156,31 +158,14 @@ export default function AdaptiveFormPresenter({
             <div className="grid lg:grid-cols-2 gap-6 items-start">
                 {/* Sticky Media Viewer */}
                 <div className="lg:sticky lg:top-20 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Source Item
-                        </span>
-                        {imageUrl && (
-                            <button
-                                type="button"
-                                onClick={() => setRotation((r) => (r + 90) % 360)}
-                                className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                            >
-                                Rotate 90°
-                            </button>
-                        )}
-                    </div>
                     {info.manifest_url ? (
                         <IiifMinimalViewer manifestUrl={info.manifest_url} taskInfo={info} height="480px" />
                     ) : imageUrl ? (
-                        <div className="overflow-hidden rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
-                            <img
-                                src={imageUrl}
-                                alt={`Task ${task.id}`}
-                                style={{ transform: `rotate(${rotation}deg)` }}
-                                className="max-h-[520px] w-auto object-contain transition-transform duration-200"
-                            />
-                        </div>
+                        <ZoomableImageViewer
+                            src={imageUrl}
+                            alt={`Task ${task.id}`}
+                            title="Source Item"
+                        />
                     ) : null}
                     {info.text && (
                         <blockquote className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm leading-relaxed whitespace-pre-wrap">

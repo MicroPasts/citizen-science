@@ -12,6 +12,7 @@ interface ProjectSummary {
     short_name: string;
     description: string | null;
     logo_url?: string | null;
+    feature_image_url?: string | null;
     website_url?: string | null;
     intro_media_url?: string | null;
     license?: string;
@@ -285,7 +286,7 @@ export default function Home({
                                             <div>
                                                 <div className="relative h-44 w-full overflow-hidden bg-[#192036]">
                                                     <img
-                                                        src={CARD_MOCKUPS[idx % CARD_MOCKUPS.length]}
+                                                        src={project.feature_image_url || CARD_MOCKUPS[idx % CARD_MOCKUPS.length]}
                                                         alt={project.name}
                                                         className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                                                     />

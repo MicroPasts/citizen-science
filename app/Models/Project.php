@@ -12,6 +12,10 @@ use Laravel\Scout\Searchable;
 class Project extends Model
 {
     use Searchable;
+    protected $appends = [
+        'feature_image_url',
+    ];
+
     protected $fillable = [
         'owner_id',
         'category_id',
@@ -36,6 +40,8 @@ class Project extends Model
         'default_locale',
         'translations',
         'published',
+        'featured',
+        'feature_image_path',
         'visibility',
         'license',
         'allow_anonymous_contributors',
@@ -54,8 +60,16 @@ class Project extends Model
             'info' => 'array',
             'translations' => 'array',
             'published' => 'boolean',
+            'featured' => 'boolean',
             'allow_anonymous_contributors' => 'boolean',
         ];
+    }
+
+    public function getFeatureImageUrlAttribute(): ?string
+    {
+        return $this->feature_image_path
+            ? '/storage/' . ltrim($this->feature_image_path, '/')
+            : null;
     }
 
     public function owner(): BelongsTo

@@ -15,8 +15,9 @@ const ImportSection = lazy(() => import('../../Components/Projects/Manage/Import
 const ExportSection = lazy(() => import('../../Components/Projects/Manage/ExportSection'));
 const SurveySection = lazy(() => import('../../Components/Projects/Manage/SurveySection'));
 const SettingsSection = lazy(() => import('../../Components/Projects/Manage/SettingsSection'));
+const OwnershipSection = lazy(() => import('../../Components/Projects/Manage/OwnershipSection'));
 
-type SectionKey = 'presenter' | 'tasks' | 'import' | 'export' | 'survey' | 'settings';
+type SectionKey = 'presenter' | 'tasks' | 'import' | 'export' | 'survey' | 'settings' | 'ownership';
 
 function SectionFallback() {
     return (
@@ -134,6 +135,7 @@ export default function ManageProject({
                             ['export', 'Export Data'],
                             ['survey', `Survey (${project.survey_responses_count ?? 0})`],
                             ['settings', 'Project Settings'],
+                            ['ownership', 'Ownership & Danger'],
                         ] as const
                     ).map(([key, label]) => (
                         <button
@@ -169,6 +171,7 @@ export default function ManageProject({
                     {section === 'export' && <ExportSection project={project} />}
                     {section === 'survey' && <SurveySection project={project} />}
                     {section === 'settings' && <SettingsSection project={project} />}
+                    {section === 'ownership' && <OwnershipSection project={project} />}
                 </Suspense>
             </div>
         </AppLayout>

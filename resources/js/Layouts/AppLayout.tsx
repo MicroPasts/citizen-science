@@ -182,12 +182,14 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                         <LocaleSwitcher variant="light" />
                         {auth.user ? (
                             <>
-                                <Link
-                                    href="/projects/create"
-                                    className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg font-medium bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] hover:opacity-90 shadow-xs transition"
-                                >
-                                    + New Project
-                                </Link>
+                                {auth.user.can_create_projects && (
+                                    <Link
+                                        href="/projects/create"
+                                        className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg font-medium bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] hover:opacity-90 shadow-xs transition"
+                                    >
+                                        + New Project
+                                    </Link>
+                                )}
                                 <div className="flex items-center gap-2 pl-2 border-l border-[var(--theme-border)]">
                                     <Link
                                         href="/dashboard"
@@ -248,7 +250,9 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                         <Link href="/analytics" className={navLinkClass('/analytics')}>{t('nav.health', 'Health')}</Link>
                         {auth.user && (
                             <>
-                                <Link href="/projects/create" className={navLinkClass('/projects/create')}>{t('nav.new_project', '+ New Project')}</Link>
+                                {auth.user.can_create_projects && (
+                                    <Link href="/projects/create" className={navLinkClass('/projects/create')}>{t('nav.new_project', '+ New Project')}</Link>
+                                )}
                                 <button type="button" onClick={handleLogout} className="text-left px-3 py-1.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-500/10 cursor-pointer">
                                     {t('menu.sign_out', 'Sign out')}
                                 </button>

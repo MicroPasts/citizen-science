@@ -34,6 +34,8 @@ class SiteSettingsService
             'beta_enabled' => false,
             'beta_label' => 'BETA',
             'beta_message' => 'This platform is currently in public beta testing. Feedback is welcome!',
+            'invite_only_enabled' => false,
+            'invite_only_message' => 'This platform is currently in closed beta. An invite code is required to register.',
         ];
 
         try {
@@ -62,7 +64,7 @@ class SiteSettingsService
             'announcement_enabled' => (bool) ($data['announcement_enabled'] ?? false),
             'announcement_message' => trim((string) ($data['announcement_message'] ?? '')),
             'announcement_level' => in_array($data['announcement_level'] ?? 'info', ['info', 'warning', 'success'], true)
-                ? (string) $data['announcement_level']
+                ? (string) ($data['announcement_level'] ?? 'info')
                 : 'info',
             'maintenance_enabled' => (bool) ($data['maintenance_enabled'] ?? false),
             'support_enabled' => (bool) ($data['support_enabled'] ?? false),
@@ -72,6 +74,8 @@ class SiteSettingsService
             'beta_enabled' => (bool) ($data['beta_enabled'] ?? false),
             'beta_label' => trim((string) ($data['beta_label'] ?? 'BETA')) ?: 'BETA',
             'beta_message' => trim((string) ($data['beta_message'] ?? '')),
+            'invite_only_enabled' => (bool) ($data['invite_only_enabled'] ?? false),
+            'invite_only_message' => trim((string) ($data['invite_only_message'] ?? '')) ?: 'This platform is currently in closed beta. An invite code is required to register.',
         ]);
 
         Storage::disk('local')->put(

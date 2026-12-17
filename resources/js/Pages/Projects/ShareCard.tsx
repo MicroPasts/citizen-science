@@ -9,6 +9,7 @@ interface ShareCardProps {
         short_name: string;
         description: string | null;
         logo_url: string | null;
+        feature_image_url?: string | null;
         license: string;
         tasks_count: number;
         completed_tasks_count: number;
@@ -18,9 +19,17 @@ interface ShareCardProps {
     qrDownloadUrl: string;
 }
 
+const CARD_MOCKUPS = [
+    '/themes/micropasts/cards/16552786364_ebaaa1775b_z.jpg',
+    '/themes/micropasts/cards/3d-models.png',
+    '/themes/micropasts/cards/loop.jpg',
+];
+
 export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl }: ShareCardProps) {
     const [copied, setCopied] = useState(false);
     const [downloadingPng, setDownloadingPng] = useState(false);
+    const effectiveFeatureImage =
+        project.feature_image_url || CARD_MOCKUPS[project.id % CARD_MOCKUPS.length];
 
     const copyLink = async () => {
         try {
@@ -35,21 +44,48 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
     const downloadCardPng = async () => {
         setDownloadingPng(true);
         try {
+            const dpr = 2;
+            const topOffset = 160;
             const width = 1200;
-            const height = 675;
+            const height = 675 + topOffset;
             const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
+            ctx.scale(dpr, dpr);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
 
             // Card background
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, width, height);
 
-            // Top accent bar
-            ctx.fillStyle = '#2c1f6d';
-            ctx.fillRect(0, 0, width, 16);
+            // Top feature image banner
+            await new Promise<void>((resolve) => {
+                const fImg = new Image();
+                fImg.crossOrigin = 'anonymous';
+                fImg.onload = () => {
+                    const bannerH = 160;
+                    const scale = Math.max(width / fImg.width, bannerH / fImg.height);
+                    const dw = fImg.width * scale;
+                    const dh = fImg.height * scale;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(0, 0, width, bannerH);
+                    ctx.clip();
+                    ctx.drawImage(fImg, (width - dw) / 2, (bannerH - dh) / 2, dw, dh);
+                    const grad = ctx.createLinearGradient(0, 0, 0, bannerH);
+                    grad.addColorStop(0, 'rgba(0,0,0,0.1)');
+                    grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, width, bannerH);
+                    ctx.restore();
+                    resolve();
+                };
+                fImg.onerror = () => resolve();
+                fImg.src = effectiveFeatureImage;
+            });
 
             // Subtle border
             ctx.strokeStyle = '#e2e8f0';
@@ -59,18 +95,18 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
             // Left column text
             ctx.fillStyle = '#6366f1';
             ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
-            ctx.fillText('CITIZEN SCIENCE PROJECT', 72, 92);
+            ctx.fillText('CITIZEN SCIENCE PROJECT', 72, 92 + topOffset);
 
             // Project Title (wrapped)
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 46px system-ui, -apple-system, sans-serif';
             const titleLines = wrapText(ctx, project.name, 640, 2);
             titleLines.forEach((line, idx) => {
-                ctx.fillText(line, 72, 160 + idx * 56);
+                ctx.fillText(line, 72, 160 + topOffset + idx * 56);
             });
 
             // Description (wrapped)
-            const descY = 160 + titleLines.length * 56 + 24;
+            const descY = 160 + topOffset + titleLines.length * 56 + 24;
             const cleanDesc = (project.description || 'Scan the QR code to join and contribute to this open-heritage citizen science project.')
                 .replace(/[#*_`>\[\]()]/g, '')
                 .replace(/\s+/g, ' ')
@@ -84,7 +120,7 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
 
             // Metadata pills
             ctx.fillStyle = '#f1f5f9';
-            ctx.fillRect(72, 520, 640, 2);
+            ctx.fillRect(72, 520 + topOffset, 640, 2);
 
             ctx.fillStyle = '#334155';
             ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
@@ -92,15 +128,18 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
 
             ctx.fillStyle = '#2c1f6d';
             ctx.font = '18px ui-monospace, SFMono-Regular, monospace';
-            const shortUrl = contributeUrl.length > 58 ? `${contributeUrl.slice(0, 55)}…` : contributeUrl;
-            ctx.fillText(shortUrl, 72, 608);
+            ctx.font = '16px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const urlLines = wrapText(ctx, contributeUrl, 640, 2);
+            urlLines.forEach((line, idx) => {
+                ctx.fillText(line, 72, 608 + topOffset + idx * 24);
+            });
 
             // Right column QR code container
             ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(776, 86, 352, 480);
+            ctx.fillRect(776, 86 + topOffset, 352, 480);
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 2;
-            ctx.strokeRect(776, 86, 352, 480);
+            ctx.strokeRect(776, 86 + topOffset, 352, 480);
 
             // Render QR SVG onto canvas
             const svgBlob = new Blob([qrSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -108,7 +147,7 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
             await new Promise<void>((resolve, reject) => {
                 const img = new Image();
                 img.onload = () => {
-                    ctx.drawImage(img, 812, 122, 280, 280);
+                    ctx.drawImage(img, 812, 122 + topOffset, 280, 280);
                     URL.revokeObjectURL(svgUrl);
                     resolve();
                 };
@@ -122,12 +161,12 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('Scan to Contribute', 952, 460);
+            ctx.fillText('Scan to Contribute', 952, 460 + topOffset);
 
             ctx.fillStyle = '#64748b';
             ctx.font = '17px system-ui, -apple-system, sans-serif';
-            ctx.fillText('Point your phone camera', 952, 495);
-            ctx.fillText('at the QR code to start', 952, 520);
+            ctx.fillText('Point your phone camera', 952, 495 + topOffset);
+            ctx.fillText('at the QR code to start', 952, 520 + topOffset);
 
             // Trigger PNG download
             const link = document.createElement('a');
@@ -210,7 +249,14 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                     id="printable-share-card"
                     className="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-lg overflow-hidden"
                 >
-                    <div className="h-3 bg-[#2c1f6d]" />
+                    <div className="relative h-44 w-full overflow-hidden bg-[#192036]">
+                        <img
+                            src={effectiveFeatureImage}
+                            alt={project.name}
+                            className="h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+                    </div>
                     <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-[1fr_260px] gap-8 items-center">
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">

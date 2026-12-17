@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import Pagination, { type Paginated } from '../Components/Pagination';
 
@@ -45,6 +45,7 @@ export default function Dashboard({
 }: {
     projects: Paginated<DashboardProject> | DashboardProject[];
 }) {
+    const { auth } = usePage<{ auth?: { user?: { can_create_projects?: boolean } | null } }>().props;
     const projects = Array.isArray(projectsProp) ? projectsProp : projectsProp.data;
     const pagination = Array.isArray(projectsProp) ? null : projectsProp;
     const [query, setQuery] = useState('');
@@ -87,12 +88,14 @@ export default function Dashboard({
                             Build presenters, import tasks, and monitor crowdsourcing progress.
                         </p>
                     </div>
-                    <Link
-                        href="/projects/create"
-                        className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg hover:opacity-95 transition"
-                    >
-                        + New Project
-                    </Link>
+                    {auth?.user?.can_create_projects && (
+                        <Link
+                            href="/projects/create"
+                            className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg hover:opacity-95 transition"
+                        >
+                            + New Project
+                        </Link>
+                    )}
                 </div>
 
                 {/* Tight KPI Strip */}
@@ -163,12 +166,14 @@ export default function Dashboard({
                         <p className="text-sm text-slate-500 max-w-md mx-auto">
                             Create your first project to configure a presenter, import tasks, and start collecting contributions.
                         </p>
-                        <Link
-                            href="/projects/create"
-                            className="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg transition"
-                        >
-                            Create Project
-                        </Link>
+                        {auth?.user?.can_create_projects && (
+                            <Link
+                                href="/projects/create"
+                                className="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg transition"
+                            >
+                                Create Project
+                            </Link>
+                        )}
                     </div>
                 ) : filteredProjects.length === 0 ? (
                     <div className="p-10 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] text-center text-sm text-slate-500">

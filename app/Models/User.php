@@ -51,4 +51,9 @@ class User extends Authenticatable
     {
         return (bool) ($this->is_admin ?? false) || ($this->role ?? null) === 'admin';
     }
+
+    public function canCreateProjects(): bool
+    {
+        return $this->isAdmin() || ($this->role ?? null) === 'curator';
+    }
 }

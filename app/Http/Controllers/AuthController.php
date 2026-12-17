@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BetaInvite;
 use App\Models\User;
+use App\Services\SiteSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -46,25 +49,52 @@ class AuthController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    public function showRegister(): Response
+    public function showRegister(Request $request, SiteSettingsService $settings): Response
     {
-        return Inertia::render('Auth/Register');
+        $siteSettings = $settings->all();
+
+        return Inertia::render('Auth/Register', [
+            'inviteCode' => (string) $request->query('invite', ''),
+            'inviteOnly' => (bool) ($siteSettings['invite_only_enabled'] ?? false),
+            'inviteOnlyMessage' => (string) ($siteSettings['invite_only_message'] ?? ''),
+        ]);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function register(Request $request, SiteSettingsService $settings): RedirectResponse
     {
+        $inviteOnly = (bool) ($settings->all()['invite_only_enabled'] ?? false);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'marketing_opt_in' => ['sometimes', 'boolean'],
+            'invite_code' => $inviteOnly ? ['required', 'string', 'max:32'] : ['nullable', 'string', 'max:32'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-        ]);
+        $invite = null;
+        if ($inviteOnly) {
+            $invite = BetaInvite::findValid((string) $validated['invite_code'], $validated['email']);
+            if (! $invite) {
+                return back()
+                    ->withErrors(['invite_code' => 'Invalid, expired, or already-used invite code.'])
+                    ->withInput($request->except('password', 'password_confirmation'));
+            }
+        }
+
+        $user = DB::transaction(function () use ($validated, $invite) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+            ]);
+
+            if ($invite) {
+                $invite->consume();
+            }
+
+            return $user;
+        });
 
         if ($request->boolean('marketing_opt_in')) {
             app(\App\Services\MailchimpSyncService::class)->updateUserConsent(

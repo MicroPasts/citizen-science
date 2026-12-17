@@ -1,4 +1,5 @@
 import { useTranslation } from '../hooks/useTranslation';
+import ZoomableImageViewer from '../Components/ZoomableImageViewer';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 
@@ -42,6 +43,7 @@ export default function BronzeAgeIndexPresenter({ projectShortName }: { projectS
 
     const [form, setForm] = useState(INITIAL_STATE);
     const [rotation, setRotation] = useState(0);
+    const [zoom, setZoom] = useState(1);
 
     if (loading) return <div className="p-8 text-center opacity-70">Loading next index card…</div>;
     if (error) return <div className="p-6 rounded-xl bg-red-50 text-red-700">{error}</div>;
@@ -80,31 +82,18 @@ export default function BronzeAgeIndexPresenter({ projectShortName }: { projectS
 
             <div className="grid lg:grid-cols-2 gap-6 items-start">
                 {/* Sticky Image Viewer */}
-                <div className="lg:sticky lg:top-20 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Index Card
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => setRotation((r) => (r + 90) % 360)}
-                            className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                        >
-                            Rotate 90°
-                        </button>
-                    </div>
-                    <div className="overflow-hidden rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
-                        {imageUrl ? (
-                            <img
-                                src={imageUrl}
-                                alt={`Index card ${task.id}`}
-                                style={{ transform: `rotate(${rotation}deg)` }}
-                                className="max-h-[520px] w-auto object-contain transition-transform duration-200"
-                            />
-                        ) : (
+                <div className="lg:sticky lg:top-20 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm">
+                    {imageUrl ? (
+                        <ZoomableImageViewer
+                            src={imageUrl}
+                            alt={`Index card ${task.id}`}
+                            title="Index Card"
+                        />
+                    ) : (
+                        <div className="rounded-xl bg-slate-950/5 flex items-center justify-center min-h-[320px]">
                             <span className="text-xs text-slate-400">No image_url on this task</span>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Transcription Form */}

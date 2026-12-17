@@ -34,26 +34,26 @@ class MeilisearchDiscoveryTest extends TestCase
     {
         $this->requireMeilisearch();
 
-        // Intentional typo: "herbrium" instead of "herbarium"
-        $res = $this->getJson('/api/v1/discover?q=herbrium')
+        // Intentional typo: "brnze" instead of "bronze"
+        $res = $this->getJson('/api/v1/discover?q=brnze')
             ->assertOk()
             ->assertJsonPath('engine', 'meilisearch');
 
         $slugs = collect($res->json('results'))->pluck('short_name')->all();
-        $this->assertContains('demo-nhm-herbarium-specimens', $slugs);
+        $this->assertContains('demo-bronze-age-index', $slugs);
     }
 
     public function test_meilisearch_supports_faceted_template_filtering(): void
     {
         $this->requireMeilisearch();
 
-        $res = $this->getJson('/api/v1/discover?template=audio_transcription')
+        $res = $this->getJson('/api/v1/discover?template=image_classification')
             ->assertOk()
             ->assertJsonPath('engine', 'meilisearch');
 
         $slugs = collect($res->json('results'))->pluck('short_name')->all();
-        $this->assertContains('demo-audio-transcription', $slugs);
-        $this->assertNotContains('demo-nhm-herbarium-specimens', $slugs);
+        $this->assertContains('demo-image-classification', $slugs);
+        $this->assertNotContains('demo-bronze-age-index', $slugs);
     }
 
     public function test_draft_projects_are_not_searchable(): void

@@ -10,6 +10,7 @@ interface SiteSettingsProps {
     beta_enabled?: boolean;
     beta_label?: string;
     beta_message?: string;
+    invite_only_enabled?: boolean;
 }
 
 export default function SiteBanners() {
@@ -70,6 +71,33 @@ export default function SiteBanners() {
                         >
                             Manage Site Settings →
                         </Link>
+                    </div>
+                </div>
+            )}
+
+            {/* Invite-Only Mode banner for logged-in users */}
+            {siteSettings.invite_only_enabled && auth?.user && (
+                <div
+                    role="status"
+                    className="w-full bg-gradient-to-r from-[#2c1f6d] via-[#372885] to-[#2c1f6d] text-white border-b border-indigo-400/30"
+                >
+                    <div className="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider">
+                                Invite-Only
+                            </span>
+                            <span className="font-medium">
+                                This site is currently in closed beta (invite-only mode).
+                            </span>
+                        </div>
+                        {auth.user.is_admin && (
+                            <Link
+                                href="/admin/invites"
+                                className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold transition"
+                            >
+                                Manage Invites →
+                            </Link>
+                        )}
                     </div>
                 </div>
             )}
