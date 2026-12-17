@@ -483,8 +483,10 @@ export default function AdaptiveFormPresenter({
                         )}
                         {isMultiStep && safeStep < steps.length - 1 ? (
                             <button
+                                key="next-step-btn"
                                 type="button"
-                                onClick={() => {
+                                onClick={(e) => {
+                                    e.preventDefault();
                                     if (!validateFields(activeFields)) return;
                                     setCurrentStep((s) => Math.min(steps.length - 1, s + 1));
                                 }}
@@ -494,6 +496,7 @@ export default function AdaptiveFormPresenter({
                             </button>
                         ) : (
                             <button
+                                key="submit-btn"
                                 type="submit"
                                 disabled={submitting}
                                 className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
