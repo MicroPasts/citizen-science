@@ -59,6 +59,10 @@ class OpenBadgesService
      */
     public function evaluateForUser(User $user, ?Project $project = null): void
     {
+        if (Badge::count() === 0) {
+            $this->ensureStarterBadges();
+        }
+
         $totalRuns = TaskRun::where('user_id', $user->id)->count();
         $eligibleBadges = Badge::where('threshold_runs', '<=', $totalRuns)->get();
 

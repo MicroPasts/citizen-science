@@ -285,7 +285,7 @@ cp .env.example .env
 
 # 2. Boot the full stack (PHP 8.4, Nginx, PostGIS, Redis Cache, Redis Queue, Meilisearch, Horizon, Reverb)
 docker compose up -d
-
+docker compose exec app composer install --no-dev --optimize-autoloader
 # 3. Run migrations and link storage
 docker compose exec app php artisan migrate
 docker compose exec app php artisan storage:link
