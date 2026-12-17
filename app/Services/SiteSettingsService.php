@@ -34,7 +34,7 @@ class SiteSettingsService
             'beta_enabled' => false,
             'beta_label' => 'BETA',
             'beta_message' => 'This platform is currently in public beta testing. Feedback is welcome!',
-            'invite_only_enabled' => false,
+            'invite_only_enabled' => (bool) env('INVITE_ONLY_ENABLED', false),
             'invite_only_message' => 'This platform is currently in closed beta. An invite code is required to register.',
         ];
 

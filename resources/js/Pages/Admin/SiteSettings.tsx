@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
@@ -22,6 +22,7 @@ interface SiteSettingsData {
 
 export default function SiteSettings({ settings }: { settings: SiteSettingsData }) {
     const { t } = useTranslation();
+    const [activeTab, setActiveTab] = useState<'announcements' | 'maintenance_invites' | 'support'>('announcements');
     const { data, setData, post, processing } = useForm<SiteSettingsData>({
         announcement_enabled: settings.announcement_enabled ?? false,
         announcement_message: settings.announcement_message ?? '',
@@ -63,7 +64,32 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     </Link>
                 </div>
 
+                <div className="border-b border-slate-200 flex flex-wrap gap-1">
+                    {(
+                        [
+                            ['announcements', 'Announcements'],
+                            ['maintenance_invites', 'Maintenance & Invites'],
+                            ['support', 'Support'],
+                        ] as const
+                    ).map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => setActiveTab(key)}
+                            className={
+                                activeTab === key
+                                    ? 'px-4 py-2 text-xs font-semibold border-b-2 border-[#2c1f6d] text-[#2c1f6d] cursor-pointer'
+                                    : 'px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer'
+                            }
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+
                 <form onSubmit={submit} className="space-y-6">
+                    {activeTab === 'announcements' && (
+                        <>
                     {/* Global Announcement Banner */}
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
@@ -162,7 +188,11 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                         </div>
                     </section>
 
-                    {/* Maintenance Mode */}
+                        </>
+                    )}
+
+                    {activeTab === 'maintenance_invites' && (
+                    /* Maintenance Mode */
                     <section className="p-6 bg-white border border-rose-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
@@ -193,8 +223,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             />
                         </div>
                     </section>
+                    )}
 
-                    {/* Support Us Module */}
+                    {activeTab === 'support' && (
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
@@ -238,8 +269,10 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             </div>
                         </div>
                     </section>
+                    )}
 
                     {/* Closed Beta / Invite-Only Registration */}
+                    {activeTab === 'maintenance_invites' && (
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
@@ -278,6 +311,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             </Link>
                         </div>
                     </section>
+                    )}
 
                     <div className="flex justify-end">
                         <button
