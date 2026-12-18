@@ -92,7 +92,7 @@ export default function MicroPastsLayout({
                             alt={brandName}
                             className="h-9 w-auto object-contain rounded-none"
                         />
-                        <span className="text-xl font-semibold tracking-tight text-white">
+                        <span className="hidden sm:inline text-xl font-semibold tracking-tight text-white">
                             {brandName}
                         </span>
                     </Link>

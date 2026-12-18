@@ -155,7 +155,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                             <span className="w-8 h-8 rounded-lg bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] flex items-center justify-center font-bold text-sm shadow-sm">
                                 {brandName.charAt(0).toUpperCase()}
                             </span>
-                            <span className="text-lg font-bold tracking-tight">{brandName}</span>
+                            <span className="hidden sm:inline text-lg font-bold tracking-tight">{brandName}</span>
                         </Link>
                         <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
                             <Link href="/" aria-current={isCurrent('/') ? 'page' : undefined} className={navLinkClass('/')}>
