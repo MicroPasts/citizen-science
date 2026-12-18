@@ -339,7 +339,7 @@ Open **`http://localhost:8080`** in your browser.
 
 #### Backend Unit & Feature Suite (PHPUnit)
 
-Run the full PHPUnit suite (44 tests covering unit services and feature workflows) against PostgreSQL inside Docker:
+Run the full PHPUnit suite (57 tests covering unit services and feature workflows) against PostgreSQL inside Docker:
 
 ```bash
 docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php artisan test --compact
@@ -347,8 +347,10 @@ docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php art
 
 | Test File | Scope |
 | :--- | :--- |
+| `tests/Unit/ExampleTest.php` | Basic PHPUnit sanity check (`assertTrue`). |
 | `tests/Unit/TaskClaimServiceTest.php` | Atomic task-claim leases, concurrent-claimer blocking, and lease release. |
 | `tests/Unit/QueuesAndI18nTest.php` | Horizon queue guardrails, job uniqueness, and i18n locale fallback. |
+| `tests/Feature/ExampleTest.php` | Basic HTTP `/` smoke check returning HTTP 200. |
 | `tests/Feature/CrowdsourcingWorkflowTest.php` | Volunteer task assignment (`newtask`), `taskruns` submission, `userprogress`, `n_answers` retirement, and task comments. |
 | `tests/Feature/DataOutAndQaReviewTest.php` | Privacy-safe W3C `annotations.jsonld`, `tasks.json`, `task_runs.json`, `consensus-geojson`, `citation.json`, and QA Review RBAC/approval. |
 | `tests/Feature/ExternalLookupTest.php` | GeoNames & Historic England NHLE proxy validation, normalization, grade mapping, deduplication, and caching. |
@@ -369,6 +371,92 @@ docker compose exec -T -e DB_CONNECTION=pgsql -e DB_DATABASE=pybossa app php art
 | `tests/Feature/ReverbBroadcastTest.php` | `BroadcastCampaignProgressJob` and `CampaignProgressUpdated` Reverb channel/payload assertions. |
 | `tests/Feature/SiteSettingsAndMaintenanceTest.php` | Global announcement, beta banner, maintenance mode, and per-project announcements. |
 
+<details>
+<summary>Detailed breakdown of all 57 PHPUnit tests</summary>
+
+- **`tests/Unit/ExampleTest.php`**
+  - `test_that_true_is_true`: Basic PHPUnit sanity check asserting `true` is `true`.
+- **`tests/Unit/TaskClaimServiceTest.php`**
+  - `test_acquire_sets_lease_blocks_concurrent_claimer_and_release_clears_it`: Verifies `TaskClaimService::acquire()` sets a future `claimed_until` lease, blocks a second claimer while active, and `release()` clears the lease so another volunteer can claim it.
+- **`tests/Unit/QueuesAndI18nTest.php`**
+  - `test_redis_retry_after_exceeds_longest_horizon_job_timeout`: Ensures `queue.connections.redis.retry_after` exceeds Horizon's longest supervisor timeout (`supervisor-low`) and verifies supervisor queue assignments (`critical`, `default`, `low`).
+  - `test_ingestion_and_consensus_jobs_implement_should_be_unique_and_route_to_expected_queues`: Confirms all 8 ingestion, enrichment, search, mask, IIIF, museum, and snapshot jobs implement `ShouldBeUnique` and target their expected queues.
+  - `test_project_translated_resolves_locale_with_fallback`: Tests `Project::translated()` and `availableLocales()` for exact locale matches, missing field fallback to `default_locale`, and unknown locale fallback.
+- **`tests/Feature/ExampleTest.php`**
+  - `test_the_application_returns_a_successful_response`: Verifies `GET /` returns HTTP 200.
+- **`tests/Feature/CrowdsourcingWorkflowTest.php`**
+  - `test_volunteer_can_claim_task_submit_run_track_progress_and_retire_task`: Walks through `/userprogress` (0/1), `/newtask`, submitting a valid `/api/v1/taskruns` entry, `/userprogress` (1/1), and verifying the task is retired once `n_answers` is reached.
+  - `test_authenticated_user_can_post_and_list_task_comments`: Confirms an authenticated user can post a comment via `POST /api/v1/tasks/{id}/comments` and retrieve it from `GET /api/v1/tasks/{id}/comments`.
+- **`tests/Feature/DataOutAndQaReviewTest.php`**
+  - `test_standards_native_data_out_endpoints_return_valid_privacy_safe_payloads`: Verifies `tasks.json`, `task_runs.json`, W3C `annotations.jsonld` (`AnnotationCollection`), `consensus-geojson` (`FeatureCollection`), and `citation.json` return valid payloads without leaking contributor IP addresses.
+  - `test_qa_review_console_and_approval_enforce_rbac_and_complete_task`: Ensures strangers get 403 on `/projects/{slug}/qa` and approval, while the project owner can approve consensus, mark the task `completed`, and persist a QA-approved `Result`.
+- **`tests/Feature/ExternalLookupTest.php`**
+  - `test_geonames_lookup_handles_short_queries_and_missing_username`: Verifies 1-character GeoNames queries return empty results and unconfigured/`demo` usernames return `missing_username`.
+  - `test_geonames_lookup_proxies_normalizes_and_caches_results`: Mocks GeoNames `searchJSON`, checks result normalization (`geonameId`, `uri`), and confirms repeat queries hit cache with only 1 outbound HTTP call.
+  - `test_nhle_lookup_queries_arcgis_maps_grades_and_caches`: Mocks Historic England ArcGIS layers `0`, `6`, and `7`, verifying deduplication by `ListEntry`, listing status mapping (`Grade II*`, `Scheduled Monument`), and response caching.
+- **`tests/Feature/ClassroomAndCommunityTest.php`**
+  - `test_classroom_creation_join_code_view_and_csv_export`: Tests classroom creation with an 8-character join code, outsider 403, student joining via `/classrooms/join`, student view access, and teacher CSV export.
+  - `test_openbadges_issuer_and_community_routes_work`: Verifies `/leaderboard`, `/analytics`, and `/api/v1/openbadges/issuer.json` (`type: Issuer`) return HTTP 200.
+- **`tests/Feature/ProductionHardeningTest.php`**
+  - `test_public_and_auth_routes_render_successfully`: Smoke-checks `/`, `/docs`, `/login`, `/register`, and `/forgot-password` return HTTP 200.
+  - `test_task_run_validation_enforces_required_fields_options_and_strips_xss`: Confirms `POST /api/v1/taskruns` rejects missing required fields (422), rejects invalid select options (422), and strips `<script>` tags from valid text inputs.
+  - `test_co_creators_can_manage_shared_project_while_strangers_cannot`: Verifies strangers are blocked from `/projects/{slug}/manage` while an added collaborator (`coCreator`) is granted access.
+  - `test_admin_user_export_is_audited_and_blocked_for_non_admins`: Confirms non-admins get 403 on `/admin/users/export/json`, while admins can export and an `AuditLog` (`users.export.json`) is recorded.
+  - `test_mfa_challenge_intercepts_login_and_admin_can_revoke_device`: Tests login redirection to `/two-factor-challenge`, completing login with a recovery code, and admin MFA revocation via `/admin/users/{id}/revoke-mfa`.
+- **`tests/Feature/MeilisearchDiscoveryTest.php`**
+  - `test_discover_page_and_api_use_live_meilisearch_engine`: Verifies `/discover` and `/api/v1/discover` return results from the live `meilisearch` engine (skipped if `SCOUT_DRIVER != meilisearch`).
+  - `test_meilisearch_supports_typo_tolerant_search`: Queries `?q=brnze` and asserts `demo-bronze-age-index` is returned (skipped if `SCOUT_DRIVER != meilisearch`).
+  - `test_meilisearch_supports_faceted_template_filtering`: Queries `?template=image_classification` and verifies facet filtering includes `demo-image-classification` and excludes `demo-bronze-age-index` (skipped if `SCOUT_DRIVER != meilisearch`).
+  - `test_draft_projects_are_not_searchable`: Asserts `Project::shouldBeSearchable()` is `false` for unpublished drafts and `true` for published public projects.
+  - `test_discover_api_falls_back_to_pgsql_when_meilisearch_is_not_configured`: Sets `scout.driver` to `collection` and verifies `/api/v1/discover` falls back to `pgsql-fallback`.
+- **`tests/Feature/InstanceSetupTest.php`**
+  - `test_setup_page_is_accessible_when_no_admin_exists`: Verifies `GET /setup` returns 200 when no admin user exists.
+  - `test_web_setup_creates_admin_saves_settings_and_locks_setup`: Submits `/setup`, verifies admin creation and `InstanceSetupService` state, and confirms `/setup` redirects/returns 403 afterward.
+  - `test_artisan_install_command_initializes_instance`: Runs `citsci:install` to create an admin (exit code 0) and verifies re-running without `--force` exits with code 1.
+- **`tests/Feature/ProjectSurveyTest.php`**
+  - `test_survey_triggers_at_milestone_records_response_and_exports_json_and_csv`: Configures a project survey at milestone `1`, checks `/survey/check` before and after 1 task run, submits a response, confirms no re-prompt, blocks non-owner export (403), and verifies owner JSON/CSV exports.
+- **`tests/Feature/TemplateDiscoveryTest.php`**
+  - `test_templates_are_auto_discovered_from_disk_and_served_by_api`: Confirms `PresenterTemplateRegistry` discovers at least 13 templates from disk and `/api/v1/templates` serves them.
+  - `test_admin_can_enable_and_disable_templates_case_by_case`: Blocks non-admins from toggling templates (403) and verifies an admin can disable `audio_transcription` and remove it from `/api/v1/templates`.
+- **`tests/Feature/AdminImpersonationTest.php`**
+  - `test_admin_can_impersonate_user_and_leave_with_audit_logs`: Blocks non-admin impersonation (403), lets an admin impersonate a volunteer, and restores the admin on `/impersonate/leave` while recording `users.impersonate.start` and `users.impersonate.stop` audit logs.
+- **`tests/Feature/AzureConfigurationTest.php`**
+  - `test_azure_blob_storage_disk_and_entra_id_service_are_configured`: Checks `filesystems.disks.azure` (`azure-storage-blob`) and `services.azure` keys and callback path.
+  - `test_azure_oauth_redirect_handles_unconfigured_credentials_gracefully`: Verifies `/auth/azure/redirect` redirects to `/login` with an error flash when Azure credentials are unset.
+- **`tests/Feature/BadgeAwardEmailTest.php`**
+  - `test_users_are_opted_out_of_badge_emails_by_default`: Confirms `badge_email_opt_in` and `marketing_opt_in` default to `false` and no badge email is sent on award.
+  - `test_user_can_opt_in_and_out_and_receives_localized_badge_award_email`: Opts a French-locale user into badge emails, triggers `first-contribution`, asserts `BadgeAwardedNotification` is sent in `fr`, and verifies opting back out.
+- **`tests/Feature/BetaInviteTest.php`**
+  - `test_open_registration_works_when_invite_only_is_disabled`: Confirms `/register` creates a user without an invite code when invite-only mode is off.
+  - `test_registration_requires_valid_invite_when_invite_only_is_enabled`: Verifies `/register` fails with `invite_code` validation error when invite-only mode is enabled and no code is supplied.
+  - `test_registration_succeeds_with_valid_invite_and_consumes_it`: Registers with a case-insensitive valid invite code (`max_uses = 1`) and asserts `uses_count` increments and `isValid()` becomes `false`.
+  - `test_email_restricted_invite_rejects_different_email`: Ensures an invite bound to `alice@example.com` rejects registration by `bob@example.com`.
+  - `test_revoked_and_expired_invites_are_rejected`: Confirms both revoked and expired invite codes fail registration with `invite_code` errors.
+  - `test_admin_can_toggle_invite_only_and_manage_invites`: Blocks non-admins from `/admin/invites` (403) and lets an admin enable invite-only mode, create an invite, and revoke it.
+  - `test_admin_can_update_invite_only_settings_from_invites_tab`: Blocks non-admins from `/admin/invites/settings` (403) and lets an admin update `invite_only_enabled` and `invite_only_message`.
+  - `test_only_admins_and_curators_can_create_projects`: Verifies volunteers get 403 on `/projects/create` and `POST /projects`, while curators and admins can access `/projects/create`.
+  - `test_invite_only_mode_restricts_guests_to_closed_beta_home_and_allows_authenticated_users`: Confirms guests see `ClosedBetaHome` on `/` and are redirected from `/discover` and `/leaderboard`, while `/login`, `/register`, and authenticated users' pages work normally.
+  - `test_guest_can_request_an_invite_which_emails_admin_email`: Submits `POST /invite-request` in invite-only mode and asserts redirect with a `success` session message.
+- **`tests/Feature/MailingListGdprTest.php`**
+  - `test_registration_records_explicit_gdpr_opt_in_and_syncs_mailchimp_double_opt_in`: Registers with `marketing_opt_in = true`, verifies consent timestamp/source/text are saved, and asserts a Mailchimp `PUT` (`status: pending`) is sent.
+  - `test_registration_defaults_to_opted_out_when_checkbox_unchecked`: Registers without `marketing_opt_in`, confirming `marketing_opt_in` stays `false` and no Mailchimp HTTP request is sent.
+  - `test_user_can_withdraw_consent_in_settings_and_sync_unsubscribed_to_mailchimp`: Posts `marketing_opt_in = false` to `/settings/marketing-preferences`, records `marketing_unsubscribed_at`, and asserts a Mailchimp `PUT` (`status: unsubscribed`) is sent.
+- **`tests/Feature/ProjectResetTestRunsTest.php`**
+  - `test_owner_can_test_draft_project_and_clear_test_task_runs_while_stranger_cannot`: Verifies only the owner can access `/contribute` on a draft project and `DELETE /projects/{slug}/task-runs/reset`, clearing `TaskRun` and `Result` rows, resetting `Task` state to `ongoing`, and logging `project.task_runs.reset`.
+- **`tests/Feature/ProjectShareCardTest.php`**
+  - `test_public_project_share_card_and_qr_svg_download_work`: Confirms `/projects/{slug}/share-card` returns 200 and `/share-card/qr.svg` returns an `image/svg+xml` `<svg>` payload.
+  - `test_draft_project_share_card_is_restricted_to_owner_and_admin`: Blocks guests and strangers (403) from a draft project's share card and QR SVG while allowing the owner.
+- **`tests/Feature/PulseAccessTest.php`**
+  - `test_only_admins_can_access_pulse`: Confirms volunteers get 403 on `/pulse` while admins receive HTTP 200.
+- **`tests/Feature/ReverbBroadcastTest.php`**
+  - `test_broadcast_campaign_progress_job_dispatches_reverb_event_with_counts`: Runs `BroadcastCampaignProgressJob` and asserts `CampaignProgressUpdated` broadcasts on `campaign.{id}` as `campaign.progress` with accurate task counts and `progress_percent`.
+  - `test_admin_reverb_status_page_is_gated_to_admins`: Ensures volunteers get 403 on `/admin/reverb` while admins render the `Admin/Reverb` Inertia page.
+- **`tests/Feature/SiteSettingsAndMaintenanceTest.php`**
+  - `test_admin_can_configure_global_announcement_beta_banner_and_maintenance_mode`: Blocks non-admins from `/admin/site-settings` (403), lets an admin enable maintenance mode and banners, verifies guests/volunteers get 503 on `/` while `/login` remains reachable, and confirms admins bypass maintenance mode.
+  - `test_project_owner_can_set_per_project_announcement`: Confirms a project owner can `PATCH` `announcement_message` and `announcement_level` on their project.
+
+</details>
+
 #### Browser End-to-End Suite (Playwright)
 
 Requires Node.js 20+ and the application running at `http://localhost:8080` (or set `E2E_BASE_URL`):
@@ -379,6 +467,16 @@ npm run test:e2e
 ```
 
 Covers public page rendering without JS errors (`/`, `/discover`, `/docs`, `/leaderboard`), user registration → dashboard → security settings → classrooms navigation, and `/api/v1/templates` + OpenBadges API checks (`tests/e2e/smoke.spec.ts`). Both PHPUnit and Playwright E2E run automatically in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+<details>
+<summary>Detailed breakdown of all 3 Playwright E2E tests</summary>
+
+- **`tests/e2e/smoke.spec.ts`**
+  - `home, discover, docs, and leaderboard render without JS errors`: Visits `/`, `/discover`, `/docs`, and `/leaderboard`, asserting HTTP status `< 400`, non-empty `body`, and zero uncaught `pageerror` exceptions.
+  - `registration, dashboard access, and logout flow`: Registers a new user at `/register`, waits for redirect, and verifies `/dashboard`, `/settings/security`, and `/classrooms` load at their expected URLs.
+  - `API templates and OpenBadges issuer endpoints return valid JSON`: Requests `/api/v1/templates` and `/api/v1/openbadges/issuer.json`, asserting OK responses and `type === 'Issuer'` on the OpenBadges issuer payload.
+
+</details>
 
 ### Optional OAuth & Theme Environment Variables
 
@@ -540,11 +638,34 @@ If you are deploying directly on a Linux server (Ubuntu/Debian) without Docker:
 
 ### Docker Compose (`docker-compose.prod.yml`)
 ```bash
-git pull origin main
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec app php artisan migrate --force
-docker compose -f docker-compose.prod.yml exec app php artisan optimize
-docker compose -f docker-compose.prod.yml exec app php artisan horizon:terminate
+set -euo pipefail
+
+COMPOSE="docker compose -f docker-compose.prod.yml"
+
+# 1. Backup DB
+$COMPOSE exec -T db mysqldump -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" > "backups/db_$(date +%F_%H%M%S).sql"
+
+# 2. Update code cleanly
+git fetch origin main
+git pull --ff-only origin main
+
+# 3. Ensure no stale Vite hot-reload marker
+rm -f public/hot
+
+# 4. Build frontend assets (if not already done inside the app Dockerfile)
+$COMPOSE run --rm --no-deps node npm ci
+$COMPOSE run --rm --no-deps node npm run build
+
+# 5. Rebuild & start containers
+$COMPOSE up -d --build --wait
+
+# 6. Migrate, re-cache, and cycle Horizon
+$COMPOSE exec -T app php artisan migrate:status
+$COMPOSE exec -T app php artisan migrate --force
+$COMPOSE exec -T app php artisan optimize:clear
+$COMPOSE exec -T app php artisan optimize
+$COMPOSE exec -T app php artisan horizon:terminate
+$COMPOSE exec -T app php artisan horizon:status || true
 ```
 
 ### Bare-Metal Linux (Nginx + PHP-FPM)
