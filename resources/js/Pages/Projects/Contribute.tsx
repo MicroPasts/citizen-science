@@ -29,13 +29,40 @@ interface ContributeProject {
     } | null;
 }
 
-export default function Contribute({ project, projectCompleted }: { project: ContributeProject; projectCompleted: boolean }) {
+interface CompletedSample {
+    id: number;
+    info: Record<string, unknown> | null;
+    submissions: { id: number; info: Record<string, unknown> | null }[];
+    qaApproved: boolean;
+    consensus: Record<string, unknown> | null;
+}
+
+function RecordFields({ fields }: { fields: Record<string, unknown> | null }) {
+    if (!fields || Object.keys(fields).length === 0) {
+        return <p className="text-sm text-slate-500">No details available.</p>;
+    }
+
+    return (
+        <dl className="space-y-2">
+            {Object.entries(fields).map(([key, value]) => (
+                <div key={key}>
+                    <dt className="text-xs font-semibold text-slate-600 break-words">{key.replace(/[_-]/g, ' ')}</dt>
+                    <dd className="text-sm text-slate-900">
+                        <pre className="font-sans whitespace-pre-wrap break-words">{value !== null && typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '—')}</pre>
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+export default function Contribute({ project, projectCompleted, completedSamples }: { project: ContributeProject; projectCompleted: boolean; completedSamples: CompletedSample[] }) {
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
 
     useEffect(() => {
         const handleSubmission = (event: Event) => {
             if ((event as CustomEvent<{ projectShortName: string }>).detail?.projectShortName === project.short_name) {
-                router.reload({ only: ['projectCompleted'] });
+                router.reload({ only: ['projectCompleted', 'completedSamples'] });
             }
         };
         window.addEventListener('citsci:task-submitted', handleSubmission);
@@ -186,6 +213,7 @@ export default function Contribute({ project, projectCompleted }: { project: Con
                 {/* Main Presenter Stage */}
                 <div id="tour-presenter-stage">
                     {projectCompleted ? (
+                        <>
                         <section aria-labelledby="project-complete-heading" className="overflow-hidden border border-indigo-200 bg-white shadow-sm">
                             <div className="grid md:grid-cols-2">
                                 <div className="relative flex min-h-56 items-center justify-center overflow-hidden bg-indigo-950">
@@ -220,6 +248,59 @@ export default function Contribute({ project, projectCompleted }: { project: Con
                                 </div>
                             </div>
                         </section>
+                        <section aria-labelledby="completed-samples-heading" className="mt-6 border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                            <h2 id="completed-samples-heading" className="text-xl font-bold text-slate-900">A sample of completed records</h2>
+                            <p className="mt-2 text-sm text-slate-600">Up to three tasks and their volunteer submissions are shown. Individual submissions can differ from the reviewed consensus.</p>
+                            {completedSamples.length === 0 ? (
+                                <p className="mt-4 text-sm text-slate-500">No completed records with submissions are available yet.</p>
+                            ) : (
+                                <div className="mt-4 space-y-4">
+                                    {completedSamples.map((sample) => {
+                                        const title = typeof sample.info?.title === 'string' ? sample.info.title : typeof sample.info?.question === 'string' ? sample.info.question : `Task #${sample.id}`;
+                                        const imageUrl = [sample.info?.image_url, sample.info?.url_b, sample.info?.url_m]
+                                            .find((url): url is string => typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(url));
+                                        return (
+                                            <article key={sample.id} className="border border-slate-200 p-4 space-y-4">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <h3 className="font-semibold text-slate-900 break-words">{title}</h3>
+                                                    <span className={`border px-2 py-1 text-xs font-semibold ${sample.qaApproved ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                                                        {sample.qaApproved ? 'Consensus QA approved' : 'Not QA reviewed'}
+                                                    </span>
+                                                </div>
+                                                {!sample.qaApproved && <p className="text-sm text-amber-900">These submissions have not been reviewed and may be inaccurate.</p>}
+                                                <div className={`grid gap-4 ${imageUrl ? 'md:grid-cols-2' : ''}`}>
+                                                    {imageUrl && <img src={imageUrl} alt="" loading="lazy" className="max-h-64 w-full object-contain" />}
+                                                    <div className="min-w-0 space-y-3">
+                                                        <details className="border border-slate-200 bg-slate-50 p-3">
+                                                            <summary className="cursor-pointer text-sm font-semibold text-indigo-800">
+                                                                Volunteer submissions ({sample.submissions.length})
+                                                            </summary>
+                                                            <div className="mt-3 space-y-3">
+                                                                {sample.submissions.map((submission, index) => (
+                                                                    <div key={submission.id} className="border border-slate-200 bg-white p-3">
+                                                                        <p className="mb-2 text-xs font-semibold text-slate-600">Submission {index + 1}</p>
+                                                                        <RecordFields fields={submission.info} />
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </details>
+                                                        <details className="border border-slate-200 bg-slate-50 p-3">
+                                                            <summary className="cursor-pointer text-sm font-semibold text-indigo-800">Task details</summary>
+                                                            <div className="mt-3 border border-slate-200 bg-white p-3"><RecordFields fields={sample.info} /></div>
+                                                        </details>
+                                                    </div>
+                                                </div>
+                                                {sample.qaApproved && sample.consensus && <div>
+                                                    <h4 className="mb-2 text-sm font-semibold text-slate-800">Reviewed consensus</h4>
+                                                    <RecordFields fields={sample.consensus} />
+                                                </div>}
+                                            </article>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </section>
+                        </>
                     ) : (
                         <PresenterRenderer
                             projectShortName={project.short_name}

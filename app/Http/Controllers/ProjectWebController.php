@@ -16,6 +16,8 @@ use App\Jobs\RunTaskImporter;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
+use App\Models\Task;
+use App\Models\TaskRun;
 use App\Models\User;
 use App\Services\PresenterTemplateRegistry;
 use Illuminate\Http\RedirectResponse;
@@ -619,10 +621,42 @@ class ProjectWebController extends Controller
             'This project is restricted to invited contributors or project administrators.'
         );
 
+        $projectCompleted = $project->tasks()->exists()
+            && ! $project->tasks()->where('state', '!=', 'completed')->exists();
+
         return Inertia::render('Projects/Contribute', [
             'project' => $project,
-            'projectCompleted' => fn () => $project->tasks()->exists()
-                && ! $project->tasks()->where('state', '!=', 'completed')->exists(),
+            'projectCompleted' => $projectCompleted,
+            'completedSamples' => fn () => $projectCompleted
+                ? $project->tasks()
+                    ->where('state', 'completed')
+                    ->whereHas('taskRuns', fn ($query) => $query->where('project_id', $project->id))
+                    ->select(['id', 'info'])
+                    ->with([
+                        'taskRuns' => fn ($query) => $query->where('project_id', $project->id)
+                            ->select(['id', 'task_id', 'info'])->orderBy('id'),
+                        'results' => fn ($query) => $query->where('project_id', $project->id)
+                            ->select(['id', 'task_id', 'info'])->latest('id')->limit(1),
+                    ])
+                    ->orderBy('id')
+                    ->limit(3)
+                    ->get()
+                    ->map(function (Task $task): array {
+                        $result = $task->results->first();
+                        $qaApproved = data_get($result?->info, 'qa_approved') === true;
+
+                        return [
+                            'id' => $task->id,
+                            'info' => $task->info,
+                            'submissions' => $task->taskRuns->map(fn (TaskRun $run) => [
+                                'id' => $run->id,
+                                'info' => $run->info,
+                            ]),
+                            'qaApproved' => $qaApproved,
+                            'consensus' => $qaApproved ? data_get($result?->info, 'consensus') : null,
+                        ];
+                    })
+                : [],
         ]);
     }
 
