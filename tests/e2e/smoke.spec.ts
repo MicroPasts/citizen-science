@@ -55,4 +55,17 @@ test.describe('MicroPasts CitSci — Public & Auth Smoke E2E', () => {
         const issuer = await issuerRes.json();
         expect(issuer.type).toBe('Issuer');
     });
+
+    test('installation guide serves generated pages', async ({ request }) => {
+        const index = await request.get('/install-guide');
+        expect(index.ok()).toBeTruthy();
+        const indexHtml = await index.text();
+        expect(indexHtml).toContain('Quick Start (Docker)');
+        expect(indexHtml).toContain('href="/install-guide/production.html"');
+
+        const productionUrl = new URL('/install-guide/production.html', index.url());
+        const production = await request.get(productionUrl.toString());
+        expect(production.ok()).toBeTruthy();
+        expect(await production.text()).toContain('Migrating an existing production installation to persistent storage');
+    });
 });

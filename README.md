@@ -13,6 +13,7 @@ It connects museum APIs, IIIF manifests, Linked Art JSON-LD, 3D photogrammetry m
 
 - [System Architecture](#system-architecture)
 - [Platform Capabilities](#platform-capabilities)
+- [Trust Boundaries](#trust-boundaries)
 - [Built-in Presenter Templates](#built-in-presenter-templates)
   - [Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)](#configurable-presenter-studio-fields-adaptiveformpresenter)
   - [Creating a New Presenter Template (Preset)](#creating-a-new-presenter-template-preset)
@@ -94,7 +95,7 @@ flowchart TB
 | **Consensus & Spatial** | Two-Tier Consensus Reducers | PostGIS `ST_ClusterDBSCAN` spatial clustering (`PostgisSpatialReducer`) on Horizon `critical` queue + optional stateless Python sidecar (`HttpPythonReducerClient`) with local fallback. |
 | **2D / 3D Heritage Viewers** | Native MicroPasts React Ecosystem | `@micropasts/iiif-viewer@1.0.27` with native W3C `rectangle` / `polygon` / `point` annotation (`annotate`, `getAnnotations()`, `getAnnotationPage()`) and a `minimalControls` zoom/rotate mode (`IiifMinimalViewer`); Shadow DOM-isolated `@micropasts/glb-model-viewer` (W3C 3D annotations) & `@micropasts/splat-viewer`. |
 | **Adaptive Forms & Maps** | Visual Studio, Multi-Step Forms & Validation | Declarative JSON schema templates with drag-and-drop field reordering, collapsible `select`/`radio`/`multiselect` choice chips, visual `GeoMapPicker` centre/zoom/basemap settings, multi-step wizard tabs, and client + server-side required-field validation & anti-XSS sanitization. |
-| **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` runs once per newly imported task in Horizon: opt-in **Gemini Vision HTR** (`ocr_draft`), **Gemini Vision Archival Caption & Tags**, or external HTR/CV webhooks (Transkribus / eScriptorium / Python). |
+| **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` supports **Gemini Vision HTR** (`ocr_draft`) and archival captions and tags. External HTR/CV webhook configuration has a current limitation described under [Trust Boundaries](#trust-boundaries). |
 | **Project Governance** | Visibility, Invitations & Co-Creators | `public`, `unlisted`, `invite_only` (email allowlist), and `draft` modes; shared ownership via `project_collaborators`; Markdown descriptions & goals; per-project Driver.js tour builder; safe uploaded project logos; paginated **Tasks & Data** JSON inspector. |
 | **QA & Consensus Review** | Curator Review Console | `/projects/{slug}/qa` compares volunteer runs side-by-side, lets owners/co-creators/moderators edit consensus JSON, approve, and mark tasks complete. |
 | **Education** | Classrooms & Service-Learning | `/classrooms` cohorts with 8-character join codes, per-student progress against a target task count, and participation CSV export. |
@@ -109,6 +110,33 @@ flowchart TB
 | **Support Us & Sponsorships** | Optional Donation Tiers & Open Badges | Toggleable in **Admin → Site Settings** (`support_enabled`); when enabled, renders a home-page banner strip, `/support` page with 4 tiers, automated `POST /webhooks/support` badge issuance (`SUPPORT_WEBHOOK_SECRET`), and the **Grant Badge** action in `/admin/users`. |
 | **Observability** | Local Dev & Queue Monitoring | Laravel Telescope (`/telescope`) and Horizon (`/horizon`) gated to admins, Laravel Debugbar (local only), and isolated cache vs. queue Redis instances. |
 | **Operations** | Production Docker, CI & Backups | Multi-stage `Dockerfile.prod`, `docker-compose.prod.yml`, GitHub Actions CI with PostGIS, S3/R2 storage via Flysystem, and scheduled `citsci:backup-db` gzipped `pg_dump` backups. |
+
+---
+
+## Trust Boundaries
+
+- **Custom HTML:** `custom_html` executes project-supplied scripts in an iframe
+  sandbox with `allow-scripts`, but without `allow-same-origin`. Scripts can
+  access the task data provided to them and make network requests permitted by
+  the browser. Restrict who can author presenters, review their code, and
+  deploy a tested CSP that limits scripts and outbound destinations. The
+  current parent message handler does not validate the message sender; do not
+  treat the iframe sandbox alone as a complete trust boundary.
+- **External enrichment:** project-configured HTR/CV endpoints and image URLs
+  cross a server-side network boundary and may expose task data to external
+  providers. Use approved HTTPS destinations and enforce egress restrictions
+  outside the application, including appropriate controls on private/internal
+  addresses and redirects. The current webhook path has an option-name
+  mismatch, so the configured webhook is not invoked through
+  `CompositePreEnricher`; verify this integration before relying on it.
+- **API keys:** per-user Flickr and museum API keys are passed in queued job
+  payloads and may persist in Redis or failed-job records. Restrict access to
+  queues, logs, backups and monitoring; use least-privilege keys, redact
+  sensitive data, and rotate exposed keys. Keep server-wide secrets in a
+  secret manager or protected environment, not source control.
+
+These are deployment recommendations, not claims that CSP, egress filtering or
+secret redaction are already enforced by the application.
 
 ---
 
@@ -211,7 +239,7 @@ Templates are auto-discovered at build time — no registry or PHP changes are n
 | **IIIF Change Discovery** | Activity Streams `OrderedCollection` | Incremental sync of updated institutional manifests. |
 | **Linked Art** | Single URL or batch JSON-LD folder upload | Parses CIDOC-CRM / Linked Art object records into tasks. |
 | **Structured Files & Lists** | CSV, JSON, Google Sheets, Image URL Lists, Generic JSON API | Instant browser upload or URL ingestion with optional `TaskPreEnricher` hook. |
-| **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time (never stored), falls back to `FLICKR_API_KEY`. |
+| **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time, or `FLICKR_API_KEY`; queued job payloads can retain supplied keys. |
 | **Legacy Import** | `LegacyMicroPastsProjectAdapter` | Imports legacy PyBossa / MicroPasts `project.json` + `tasks.json` bundles. |
 
 ### Migrating legacy task runs
@@ -295,6 +323,12 @@ Background work is routed across **three isolated Horizon supervisors** (`config
 ## Quick Start (Docker)
 
 MicroPasts CitSci ships as a **clean, empty system** by default. After running migrations, complete first-run configuration either in your browser at **`/setup`** or via the CLI installer (`php artisan citsci:install`).
+
+The static [installation guide](/install-guide/) is generated from this README
+when frontend assets are built or the Vite development server starts. Run
+`npm run build` after editing this README to refresh it; production Docker builds
+include the generated pages. The guide is publicly served as static files,
+outside Laravel authentication and maintenance middleware.
 
 ```bash
 # 1. Copy environment file and adjust secrets/OAuth keys as needed
@@ -403,16 +437,19 @@ not cached so the test database environment overrides are used.
 # Install development dependencies if the app was installed with --no-dev.
 docker compose exec -T app composer install
 
-docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" micropasts_cit_sci_test'
+docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" micropasts_cit_sci_test' &&
 docker compose exec -T -e APP_ENV=testing -e DB_CONNECTION=pgsql -e DB_HOST=postgres \
   -e DB_PORT=5432 -e DB_DATABASE=micropasts_cit_sci_test -e DB_URL= \
   -e SCOUT_DRIVER=collection -e CACHE_STORE=array -e QUEUE_CONNECTION=sync \
-  -e SESSION_DRIVER=array app php artisan migrate --force --no-interaction
+  -e SESSION_DRIVER=array app php artisan migrate --force --no-interaction &&
 docker compose exec -T -e DB_CONNECTION=pgsql -e DB_HOST=postgres -e DB_PORT=5432 \
   -e DB_DATABASE=micropasts_cit_sci_test -e DB_URL= -e SCOUT_DRIVER=collection \
   app php artisan test --compact
+```
 
-# Only after confirming this is the disposable database you created:
+Only after confirming this is the disposable database you created, remove it:
+
+```bash
 docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" micropasts_cit_sci_test'
 ```
 
@@ -420,128 +457,9 @@ The collection driver skips tests requiring a live Meilisearch index. Those test
 need a separately configured Meilisearch instance and indexed demo fixtures.
 Pass a test path or `--filter=...` to run a focused subset.
 
-Selected test coverage:
-
-| Test File | Scope |
-| :--- | :--- |
-| `tests/Unit/ExampleTest.php` | Basic PHPUnit sanity check (`assertTrue`). |
-| `tests/Unit/TaskClaimServiceTest.php` | Atomic task-claim leases, concurrent-claimer blocking, and lease release. |
-| `tests/Unit/QueuesAndI18nTest.php` | Horizon queue guardrails, job uniqueness, and i18n locale fallback. |
-| `tests/Feature/ExampleTest.php` | Basic HTTP `/` smoke check returning HTTP 200. |
-| `tests/Feature/CrowdsourcingWorkflowTest.php` | Volunteer task assignment (`newtask`), `taskruns` submission, `userprogress`, `n_answers` retirement, and task comments. |
-| `tests/Feature/DataOutAndQaReviewTest.php` | Privacy-safe W3C `annotations.jsonld`, `tasks.json`, `task_runs.json`, `consensus-geojson`, `citation.json`, and QA Review RBAC/approval. |
-| `tests/Feature/ExternalLookupTest.php` | GeoNames & Historic England NHLE proxy validation, normalization, grade mapping, deduplication, and caching. |
-| `tests/Feature/ClassroomAndCommunityTest.php` | Classrooms, 8-character join codes, CSV export, leaderboard/analytics, and OpenBadges 2.0 issuer JSON-LD. |
-| `tests/Feature/ProductionHardeningTest.php` | Auth/MFA challenge & admin revocation, co-creator RBAC, audited exports, and task-run validation & XSS stripping. |
-| `tests/Feature/MeilisearchDiscoveryTest.php` | Discover completion counts, active public-project template filters, PostgreSQL fallback, and live Meilisearch search and facets. |
-| `tests/Feature/LegacyTaskRunImportTest.php` | Separate uploads, ID mappings, anonymous users, safe retries, atomic failures, and completion reconciliation. |
-| `tests/Feature/PageMetadataTest.php` | Crawler and Inertia metadata, project images, escaping, reset-token privacy, and special page titles. |
-| `tests/Feature/InstanceSetupTest.php` | First-run `/setup` wizard and `citsci:install` lockouts. |
-| `tests/Feature/ProjectSurveyTest.php` | Per-project demographic survey triggers and exports. |
-| `tests/Feature/TemplateDiscoveryTest.php` | Presenter template auto-discovery and admin governance. |
-| `tests/Feature/AdminImpersonationTest.php` | Admin user impersonation start/leave flow and audit logging. |
-| `tests/Feature/AzureConfigurationTest.php` | Azure Blob Storage disk, Entra ID OAuth config, and unconfigured redirect handling. |
-| `tests/Feature/BadgeAwardEmailTest.php` | Badge award email opt-out default, opt-in/out toggling, and localized email delivery. |
-| `tests/Feature/BetaInviteTest.php` | Invite-only registration, invite management, `ClosedBetaHome` guest restriction, invite requests, and curator/admin project creation. |
-| `tests/Feature/MailingListGdprTest.php` | GDPR marketing opt-in at registration, opt-out default, and Mailchimp double opt-in/unsubscribe sync. |
-| `tests/Feature/ProjectResetTestRunsTest.php` | Completion state for the celebration and owner draft-project testing/reset access. |
-| `tests/Feature/ProjectShareCardTest.php` | Public project share card and QR SVG download, plus owner/admin restriction on drafts. |
-| `tests/Feature/PulseAccessTest.php` | Admin-only access control for Laravel Pulse. |
-| `tests/Feature/ReverbBroadcastTest.php` | List and import notifications, private channel authorization, transaction rollback, coalesced statistics, and campaign progress broadcasts. |
-| `tests/Feature/SiteSettingsAndMaintenanceTest.php` | Global announcement, beta banner, maintenance mode, and per-project announcements. |
-
-<details>
-<summary>Detailed breakdown of selected PHPUnit tests</summary>
-
-- **`tests/Unit/ExampleTest.php`**
-  - `test_that_true_is_true`: Basic PHPUnit sanity check asserting `true` is `true`.
-- **`tests/Unit/TaskClaimServiceTest.php`**
-  - `test_acquire_sets_lease_blocks_concurrent_claimer_and_release_clears_it`: Verifies `TaskClaimService::acquire()` sets a future `claimed_until` lease, blocks a second claimer while active, and `release()` clears the lease so another volunteer can claim it.
-- **`tests/Unit/QueuesAndI18nTest.php`**
-  - `test_redis_retry_after_exceeds_longest_horizon_job_timeout`: Ensures `queue.connections.redis.retry_after` exceeds Horizon's longest supervisor timeout (`supervisor-low`) and verifies supervisor queue assignments (`critical`, `default`, `low`).
-  - `test_ingestion_and_consensus_jobs_implement_should_be_unique_and_route_to_expected_queues`: Confirms all 8 ingestion, enrichment, search, mask, IIIF, museum, and snapshot jobs implement `ShouldBeUnique` and target their expected queues.
-  - `test_project_translated_resolves_locale_with_fallback`: Tests `Project::translated()` and `availableLocales()` for exact locale matches, missing field fallback to `default_locale`, and unknown locale fallback.
-- **`tests/Feature/ExampleTest.php`**
-  - `test_the_application_returns_a_successful_response`: Verifies `GET /` returns HTTP 200.
-- **`tests/Feature/CrowdsourcingWorkflowTest.php`**
-  - `test_volunteer_can_claim_task_submit_run_track_progress_and_retire_task`: Walks through `/userprogress` (0/1), `/newtask`, submitting a valid `/api/v1/taskruns` entry, `/userprogress` (1/1), and verifying the task is retired once `n_answers` is reached.
-  - `test_authenticated_user_can_post_and_list_task_comments`: Confirms an authenticated user can post a comment via `POST /api/v1/tasks/{id}/comments` and retrieve it from `GET /api/v1/tasks/{id}/comments`.
-- **`tests/Feature/DataOutAndQaReviewTest.php`**
-  - `test_standards_native_data_out_endpoints_return_valid_privacy_safe_payloads`: Verifies `tasks.json`, `task_runs.json`, W3C `annotations.jsonld` (`AnnotationCollection`), `consensus-geojson` (`FeatureCollection`), and `citation.json` return valid payloads without leaking contributor IP addresses.
-  - `test_qa_review_console_and_approval_enforce_rbac_and_complete_task`: Ensures strangers get 403 on `/projects/{slug}/qa` and approval, while the project owner can approve consensus, mark the task `completed`, and persist a QA-approved `Result`.
-- **`tests/Feature/ExternalLookupTest.php`**
-  - `test_geonames_lookup_handles_short_queries_and_missing_username`: Verifies 1-character GeoNames queries return empty results and unconfigured/`demo` usernames return `missing_username`.
-  - `test_geonames_lookup_proxies_normalizes_and_caches_results`: Mocks GeoNames `searchJSON`, checks result normalization (`geonameId`, `uri`), and confirms repeat queries hit cache with only 1 outbound HTTP call.
-  - `test_nhle_lookup_queries_arcgis_maps_grades_and_caches`: Mocks Historic England ArcGIS layers `0`, `6`, and `7`, verifying deduplication by `ListEntry`, listing status mapping (`Grade II*`, `Scheduled Monument`), and response caching.
-- **`tests/Feature/ClassroomAndCommunityTest.php`**
-  - `test_classroom_creation_join_code_view_and_csv_export`: Tests classroom creation with an 8-character join code, outsider 403, student joining via `/classrooms/join`, student view access, and teacher CSV export.
-  - `test_openbadges_issuer_and_community_routes_work`: Verifies `/leaderboard`, `/analytics`, and `/api/v1/openbadges/issuer.json` (`type: Issuer`) return HTTP 200.
-- **`tests/Feature/ProductionHardeningTest.php`**
-  - `test_public_and_auth_routes_render_successfully`: Smoke-checks `/`, `/docs`, `/login`, `/register`, and `/forgot-password` return HTTP 200.
-  - `test_task_run_validation_enforces_required_fields_options_and_strips_xss`: Confirms `POST /api/v1/taskruns` rejects missing required fields (422), rejects invalid select options (422), and strips `<script>` tags from valid text inputs.
-  - `test_co_creators_can_manage_shared_project_while_strangers_cannot`: Verifies strangers are blocked from `/projects/{slug}/manage` while an added collaborator (`coCreator`) is granted access.
-  - `test_admin_user_export_is_audited_and_blocked_for_non_admins`: Confirms non-admins get 403 on `/admin/users/export/json`, while admins can export and an `AuditLog` (`users.export.json`) is recorded.
-  - `test_mfa_challenge_intercepts_login_and_admin_can_revoke_device`: Tests login redirection to `/two-factor-challenge`, completing login with a recovery code, and admin MFA revocation via `/admin/users/{id}/revoke-mfa`.
-- **`tests/Feature/MeilisearchDiscoveryTest.php`**
-  - `test_discover_shows_task_completion_and_only_enabled_templates_used_by_public_projects`: Verifies completed-task counts and that the filter excludes disabled or unused templates.
-  - `test_discover_page_and_api_use_live_meilisearch_engine`: Verifies `/discover` and `/api/v1/discover` return results from the live `meilisearch` engine (skipped if `SCOUT_DRIVER != meilisearch`).
-  - `test_meilisearch_supports_typo_tolerant_search`: Queries `?q=brnze` and asserts `demo-bronze-age-index` is returned (skipped if `SCOUT_DRIVER != meilisearch`).
-  - `test_meilisearch_supports_faceted_template_filtering`: Queries `?template=image_classification` and verifies facet filtering includes `demo-image-classification` and excludes `demo-bronze-age-index` (skipped if `SCOUT_DRIVER != meilisearch`).
-  - `test_draft_projects_are_not_searchable`: Asserts `Project::shouldBeSearchable()` is `false` for unpublished drafts and `true` for published public projects.
-  - `test_discover_api_falls_back_to_pgsql_when_meilisearch_is_not_configured`: Sets `scout.driver` to `collection` and verifies `/api/v1/discover` falls back to `pgsql-fallback`.
-- **`tests/Feature/LegacyTaskRunImportTest.php`**
-  - Covers separate task, task-run, and mapping uploads; automatic and explicit task mapping; anonymous user fallback; retry safety; atomic failures; and redundancy-based completion after imports.
-- **`tests/Feature/PageMetadataTest.php`**
-  - Checks initial HTML and Inertia metadata, project images and escaping, reset-token privacy, and maintenance/closed-beta titles.
-- **`tests/Feature/InstanceSetupTest.php`**
-  - `test_setup_page_is_accessible_when_no_admin_exists`: Verifies `GET /setup` returns 200 when no admin user exists.
-  - `test_web_setup_creates_admin_saves_settings_and_locks_setup`: Submits `/setup`, verifies admin creation and `InstanceSetupService` state, and confirms `/setup` redirects/returns 403 afterward.
-  - `test_artisan_install_command_initializes_instance`: Runs `citsci:install` to create an admin (exit code 0) and verifies re-running without `--force` exits with code 1.
-- **`tests/Feature/ProjectSurveyTest.php`**
-  - `test_survey_triggers_at_milestone_records_response_and_exports_json_and_csv`: Configures a project survey at milestone `1`, checks `/survey/check` before and after 1 task run, submits a response, confirms no re-prompt, blocks non-owner export (403), and verifies owner JSON/CSV exports.
-- **`tests/Feature/TemplateDiscoveryTest.php`**
-  - `test_templates_are_auto_discovered_from_disk_and_served_by_api`: Confirms `PresenterTemplateRegistry` discovers at least 13 templates from disk and `/api/v1/templates` serves them.
-  - `test_admin_can_enable_and_disable_templates_case_by_case`: Blocks non-admins from toggling templates (403) and verifies an admin can disable `audio_transcription` and remove it from `/api/v1/templates`.
-- **`tests/Feature/AdminImpersonationTest.php`**
-  - `test_admin_can_impersonate_user_and_leave_with_audit_logs`: Blocks non-admin impersonation (403), lets an admin impersonate a volunteer, and restores the admin on `/impersonate/leave` while recording `users.impersonate.start` and `users.impersonate.stop` audit logs.
-- **`tests/Feature/AzureConfigurationTest.php`**
-  - `test_azure_blob_storage_disk_and_entra_id_service_are_configured`: Checks `filesystems.disks.azure` (`azure-storage-blob`) and `services.azure` keys and callback path.
-  - `test_azure_oauth_redirect_handles_unconfigured_credentials_gracefully`: Verifies `/auth/azure/redirect` redirects to `/login` with an error flash when Azure credentials are unset.
-- **`tests/Feature/BadgeAwardEmailTest.php`**
-  - `test_users_are_opted_out_of_badge_emails_by_default`: Confirms `badge_email_opt_in` and `marketing_opt_in` default to `false` and no badge email is sent on award.
-  - `test_user_can_opt_in_and_out_and_receives_localized_badge_award_email`: Opts a French-locale user into badge emails, triggers `first-contribution`, asserts `BadgeAwardedNotification` is sent in `fr`, and verifies opting back out.
-- **`tests/Feature/BetaInviteTest.php`**
-  - `test_open_registration_works_when_invite_only_is_disabled`: Confirms `/register` creates a user without an invite code when invite-only mode is off.
-  - `test_registration_requires_valid_invite_when_invite_only_is_enabled`: Verifies `/register` fails with `invite_code` validation error when invite-only mode is enabled and no code is supplied.
-  - `test_registration_succeeds_with_valid_invite_and_consumes_it`: Registers with a case-insensitive valid invite code (`max_uses = 1`) and asserts `uses_count` increments and `isValid()` becomes `false`.
-  - `test_email_restricted_invite_rejects_different_email`: Ensures an invite bound to `alice@example.com` rejects registration by `bob@example.com`.
-  - `test_revoked_and_expired_invites_are_rejected`: Confirms both revoked and expired invite codes fail registration with `invite_code` errors.
-  - `test_admin_can_toggle_invite_only_and_manage_invites`: Blocks non-admins from `/admin/invites` (403) and lets an admin enable invite-only mode, create an invite, and revoke it.
-  - `test_admin_can_update_invite_only_settings_from_invites_tab`: Blocks non-admins from `/admin/invites/settings` (403) and lets an admin update `invite_only_enabled` and `invite_only_message`.
-  - `test_only_admins_and_curators_can_create_projects`: Verifies volunteers get 403 on `/projects/create` and `POST /projects`, while curators and admins can access `/projects/create`.
-  - `test_invite_only_mode_restricts_guests_to_closed_beta_home_and_allows_authenticated_users`: Confirms guests see `ClosedBetaHome` on `/` and are redirected from `/discover` and `/leaderboard`, while `/login`, `/register`, and authenticated users' pages work normally.
-  - `test_guest_can_request_an_invite_which_emails_admin_email`: Submits `POST /invite-request` in invite-only mode and asserts redirect with a `success` session message.
-- **`tests/Feature/MailingListGdprTest.php`**
-  - `test_registration_records_explicit_gdpr_opt_in_and_syncs_mailchimp_double_opt_in`: Registers with `marketing_opt_in = true`, verifies consent timestamp/source/text are saved, and asserts a Mailchimp `PUT` (`status: pending`) is sent.
-  - `test_registration_defaults_to_opted_out_when_checkbox_unchecked`: Registers without `marketing_opt_in`, confirming `marketing_opt_in` stays `false` and no Mailchimp HTTP request is sent.
-  - `test_user_can_withdraw_consent_in_settings_and_sync_unsubscribed_to_mailchimp`: Posts `marketing_opt_in = false` to `/settings/marketing-preferences`, records `marketing_unsubscribed_at`, and asserts a Mailchimp `PUT` (`status: unsubscribed`) is sent.
-- **`tests/Feature/ProjectResetTestRunsTest.php`**
-  - `test_contribution_page_only_marks_a_nonempty_fully_completed_project_as_complete`: Checks the completion state used by the celebration.
-  - `test_owner_can_test_draft_project_and_clear_test_task_runs_while_stranger_cannot`: Verifies only the owner can access `/contribute` on a draft project and `DELETE /projects/{slug}/task-runs/reset`, clearing `TaskRun` and `Result` rows, resetting `Task` state to `ongoing`, and logging `project.task_runs.reset`.
-- **`tests/Feature/ProjectShareCardTest.php`**
-  - `test_public_project_share_card_and_qr_svg_download_work`: Confirms `/projects/{slug}/share-card` returns 200 and `/share-card/qr.svg` returns an `image/svg+xml` `<svg>` payload.
-  - `test_draft_project_share_card_is_restricted_to_owner_and_admin`: Blocks guests and strangers (403) from a draft project's share card and QR SVG while allowing the owner.
-- **`tests/Feature/PulseAccessTest.php`**
-  - `test_only_admins_can_access_pulse`: Confirms volunteers get 403 on `/pulse` while admins receive HTTP 200.
-- **`tests/Feature/ReverbBroadcastTest.php`**
-  - Covers public and owner list notifications, task-import updates, private channel authorization, rollback behavior, and coalesced project statistics.
-  - `test_broadcast_campaign_progress_job_dispatches_reverb_event_with_counts`: Runs `BroadcastCampaignProgressJob` and asserts `CampaignProgressUpdated` broadcasts on `campaign.{id}` as `campaign.progress` with accurate task counts and `progress_percent`.
-  - `test_admin_reverb_status_page_is_gated_to_admins`: Ensures volunteers get 403 on `/admin/reverb` while admins render the `Admin/Reverb` Inertia page.
-- **`tests/Feature/SiteSettingsAndMaintenanceTest.php`**
-  - `test_admin_can_configure_global_announcement_beta_banner_and_maintenance_mode`: Blocks non-admins from `/admin/site-settings` (403), lets an admin enable maintenance mode and banners, verifies guests/volunteers get 503 on `/` while `/login` remains reachable, and confirms admins bypass maintenance mode.
-  - `test_project_owner_can_set_per_project_announcement`: Confirms a project owner can `PATCH` `announcement_message` and `announcement_level` on their project.
-
-</details>
+The test inventory lives in [`tests/Unit/`](tests/Unit/) and
+[`tests/Feature/`](tests/Feature/); suite configuration is in [`phpunit.xml`](phpunit.xml).
+Run `npm run test:install-guide` for the static guide generator tests.
 
 #### Browser End-to-End Suite (Playwright)
 
@@ -552,17 +470,10 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Covers public page rendering without JS errors (`/`, `/discover`, `/docs`, `/leaderboard`), user registration → dashboard → security settings → classrooms navigation, and `/api/v1/templates` + OpenBadges API checks (`tests/e2e/smoke.spec.ts`). Both PHPUnit and Playwright E2E run automatically in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Covers public pages, registration and navigation, and API smoke checks. See
+[`tests/e2e/`](tests/e2e/) and [`playwright.config.ts`](playwright.config.ts).
+Both PHPUnit and Playwright E2E run in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
-<details>
-<summary>Detailed breakdown of all 3 Playwright E2E tests</summary>
-
-- **`tests/e2e/smoke.spec.ts`**
-  - `home, discover, docs, and leaderboard render without JS errors`: Visits `/`, `/discover`, `/docs`, and `/leaderboard`, asserting HTTP status `< 400`, non-empty `body`, and zero uncaught `pageerror` exceptions.
-  - `registration, dashboard access, and logout flow`: Registers a new user at `/register`, waits for redirect, and verifies `/dashboard`, `/settings/security`, and `/classrooms` load at their expected URLs.
-  - `API templates and OpenBadges issuer endpoints return valid JSON`: Requests `/api/v1/templates` and `/api/v1/openbadges/issuer.json`, asserting OK responses and `type === 'Issuer'` on the OpenBadges issuer payload.
-
-</details>
 
 ### Optional OAuth & Theme Environment Variables
 
@@ -621,18 +532,201 @@ deployments need appropriately shared storage. If changing an existing
 `FILESYSTEM_DISK` to `local`, preserve and migrate any pending imports from the
 old disk before restarting workers.
 
-**Upgrading an existing installation:** before recreating any container, stop
-traffic and workers and back up `storage/app` and `storage/logs` from each
-existing app, Horizon, Reverb, and scheduler container. Older images used
-separate container filesystems, so inspect and merge their files into staging
-directories, resolving conflicts explicitly. Also back up PostgreSQL and object
-storage. Build the new images, start only the app service, and verify that the
-new storage volumes do not already contain data you would overwrite. Copy the
-merged application and log files into the app container's corresponding
-`storage/app` and `storage/logs` directories, then set their ownership to
-`www-data:www-data` inside the container. Verify files and permissions before
-running migrations and restarting the other services and traffic. Retain the
-original backups until the deployment has been checked.
+### Migrating an existing production installation to persistent storage
+
+These are **one-time** steps for the production Compose setup above on a
+single Linux host. They require Bash, GNU `cp` and `diff`, Docker Compose, and
+enough free disk space for all backups and the staged copy. Run them from the
+application directory in the same shell; stop immediately if a command fails.
+They assume the database is the Compose `postgres` service. Confirm its
+`POSTGRES_DB` matches the database the app actually uses, including any `DB_URL`
+override. If the database is external, use and verify that database's own backup
+before proceeding. The updated code and Compose file must be present on the
+server, but **do not recreate containers until their old files have been backed
+up**.
+
+1. **Prepare and stop writes.** Put the site into maintenance at your external
+   proxy/load balancer and block any other direct writers. Confirm the four
+   application containers and PostgreSQL exist; if a service is absent, locate
+   and back up its actual container before proceeding. Keep `.env` and `APP_KEY`
+   unchanged. The worker stop allows up to 660 seconds for running jobs.
+
+   ```bash
+   set -euo pipefail
+   COMPOSE=(docker compose -f docker-compose.prod.yml)
+   "${COMPOSE[@]}" ps -a
+   "${COMPOSE[@]}" stop nginx
+   "${COMPOSE[@]}" stop -t 660 horizon scheduler reverb
+   "${COMPOSE[@]}" stop -t 660 app
+   ```
+
+2. **Back up the old containers and database.** This creates a private directory
+   outside the checkout; record its printed path. Copy every service separately:
+   older containers can have different files under the same name.
+
+   ```bash
+   umask 077
+   BACKUP_DIR="$(mktemp -d "${HOME}/citsci-prevolume-XXXXXXXX")"
+   printf 'Backup directory: %s\n' "$BACKUP_DIR"
+   for service in app horizon reverb scheduler; do
+     mkdir -p "$BACKUP_DIR/$service/app" "$BACKUP_DIR/$service/logs"
+     "${COMPOSE[@]}" cp "$service:/var/www/html/storage/app/." "$BACKUP_DIR/$service/app/"
+     "${COMPOSE[@]}" cp "$service:/var/www/html/storage/logs/." "$BACKUP_DIR/$service/logs/"
+   done
+   "${COMPOSE[@]}" exec -T postgres sh -c \
+     'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$BACKUP_DIR/postgres.dump"
+   "${COMPOSE[@]}" exec -T postgres pg_restore --list < "$BACKUP_DIR/postgres.dump" > /dev/null
+   ```
+
+   The listing checks the archive is readable, not that it can be restored.
+   Verify it by restoring to a **new disposable database** with enough free
+   space. `createdb` must succeed; if it reports an existing database or the
+   restore fails, stop and investigate rather than dropping anything.
+
+   ```bash
+   CHECK_DB="citsci_restore_check_$(date +%Y%m%d%H%M%S)_${RANDOM}"
+   printf 'Disposable restore database: %s\n' "$CHECK_DB"
+   "${COMPOSE[@]}" exec -T -e CHECK_DB="$CHECK_DB" postgres sh -c \
+     'createdb -U "$POSTGRES_USER" "$CHECK_DB"'
+   "${COMPOSE[@]}" exec -T -e CHECK_DB="$CHECK_DB" postgres sh -c \
+     'pg_restore --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d "$CHECK_DB"' \
+     < "$BACKUP_DIR/postgres.dump"
+   "${COMPOSE[@]}" exec -T -e CHECK_DB="$CHECK_DB" postgres sh -c \
+     'dropdb -U "$POSTGRES_USER" "$CHECK_DB"'
+   ```
+
+   Back up and verify any object-storage bucket separately. For S3, or an
+   S3-compatible service with the AWS CLI configured on the server, for example:
+
+   ```bash
+   S3_BUCKET='replace-with-your-bucket-name'
+   aws s3 sync "s3://$S3_BUCKET/" "$BACKUP_DIR/object-storage/"
+   # For R2/MinIO instead, use this command with the actual endpoint:
+   # aws --endpoint-url 'https://your-endpoint' s3 sync "s3://$S3_BUCKET/" "$BACKUP_DIR/object-storage/"
+   ```
+
+   This copies current objects, not object-version history. Verify the backup
+   and use your provider's backup procedure for versions or other storage
+   providers. Do not put credentials in the commands.
+
+3. **Stage and review the merge.** The first copy of a path wins; later copies
+   never overwrite it. Review *all* differences, including type and symlink
+   differences, and resolve conflicts explicitly in the staged directories.
+   For different versions of a settings file, select the correct version; for
+   logs, preserve both under different names. The original copies remain in
+   `$BACKUP_DIR`. Do not continue until every source file is accounted for.
+
+   ```bash
+   STAGE="$BACKUP_DIR/merged"
+   mkdir -p "$STAGE/app/private" "$STAGE/app/public" "$STAGE/app/imports" "$STAGE/logs"
+   for service in app horizon reverb scheduler; do
+     cp -a -n "$BACKUP_DIR/$service/app/." "$STAGE/app/"
+     cp -a -n "$BACKUP_DIR/$service/logs/." "$STAGE/logs/"
+   done
+   for service in app horizon reverb scheduler; do
+     for area in app logs; do
+       printf '\nDifferences: %s/%s versus merged/%s\n' "$service" "$area" "$area"
+       status=0
+       diff -qr --no-dereference "$BACKUP_DIR/$service/$area" "$STAGE/$area" || status=$?
+       if [ "$status" -gt 1 ]; then
+         echo 'Comparison failed; stop and investigate.' >&2
+         exit "$status"
+       fi
+     done
+   done
+   ```
+
+   `Only in` the merged directory can be expected when another service supplied
+   a file. `Only in` a source directory, different file contents, or different
+   file types or symlinks require investigation. To select a version deliberately,
+   for example, replace the service and relative path below with the chosen
+   settings file. This deliberately replaces the staged version, not the backup:
+
+   ```bash
+   SERVICE=app
+   RELATIVE_PATH=private/citsci_instance.json
+   test -f "$BACKUP_DIR/$SERVICE/app/$RELATIVE_PATH"
+   cp -a "$BACKUP_DIR/$SERVICE/app/$RELATIVE_PATH" "$STAGE/app/$RELATIVE_PATH"
+   ```
+
+   To keep a conflicting log alongside the selected staged version, for example:
+
+   ```bash
+   test ! -e "$STAGE/logs/horizon-laravel.log"
+   cp -a "$BACKUP_DIR/horizon/logs/laravel.log" "$STAGE/logs/horizon-laravel.log"
+   ```
+
+   Repeat for each conflict, preserving alternatives in the backup. A comparison
+   against a source whose version was deliberately not selected will still show
+   that difference; record the decision before continuing.
+
+   If switching `FILESYSTEM_DISK` from S3 to `local`, also merge any pending
+   `imports/` from the bucket backup into `$STAGE/app/private/imports/` and
+   review differences. For example, when that directory exists in the S3 backup:
+
+   ```bash
+   cp -a -n "$BACKUP_DIR/object-storage/imports/." "$STAGE/app/private/imports/"
+   status=0
+   diff -qr --no-dereference "$BACKUP_DIR/object-storage/imports" "$STAGE/app/private/imports" || status=$?
+   if [ "$status" -gt 1 ]; then
+     echo 'Comparison failed; stop and investigate.' >&2
+     exit "$status"
+   fi
+   ```
+
+   Resolve any differences as above. Change `FILESYSTEM_DISK` in the existing
+   `.env` only after preserving all data that uses the old default disk; do not
+   change `APP_KEY` or the separate `AVATAR_DISK` and `BACKUP_DISK` settings.
+
+4. **Build and populate the new volumes.** Keep traffic and all workers stopped.
+   Start only the new app container, then inspect the volumes:
+
+   ```bash
+   "${COMPOSE[@]}" build app nginx horizon reverb scheduler
+   "${COMPOSE[@]}" up -d --no-deps app
+   "${COMPOSE[@]}" exec -T app sh -c 'find storage/app storage/logs -mindepth 1 -print'
+   ```
+
+   On a fresh volume, only the empty `storage/app/private`, `storage/app/public`,
+   and `storage/app/imports` directories should be present. **Stop if there are
+   other entries:** the volumes may already contain data. Back it up and resolve
+   the situation before copying; do not overwrite or delete it.
+
+   Stop the app, copy the staged files, and copy them back to a separate
+   directory to compare their contents and symlinks before changing ownership:
+
+   ```bash
+   "${COMPOSE[@]}" stop -t 660 app
+   "${COMPOSE[@]}" cp "$STAGE/app/." app:/var/www/html/storage/app/
+   "${COMPOSE[@]}" cp "$STAGE/logs/." app:/var/www/html/storage/logs/
+   mkdir -p "$BACKUP_DIR/verify/app" "$BACKUP_DIR/verify/logs"
+   "${COMPOSE[@]}" cp app:/var/www/html/storage/app/. "$BACKUP_DIR/verify/app/"
+   "${COMPOSE[@]}" cp app:/var/www/html/storage/logs/. "$BACKUP_DIR/verify/logs/"
+   diff -qr --no-dereference "$STAGE/app" "$BACKUP_DIR/verify/app"
+   diff -qr --no-dereference "$STAGE/logs" "$BACKUP_DIR/verify/logs"
+   "${COMPOSE[@]}" run --rm --no-deps --entrypoint sh app -c \
+     'chown -R www-data:www-data storage/app storage/logs'
+   "${COMPOSE[@]}" run --rm --no-deps --user www-data --entrypoint sh app -c \
+     'test -w storage/app/private && test -w storage/app/public && test -w storage/app/imports && test -w storage/logs'
+   ```
+
+   Both comparisons must pass before continuing.
+
+5. **Migrate and verify before reopening traffic.**
+
+   ```bash
+   "${COMPOSE[@]}" start app
+   "${COMPOSE[@]}" exec -T app php artisan migrate --force --no-interaction
+   "${COMPOSE[@]}" up -d --no-deps horizon reverb scheduler nginx
+   "${COMPOSE[@]}" ps
+   "${COMPOSE[@]}" exec -T app php artisan migrate:status --no-interaction
+   "${COMPOSE[@]}" logs --tail=100 app horizon reverb nginx
+   ```
+
+   Check existing settings, imports and public images, submit a test contribution,
+   and verify live updates and worker logs before reopening the proxy. Retain
+   the backups until recovery has been tested. If any step fails, keep traffic
+   blocked and the backups intact; investigate before retrying.
 
 CI runs on every push / PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 

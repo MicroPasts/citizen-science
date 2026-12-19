@@ -3,8 +3,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite",
+        "build": "node resources/js/generate-install-guide.mjs && vite build",
+        "dev": "node resources/js/generate-install-guide.mjs && vite",
+        "test:install-guide": "node --test tests/install-guide.test.mjs",
         "test:e2e": "playwright test"
     },
     "dependencies": {
@@ -29,6 +30,7 @@
         "@vitejs/plugin-react": "^6.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
+        "marked": "^18.4.2",
         "tailwindcss": "^4.0.0",
         "typescript": "^5.8.0",
         "vite": "^8.0.0"

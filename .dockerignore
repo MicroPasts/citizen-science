@@ -12,9 +12,11 @@ node_modules
 vendor
 public/build
 public/hot
+public/install-guide
 public/storage
 storage
 bootstrap/cache/*.php
 tests
 *.md
+!README.md
 docker-compose*.yml
