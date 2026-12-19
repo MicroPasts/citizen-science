@@ -1,5 +1,6 @@
 <?php
 
+use App\Pulse\Recorders\ApiRequests;
 use Laravel\Pulse\Http\Middleware\Authorize;
 use Laravel\Pulse\Pulse;
 use Laravel\Pulse\Recorders;
@@ -137,6 +138,10 @@ return [
     */
 
     'recorders' => [
+        ApiRequests::class => [
+            'enabled' => env('PULSE_API_REQUESTS_ENABLED', true),
+        ],
+
         Recorders\CacheInteractions::class => [
             'enabled' => env('PULSE_CACHE_INTERACTIONS_ENABLED', true),
             'sample_rate' => env('PULSE_CACHE_INTERACTIONS_SAMPLE_RATE', 1),

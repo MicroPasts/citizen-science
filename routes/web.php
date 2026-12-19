@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AdminApiUsageExportController;
+use App\Http\Controllers\AdminBadgeController;
 use App\Http\Controllers\AdminImportController;
 use App\Http\Controllers\AdminInviteController;
 use App\Http\Controllers\AdminLocaleController;
@@ -7,7 +9,9 @@ use App\Http\Controllers\AdminReverbController;
 use App\Http\Controllers\AdminSiteSettingsController;
 use App\Http\Controllers\AdminTemplateController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DashboardController;
@@ -48,6 +52,7 @@ Route::get('/support', function () {
     return Inertia::render('Support');
 })->name('support');
 Route::get('/leaderboard', [CommunityController::class, 'leaderboard'])->name('leaderboard');
+Route::get('/badges', [BadgeController::class, 'index'])->name('badges.index');
 Route::post('/leaderboard/opt-in', [CommunityController::class, 'toggleOptIn'])
     ->middleware('auth')
     ->name('leaderboard.opt_in');
@@ -76,6 +81,8 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/settings/security', [TwoFactorController::class, 'showSettings'])->name('settings.security');
+    Route::post('/settings/api-tokens', [ApiTokenController::class, 'store'])->middleware('throttle:10,1')->name('settings.api-tokens.store');
+    Route::delete('/settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('settings.api-tokens.destroy');
     Route::post('/settings/avatar', [TwoFactorController::class, 'updateAvatar'])->name('settings.avatar.update');
     Route::delete('/settings/avatar', [TwoFactorController::class, 'deleteAvatar'])->name('settings.avatar.delete');
     Route::post('/settings/marketing-preferences', [TwoFactorController::class, 'updateMarketingPreferences'])->name('settings.marketing.update');
@@ -132,10 +139,17 @@ Route::middleware('auth')->group(function () {
         ->name('projects.translations.update');
 
     // Admin RBAC Console
+    Route::get('/admin/api-usage/export', AdminApiUsageExportController::class)->name('admin.api_usage.export');
+    Route::get('/admin/badges', [AdminBadgeController::class, 'index'])->name('admin.badges.index');
+    Route::post('/admin/badges', [AdminBadgeController::class, 'store'])->name('admin.badges.store');
+    Route::post('/admin/badges/starters', [AdminBadgeController::class, 'starters'])->name('admin.badges.starters');
+    Route::patch('/admin/badges/{badge}', [AdminBadgeController::class, 'update'])->name('admin.badges.update');
+    Route::post('/admin/badges/{badge}/awards', [AdminBadgeController::class, 'award'])->name('admin.badges.award');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::post('/admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
     Route::get('/admin/users/export/{format}', [AdminUserController::class, 'export'])->name('admin.users.export');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
+    Route::patch('/admin/users/{user}/api-rate-limit', [AdminUserController::class, 'updateApiRateLimit'])->name('admin.users.api_rate_limit');
     Route::post('/admin/users/{user}/revoke-mfa', [AdminUserController::class, 'revokeMfa'])->name('admin.users.revoke_mfa');
     Route::post('/admin/users/{user}/impersonate', [AdminUserController::class, 'impersonate'])->name('admin.users.impersonate');
     Route::post('/admin/users/{user}/supporter-badge', [AdminUserController::class, 'awardSupporterBadge'])->name('admin.users.supporter_badge');

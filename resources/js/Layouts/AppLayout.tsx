@@ -29,9 +29,19 @@ export interface SystemTheme {
     css?: string;
 }
 
+export interface SharedUser {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    is_admin: boolean;
+    can_create_projects: boolean;
+    avatar_url: string | null;
+}
+
 interface SharedProps {
     auth: {
-        user: { id: number; name: string; email: string } | null;
+        user: SharedUser | null;
     };
     flash: {
         success?: string | null;
@@ -52,7 +62,7 @@ const customThemeLayouts = import.meta.glob<{
     default: React.ComponentType<{
         children: React.ReactNode;
         brandName: string;
-        user: { id: number; name: string; email: string } | null;
+        user: SharedUser | null;
         flash: { success?: string | null; error?: string | null };
         systemTheme?: SystemTheme;
         fullBleed?: boolean;
@@ -175,6 +185,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
                             <Link href="/leaderboard" aria-current={isCurrent('/leaderboard') ? 'page' : undefined} className={navLinkClass('/leaderboard')}>
                                 Leaderboard
                             </Link>
+                        
                             <Link href="/analytics" aria-current={isCurrent('/analytics') ? 'page' : undefined} className={navLinkClass('/analytics')}>
                                 Health
                             </Link>

@@ -3,8 +3,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "node resources/js/generate-install-guide.mjs && vite build",
-        "dev": "node resources/js/generate-install-guide.mjs && vite",
+        "build": "node resources/js/generate-install-guide.mjs && node resources/js/generate-api-docs.mjs && vite build",
+        "dev": "node resources/js/generate-install-guide.mjs && node resources/js/generate-api-docs.mjs && vite",
+        "docs:api": "node resources/js/generate-api-docs.mjs",
+        "test:api-docs": "npm run docs:api && node --test tests/api-docs.test.mjs",
         "test:install-guide": "node --test tests/install-guide.test.mjs",
         "test:e2e": "playwright test"
     },
@@ -31,6 +33,8 @@
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
         "marked": "^18.4.2",
+        "openapi-to-postmanv2": "^6.4.6",
+        "swagger-ui-dist": "^5.36.0",
         "tailwindcss": "^4.0.0",
         "typescript": "^5.8.0",
         "vite": "^8.0.0"

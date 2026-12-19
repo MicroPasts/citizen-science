@@ -11,6 +11,45 @@ class PresenterTemplateRegistry
     public const POLICY_KEY = 'auto_enable_discovered_templates';
 
     /**
+     * @return array{slug: string, category: string}|null
+     */
+    public function badgeSnapshot(string $slug): ?array
+    {
+        if ($slug === '' || mb_strlen($slug) > 100) {
+            return null;
+        }
+
+        $preferredPath = preg_match('/\A[a-zA-Z0-9_-]+\z/', $slug)
+            ? resource_path("js/Presenters/templates/{$slug}.json")
+            : null;
+        $paths = $preferredPath && is_file($preferredPath)
+            ? [$preferredPath, ...(glob(resource_path('js/Presenters/templates/*.json')) ?: [])]
+            : (glob(resource_path('js/Presenters/templates/*.json')) ?: []);
+        foreach ($paths as $path) {
+            $contents = file_get_contents($path);
+            if ($contents === false) {
+                throw new \RuntimeException("Unable to read presenter template: {$path}");
+            }
+
+            $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+            if (! is_array($manifest)) {
+                throw new \RuntimeException("Invalid presenter template: {$path}");
+            }
+            if (($manifest['slug'] ?? pathinfo($path, PATHINFO_FILENAME)) !== $slug) {
+                continue;
+            }
+            $category = $manifest['category'] ?? 'General Crowdsourcing';
+            if (! is_string($category) || mb_strlen($category) > 100) {
+                throw new \RuntimeException("Invalid category for presenter template: {$slug}");
+            }
+
+            return ['slug' => $slug, 'category' => $category];
+        }
+
+        return null;
+    }
+
+    /**
      * Whether brand-new templates discovered on disk should start enabled automatically
      * (true) or require an admin to enable them first (false).
      */

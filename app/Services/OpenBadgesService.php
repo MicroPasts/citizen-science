@@ -14,7 +14,24 @@ class OpenBadgesService
 {
     public function ensureStarterBadges(): void
     {
-        $starters = [
+        foreach ($this->starterBadges() as $data) {
+            Badge::firstOrCreate(['slug' => $data['slug']], $data);
+        }
+    }
+
+    public function hasMissingStarterBadges(): bool
+    {
+        $starterSlugs = array_column($this->starterBadges(), 'slug');
+
+        return Badge::whereIn('slug', $starterSlugs)->count() < count($starterSlugs);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function starterBadges(): array
+    {
+        return [
             [
                 'slug' => 'first-contribution',
                 'name' => 'First Contribution',
@@ -47,11 +64,26 @@ class OpenBadgesService
                 'threshold_runs' => 250,
                 'icon' => '/themes/micropasts/badges/master-cataloguer.svg',
             ],
+            [
+                'slug' => 'geographer',
+                'name' => 'Geographer',
+                'description' => 'Contributed to geography and map projects.',
+                'criteria' => 'Submit 25 contributions using Geography & Maps templates after template tracking starts.',
+                'threshold_runs' => 25,
+                'rule_type' => 'template_category',
+                'template_category' => 'Geography & Maps',
+                'icon' => '/themes/micropasts/badges/heritage-champion.svg',
+            ],
+            [
+                'slug' => 'polymath',
+                'name' => 'Polymath',
+                'description' => 'Contributed using a variety of project templates.',
+                'criteria' => 'Contribute using 5 distinct templates after template tracking starts.',
+                'threshold_runs' => 5,
+                'rule_type' => 'distinct_templates',
+                'icon' => '/themes/micropasts/badges/master-cataloguer.svg',
+            ],
         ];
-
-        foreach ($starters as $data) {
-            Badge::firstOrCreate(['slug' => $data['slug']], $data);
-        }
     }
 
     /**
@@ -59,31 +91,54 @@ class OpenBadgesService
      */
     public function evaluateForUser(User $user, ?Project $project = null): void
     {
-        if (Badge::count() === 0) {
+        if ($this->hasMissingStarterBadges()) {
             $this->ensureStarterBadges();
         }
 
         $totalRuns = TaskRun::where('user_id', $user->id)->count();
-        $eligibleBadges = Badge::where('threshold_runs', '<=', $totalRuns)->get();
+        $badges = Badge::where('threshold_runs', '>', 0)->where('threshold_runs', '<=', $totalRuns)->get();
+        $templateRuns = TaskRun::where('user_id', $user->id)
+            ->whereNotNull('template_slug')
+            ->selectRaw('template_slug, template_category, count(*) as run_count')
+            ->groupBy('template_slug', 'template_category')
+            ->get();
 
-        foreach ($eligibleBadges as $badge) {
-            $assertion = BadgeAssertion::firstOrCreate(
-                ['badge_id' => $badge->id, 'user_id' => $user->id],
-                [
-                    'uuid' => (string) Str::uuid(),
-                    'project_id' => $project?->id,
-                    'evidence_url' => $project ? url("/projects/{$project->short_name}/contribute") : url('/leaderboard'),
-                    'issued_at' => now(),
-                ]
-            );
+        foreach ($badges as $badge) {
+            $progress = match ($badge->rule_type) {
+                'contributions' => $totalRuns,
+                'template_category' => $templateRuns->where('template_category', $badge->template_category)->sum('run_count'),
+                'selected_templates' => $templateRuns->whereIn('template_slug', $badge->template_slugs ?? [])->sum('run_count'),
+                'distinct_templates' => $templateRuns->pluck('template_slug')->unique()->count(),
+                'distinct_categories' => $templateRuns->pluck('template_category')->filter()->unique()->count(),
+                default => 0,
+            };
 
-            if ($assertion->wasRecentlyCreated && $user->badge_email_opt_in) {
-                $user->notify(
-                    (new BadgeAwardedNotification($badge, $assertion))
-                        ->locale($user->locale ?: config('app.locale', 'en'))
-                );
+            if ($progress >= $badge->threshold_runs) {
+                $this->awardBadge($user, $badge, $project, $project ? url("/projects/{$project->short_name}/contribute") : url('/leaderboard'));
             }
         }
+    }
+
+    public function awardBadge(User $user, Badge $badge, ?Project $project = null, ?string $evidenceUrl = null): BadgeAssertion
+    {
+        $assertion = BadgeAssertion::firstOrCreate(
+            ['badge_id' => $badge->id, 'user_id' => $user->id],
+            [
+                'uuid' => (string) Str::uuid(),
+                'project_id' => $project?->id,
+                'evidence_url' => $evidenceUrl,
+                'issued_at' => now(),
+            ]
+        );
+
+        if ($assertion->wasRecentlyCreated && $user->badge_email_opt_in) {
+            $user->notify(
+                (new BadgeAwardedNotification($badge, $assertion))
+                    ->locale($user->locale ?: config('app.locale', 'en'))
+            );
+        }
+
+        return $assertion;
     }
 
     /**
@@ -123,7 +178,7 @@ class OpenBadgesService
             return null;
         }
 
-        $badge = Badge::updateOrCreate(
+        $badge = Badge::firstOrCreate(
             ['slug' => $meta['slug']],
             [
                 'name' => $meta['name'],
@@ -134,22 +189,6 @@ class OpenBadgesService
             ]
         );
 
-        $assertion = BadgeAssertion::firstOrCreate(
-            ['user_id' => $user->id, 'badge_id' => $badge->id],
-            [
-                'uuid' => (string) \Illuminate\Support\Str::uuid(),
-                'evidence_url' => url('/support'),
-                'issued_at' => now(),
-            ]
-        );
-
-        if ($assertion->wasRecentlyCreated && $user->badge_email_opt_in) {
-            $user->notify(
-                (new BadgeAwardedNotification($badge, $assertion))
-                    ->locale($user->locale ?: config('app.locale', 'en'))
-            );
-        }
-
-        return $assertion;
+        return $this->awardBadge($user, $badge, evidenceUrl: url('/support'));
     }
 }

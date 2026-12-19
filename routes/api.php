@@ -8,19 +8,22 @@ use App\Http\Controllers\Api\TaskCommentController;
 use App\Http\Controllers\Api\TaskImportController;
 use App\Http\Controllers\Api\TaskRunController;
 use App\Http\Controllers\Api\TemplateController;
+use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\ProjectSurveyController;
+use App\Http\Middleware\ThrottleApiV1;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
     Route::get('/templates', [TemplateController::class, 'index']);
-    Route::get('/discover', [\App\Http\Controllers\DiscoverController::class, 'api']);
+    Route::get('/discover', [DiscoverController::class, 'api']);
     Route::get('/lookups/geonames', [ExternalLookupController::class, 'geonames'])->middleware('throttle:60,1');
     Route::get('/lookups/nhle', [ExternalLookupController::class, 'nhle'])->middleware('throttle:60,1');
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{project:short_name}', [ProjectController::class, 'show']);
     Route::get('/projects/{project:short_name}/newtask', [ProjectController::class, 'newTask']);
     Route::get('/projects/{project:short_name}/userprogress', [ProjectController::class, 'userProgress']);
-    Route::get('/projects/{project:short_name}/survey/check', [\App\Http\Controllers\ProjectSurveyController::class, 'check']);
-    Route::post('/projects/{project:short_name}/survey/responses', [\App\Http\Controllers\ProjectSurveyController::class, 'storeResponse'])->middleware('throttle:30,1');
+    Route::get('/projects/{project:short_name}/survey/check', [ProjectSurveyController::class, 'check']);
+    Route::post('/projects/{project:short_name}/survey/responses', [ProjectSurveyController::class, 'storeResponse'])->middleware('throttle:30,1');
 
     Route::post('/taskruns', [TaskRunController::class, 'store'])->middleware('throttle:60,1');
     Route::post('/taskrun', [TaskRunController::class, 'store'])->middleware('throttle:60,1');

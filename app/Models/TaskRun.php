@@ -27,6 +27,8 @@ class TaskRun extends Model
         'info',
         'geom',
         'finish_time',
+        'template_slug',
+        'template_category',
     ];
 
     protected function casts(): array

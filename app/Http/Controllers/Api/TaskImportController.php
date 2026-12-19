@@ -14,6 +14,8 @@ class TaskImportController extends Controller
 {
     public function importCsv(Request $request, Project $project): JsonResponse
     {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:51200'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
@@ -32,6 +34,8 @@ class TaskImportController extends Controller
 
     public function importJson(Request $request, Project $project): JsonResponse
     {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:json,txt', 'max:51200'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
@@ -50,6 +54,8 @@ class TaskImportController extends Controller
 
     public function importGoogle(Request $request, Project $project): JsonResponse
     {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
         $validated = $request->validate([
             'source_type' => ['required', 'in:sheet,doc'],
             'document_id' => ['required', 'string', 'max:255'],

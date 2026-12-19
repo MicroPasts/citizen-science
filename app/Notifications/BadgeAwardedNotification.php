@@ -29,12 +29,13 @@ class BadgeAwardedNotification extends Notification
     {
         $assertionUrl = url("/api/v1/openbadges/assertions/{$this->assertion->uuid}.json");
         $settingsUrl = route('settings.security');
+        $name = $this->badge->translated('name');
 
         return (new MailMessage)
-            ->subject(__('notifications.badge_awarded.subject', ['badge' => $this->badge->name]))
+            ->subject(__('notifications.badge_awarded.subject', ['badge' => $name]))
             ->greeting(__('notifications.badge_awarded.greeting', ['name' => $notifiable->name ?? '']))
-            ->line(__('notifications.badge_awarded.intro', ['badge' => $this->badge->name]))
-            ->line($this->badge->description)
+            ->line(__('notifications.badge_awarded.intro', ['badge' => $name]))
+            ->line($this->badge->translated('description'))
             ->action(__('notifications.badge_awarded.action'), $assertionUrl)
             ->line(__('notifications.badge_awarded.manage_preferences', ['url' => $settingsUrl]));
     }

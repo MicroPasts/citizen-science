@@ -95,9 +95,9 @@ class CommunityController extends Controller
                 ->get()
                 ->map(fn (BadgeAssertion $a) => [
                     'uuid' => $a->uuid,
-                    'name' => $a->badge->name,
+                    'name' => $a->badge->translated('name'),
                     'icon' => $a->badge->icon,
-                    'description' => $a->badge->description,
+                    'description' => $a->badge->translated('description'),
                     'issued_at' => $a->issued_at->toDateString(),
                     'assertion_url' => url("/api/v1/openbadges/assertions/{$a->uuid}.json"),
                 ])
@@ -107,7 +107,7 @@ class CommunityController extends Controller
             'leaders' => $leaders,
             'optedIn' => (bool) ($user?->leaderboard_opt_in ?? false),
             'myBadges' => $myBadges,
-            'allBadges' => Badge::orderBy('threshold_runs')->get(),
+            'allBadges' => Badge::orderBy('threshold_runs')->get()->map->forDisplay(),
         ]);
     }
 

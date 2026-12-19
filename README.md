@@ -111,6 +111,40 @@ flowchart TB
 | **Observability** | Local Dev & Queue Monitoring | Laravel Telescope (`/telescope`) and Horizon (`/horizon`) gated to admins, Laravel Debugbar (local only), and isolated cache vs. queue Redis instances. |
 | **Operations** | Production Docker, CI & Backups | Multi-stage `Dockerfile.prod`, `docker-compose.prod.yml`, GitHub Actions CI with PostGIS, S3/R2 storage via Flysystem, and scheduled `citsci:backup-db` gzipped `pg_dump` backups. |
 
+### Open Badges
+
+The public catalogue at `/badges` shows, for signed-in users,
+their earned badges and verification links. Administrators can use **Admin →
+Badges** to add the built-in starter badges, create or edit badge definitions,
+and award any badge to an existing user by email. Images can be local paths or
+HTTP(S) URLs. Slugs cannot be changed after creation because verification links
+depend on them. Editing badge details changes what existing hosted assertions
+reference; it does not revoke existing awards.
+
+Administrators can add translations for badge names, descriptions and criteria
+in any supported language. Built-in badge text has translations in English,
+Spanish, French, German, Italian, Greek and Arabic. Empty translation fields fall
+back to the built-in translation when the original text matches, or to the
+badge's original text. Badge pages and award emails use the viewer's or
+recipient's language; hosted Open Badges verification retains the original
+badge text. Rolling back the badge translation migration deletes saved translations.
+
+Automatic badges use a positive threshold and are checked when a user next
+contributes. Administrators can count all contributions, contributions in a
+template category or selected templates, or distinct templates or categories.
+The starter Geographer badge requires 25 Geography & Maps contributions;
+Polymath requires contributions using five different templates. Template-based
+rules count only submissions made after the tracking migration and application
+update, using the template and category recorded at submission time. Earlier
+and imported historical submissions have no template snapshot and do not count.
+Manual and supporter badges are not awarded automatically.
+Missing starter badges are also added on the next contribution without replacing
+administrator changes; the admin action makes them visible immediately without
+awarding them retroactively.
+
+Deploy the new migration before using template-based badges. Rolling it back
+removes the stored rule configuration and contribution snapshots.
+
 ---
 
 ## Trust Boundaries
@@ -261,6 +295,134 @@ Task and task run source IDs are unique **per target project**. Import only one 
 
 ## API & Standards-Native Data Out (`/api/v1`)
 
+Explore the interactive Swagger UI at `/api-docs/`, download its
+[OpenAPI specification](/api-docs/openapi.json), or import the generated
+[Postman collection](/api-docs/postman.json). These static files are public and
+are served directly by the web server, outside Laravel's authentication and
+maintenance middleware. Swagger's **Try it out** uses a separate, optional
+demo sandbox and is disabled when it is unavailable. The sandbox uses a public
+shared demo account; all its data is public, disposable and reset daily. Never
+submit real credentials or sensitive data. The downloaded OpenAPI specification,
+Postman collection and direct `/api/v1` calls can target **live data**.
+
+The source is `resources/api/openapi.json`; run `npm run docs:api` after editing
+it, or use `npm run build` (also run during production Docker builds). Run
+`npm run test:api-docs` to check route coverage and the generated collection.
+Create a personal API token under **Security & Multi-Factor Authentication**.
+It is shown once, inherits your API permissions, expires after 90 days, and can
+be revoked there. Pass it as `Authorization: Bearer <token>`; imports additionally
+require project owner, collaborator, or administrator access. In Postman set the
+collection's `baseUrl` and `bearerToken` variables; optional-auth requests
+default to no authentication, so select Bearer Token when needed. Never commit
+tokens to shared collections.
+Run `php artisan migrate --force` as part of deployment before using tokens;
+this creates the `personal_access_tokens` table.
+
+Sanctum stateful browser sessions are also supported for live API clients. Their
+cookie name depends on `APP_NAME` or `SESSION_COOKIE`, and writes require an
+`X-XSRF-TOKEN` header. Swagger does not forward the live session or CSRF token:
+it automatically uses the sandbox's public demo token.
+
+### Optional API demo sandbox
+
+The sandbox is separate from the live database, storage and queues. Its app and
+worker are restricted to an internal Docker network; mail and broadcasting use
+the log driver, and outbound integrations cannot reach external services.
+Google imports and other external lookups therefore will not work. Uploaded
+files are limited to 5 MiB. All visitors share the demo account and its API rate
+limit, and can read or change demo data. Apply ingress rate limits and storage
+quotas appropriate to a public service; a daily reset does not prevent abuse or
+guarantee resource limits. Do not mount live volumes or add the sandbox app,
+worker or database to live or externally routed networks.
+
+From the application root, create a **new**, private sandbox environment file.
+The no-clobber setting prevents replacing an existing file:
+
+```sh
+( umask 077; set -C; printf 'SANDBOX_APP_KEY=base64:%s\nSANDBOX_DB_PASSWORD=%s\n' \
+    "$(openssl rand -base64 32)" "$(openssl rand -hex 32)" > .env.sandbox )
+```
+
+Keep `.env.sandbox` private and preserve it across restarts. It is ignored by
+Git. Use distinct values from the live application's keys and database
+credentials. Changing the database password requires updating the isolated
+PostgreSQL database credentials too; changing the file alone is insufficient.
+
+For the development Docker stack, after creating the application's `.env`:
+
+```sh
+docker compose --env-file .env --env-file .env.sandbox \
+  -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox \
+  up -d --build nginx sandbox-gateway sandbox-worker sandbox-reset
+```
+
+For the production Docker stack:
+
+```sh
+docker compose --env-file .env --env-file .env.sandbox \
+  -f docker-compose.prod.yml -f docker-compose.sandbox.yml --profile sandbox \
+  up -d --build nginx sandbox-gateway sandbox-worker sandbox-reset
+```
+
+These commands rebuild and may recreate the main Nginx service. Deploy behind
+your usual HTTPS reverse proxy. Reload `/api-docs/` and check for “Demo sandbox
+ready.” The initializer migrates and seeds two offline demo projects and users;
+it does not import live data. The sandbox database, local files and demo token
+are reset at **00:00 UTC** each day while `sandbox-reset` is running. Requests
+may fail briefly during reset. If the service was stopped at midnight, it resets
+the sandbox when restarted. Monitor its logs and disk usage:
+
+```sh
+docker compose --env-file .env --env-file .env.sandbox \
+  -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox \
+  logs --tail=100 sandbox-init sandbox-reset sandbox-worker
+```
+
+For production, substitute `docker-compose.prod.yml` for `docker-compose.yml`.
+To reset the sandbox immediately, use the same Compose files and run:
+
+```sh
+docker compose --env-file .env --env-file .env.sandbox \
+  -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox \
+  exec sandbox-reset php artisan sandbox:prepare --reset --no-interaction
+```
+
+The reset is destructive **to sandbox data** and rotates its public token.
+Do not run a manual reset concurrently with the scheduled midnight reset.
+If the sandbox is not enabled or fails, Swagger remains readable but interactive
+requests are disabled; it never falls back to the live API.
+
+All `/api/v1` routes share a per-minute limit: 120 requests per authenticated
+user by default (across tokens and sessions), or 60 per guest IP. Administrators
+can set a per-user limit from **Admin → Users** using a whole number from 1 to
+100,000 requests per minute; save a blank value to restore the default. Lookup
+and task-run endpoints also have a 60/minute limit, and survey submissions have
+a 30/minute limit. These limits can be stricter than the account limit. A
+rejected request returns HTTP 429 with a `Retry-After` header in seconds;
+clients should wait before retrying. Use a shared cache such as Redis
+across application instances. The default application trusts forwarded headers
+from all proxies; restrict trusted proxies to your actual ingress and configure
+it to overwrite client-supplied forwarding headers, or guest IP limits can be
+spoofed. Configure this for your deployment in `bootstrap/app.php` and ingress.
+Run `php artisan migrate --force` during deployment to add the user limit column.
+
+The admin-only Pulse dashboard at `/pulse` shows API counts by user ID (or
+guest), method, route template, and status, including 429 responses. It shows
+the top 100 groups for the selected period; unmatched routes are grouped
+together. Administrators can select **Export CSV** on the card to download all
+groups for the selected period, not just the top 100. The columns are
+`user_id`, `method`, `route`, `status`, and `count`; a blank `user_id` denotes
+a guest. The export uses the current bucket data and may differ slightly from
+the dashboard's cached display. The API
+card stores aggregate buckets rather than individual request records; it does
+not include actual URLs, query strings, headers, bodies, tokens, or guest IPs.
+Its window is bucket-aligned and follows Pulse's selected period and retention
+(`PULSE_STORAGE_KEEP`, seven days by default). `PULSE_ENABLED=false` disables recording;
+`PULSE_API_REQUESTS_ENABLED=false` disables only this recorder. If using Redis
+ingest, run `php artisan pulse:work` to write the queued measurements to storage.
+Other independently enabled logs and monitoring tools have their own data and
+retention policies.
+
 | Endpoint | Format | Purpose |
 | :--- | :--- | :--- |
 | `GET /api/v1/templates` | JSON | Machine-readable catalogue of built-in presenter templates and schemas. |
@@ -351,10 +513,12 @@ rm -f public/hot
 ```
 
 Docker keeps Linux Node dependencies in a dedicated `node_modules` volume, separate
-from macOS or Windows dependencies. After changing this configuration on an existing
-installation, recreate the Node service with `docker compose up -d --force-recreate node`
-and wait for Vite's ready message in `docker compose logs node`. Do not delete the
-host's `node_modules` or lockfile to fix native binding errors.
+from macOS or Windows dependencies. After changing `package.json` or
+`package-lock.json`, recreate the Node service with
+`docker compose up -d --force-recreate node` and wait for Vite's ready message in
+`docker compose logs node` before building. The service runs `npm ci` on startup;
+`docker compose run --rm node npm run build` does not run that startup command and
+can fail if the volume is stale. Do not delete the host's `node_modules` or lockfile.
 
 For an existing Docker installation, update `.env` to use `REDIS_HOST=redis-cache`,
 `REDIS_QUEUE_HOST=redis-queue`, `REDIS_QUEUE_PORT=6379`, and `REVERB_HOST=reverb`.
@@ -460,6 +624,18 @@ Pass a test path or `--filter=...` to run a focused subset.
 The test inventory lives in [`tests/Unit/`](tests/Unit/) and
 [`tests/Feature/`](tests/Feature/); suite configuration is in [`phpunit.xml`](phpunit.xml).
 Run `npm run test:install-guide` for the static guide generator tests.
+Run `npm run test:api-docs` to validate the OpenAPI specification, route
+coverage, and generated Postman collection.
+
+To type-check the admin users page and both theme layouts (the repository does
+not currently have a project-wide TypeScript configuration):
+
+```bash
+./node_modules/.bin/tsc --noEmit --jsx react-jsx --moduleResolution bundler \
+  --module esnext --target es2022 --esModuleInterop --allowSyntheticDefaultImports \
+  --skipLibCheck --types vite/client resources/js/Pages/Admin/Users.tsx \
+  resources/js/Themes/micropasts/Layout.tsx resources/js/Themes/heritage/Layout.tsx
+```
 
 #### Browser End-to-End Suite (Playwright)
 

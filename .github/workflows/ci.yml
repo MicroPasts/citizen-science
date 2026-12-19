@@ -51,7 +51,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
       - name: Install NPM dependencies & build Vite assets
-        run: npm ci && npm run test:install-guide && npm run build && rm -f public/hot
+        run: npm ci && npm run test:install-guide && npm run build && npm run test:api-docs && rm -f public/hot
 
       - name: Prepare environment
         run: |

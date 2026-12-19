@@ -1,6 +1,6 @@
 import { useTranslation } from '../../hooks/useTranslation';
 import React, { useState } from 'react';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
 
@@ -10,6 +10,7 @@ interface ManagedUser {
     email: string;
     role: 'admin' | 'curator' | 'moderator' | 'volunteer';
     is_active: boolean;
+    api_rate_limit_per_minute: number | null;
     leaderboard_opt_in: boolean;
     mfa_enabled: boolean;
     mfa_pending: boolean;
@@ -36,6 +37,42 @@ interface ExportAuditEntry {
     actor_name: string;
     actor_email: string;
     created_at: string;
+}
+
+function ApiRateLimitForm({ user }: { user: ManagedUser }) {
+    const form = useForm({ api_rate_limit_per_minute: user.api_rate_limit_per_minute?.toString() ?? '' });
+
+    const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        form.transform((data) => ({
+            api_rate_limit_per_minute: data.api_rate_limit_per_minute === '' ? null : Number(data.api_rate_limit_per_minute),
+        }));
+        form.patch(`/admin/users/${user.id}/api-rate-limit`, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-1">
+            <div className="flex items-center gap-1">
+                <input
+                    type="number"
+                    min="1"
+                    max="100000"
+                    step="1"
+                    value={form.data.api_rate_limit_per_minute}
+                    onChange={(event) => form.setData('api_rate_limit_per_minute', event.target.value)}
+                    aria-label={`API requests per minute for ${user.name}`}
+                    aria-describedby={`api-limit-help-${user.id}`}
+                    placeholder="120"
+                    className="w-20 px-2 py-1 border border-slate-300 text-xs"
+                />
+                <button type="submit" disabled={form.processing} className="px-2 py-1 text-xs font-semibold border border-slate-300 cursor-pointer disabled:opacity-60">
+                    Save
+                </button>
+            </div>
+            <p id={`api-limit-help-${user.id}`} className="text-xs text-slate-500">Blank: default 120/min</p>
+            {form.errors.api_rate_limit_per_minute && <p role="alert" className="text-xs text-red-700">{form.errors.api_rate_limit_per_minute}</p>}
+        </form>
+    );
 }
 
 export default function AdminUsers({
@@ -269,6 +306,7 @@ export default function AdminUsers({
                                 <th className="py-3 px-4">User</th>
                                 <th className="py-3 px-4">Role</th>
                                 <th className="py-3 px-4">Status</th>
+                                <th className="py-3 px-4">API limit/min</th>
                                 <th className="py-3 px-4">MFA</th>
                                 <th className="py-3 px-4">Activity</th>
                                 <th className="py-3 px-4 text-right">Actions</th>
@@ -315,6 +353,9 @@ export default function AdminUsers({
                                             >
                                                 {u.is_active ? 'Active' : 'Suspended'}
                                             </button>
+                                        </td>
+                                        <td className="py-3 px-4">
+                                            <ApiRateLimitForm user={u} />
                                         </td>
                                         <td className="py-3 px-4">
                                             {u.mfa_enabled ? (

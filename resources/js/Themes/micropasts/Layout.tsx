@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
-import type { SystemTheme } from '../../Layouts/AppLayout';
+import type { SharedUser, SystemTheme } from '../../Layouts/AppLayout';
 import PartnerStrip from '../components/PartnerStrip';
 import ThemeFooter from '../components/ThemeFooter';
 import UserAvatar from '../../Components/UserAvatar';
@@ -11,14 +11,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 interface ThemeLayoutProps {
     children: React.ReactNode;
     brandName: string;
-    user: {
-        id: number;
-        name: string;
-        email: string;
-        role?: string;
-        is_admin?: boolean;
-        avatar_url?: string | null;
-    } | null;
+    user: SharedUser | null;
     flash: { success?: string | null; error?: string | null };
     systemTheme?: SystemTheme;
     fullBleed?: boolean;
@@ -224,6 +217,12 @@ export default function MicroPastsLayout({
                                                             className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
                                                         >
                                                             {t('menu.admin_users', 'Users, Roles & MFA')}
+                                                        </Link>
+                                                        <Link
+                                                            href="/admin/badges"
+                                                            className="block px-4 py-2 hover:bg-slate-50 hover:text-[#2c1f6d] transition"
+                                                        >
+                                                            {t('menu.admin_badges', 'Open Badges')}
                                                         </Link>
                                                         <Link
                                                             href="/admin/templates"

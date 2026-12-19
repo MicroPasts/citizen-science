@@ -13,14 +13,53 @@ class Badge extends Model
         'description',
         'criteria',
         'threshold_runs',
+        'rule_type',
+        'template_category',
+        'template_slugs',
+        'translations',
         'icon',
         'issuer_name',
         'issuer_url',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'template_slugs' => 'array',
+            'translations' => 'array',
+        ];
+    }
+
     public function assertions(): HasMany
     {
         return $this->hasMany(BadgeAssertion::class);
+    }
+
+    public function translated(string $field, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $value = $this->translations[$locale][$field] ?? null;
+        if (is_string($value) && trim($value) !== '') {
+            return $value;
+        }
+
+        $original = (string) $this->getAttribute($field);
+        $translated = __($original, [], $locale);
+
+        return is_string($translated) ? $translated : $original;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function forDisplay(): array
+    {
+        return [
+            ...$this->only(['id', 'slug', 'icon', 'threshold_runs', 'rule_type']),
+            'name' => $this->translated('name'),
+            'description' => $this->translated('description'),
+            'criteria' => $this->translated('criteria'),
+        ];
     }
 
     /**
@@ -36,7 +75,9 @@ class Badge extends Model
             'id' => url("/api/v1/openbadges/badges/{$this->slug}.json"),
             'name' => $this->name,
             'description' => $this->description,
-            'image' => str_starts_with($this->icon, '/') ? url($this->icon) : null,
+            'image' => $this->icon && str_starts_with($this->icon, '/') && ! str_starts_with($this->icon, '//')
+                ? url($this->icon)
+                : (filter_var($this->icon, FILTER_VALIDATE_URL) && in_array(parse_url($this->icon, PHP_URL_SCHEME), ['http', 'https'], true) ? $this->icon : null),
             'criteria' => [
                 'narrative' => $this->criteria,
             ],

@@ -12,6 +12,7 @@ use App\Models\TaskRun;
 use App\Models\User;
 use Clickbar\Magellan\Data\Geometries\Point;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class TaskScheduler
@@ -19,6 +20,7 @@ class TaskScheduler
     public function __construct(
         private TaskClaimService $claims,
         private OpenBadgesService $badges,
+        private PresenterTemplateRegistry $templates,
     ) {}
 
     /**
@@ -74,6 +76,18 @@ class TaskScheduler
             }
 
             $geom = $this->extractPoint($info);
+            $templateSlug = null;
+            $templateCategory = null;
+            if ($project->presenter_type !== 'custom_html') {
+                $slug = $project->presenter_config['template'] ?? 'image_classification';
+                $template = is_string($slug) ? $this->templates->badgeSnapshot($slug) : null;
+                if ($template) {
+                    $templateSlug = $template['slug'];
+                    $templateCategory = $template['category'];
+                } else {
+                    Log::warning('Contribution has no recognized presenter template for badge tracking.', ['project_id' => $project->id]);
+                }
+            }
 
             $taskRun = TaskRun::create([
                 'project_id' => $project->id,
@@ -84,6 +98,8 @@ class TaskScheduler
                 'info' => $info,
                 'geom' => $geom,
                 'finish_time' => now(),
+                'template_slug' => $templateSlug,
+                'template_category' => $templateCategory,
             ]);
 
             Annotation::create([

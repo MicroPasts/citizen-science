@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\MailchimpSyncService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -22,7 +23,7 @@ class TwoFactorController extends Controller
     public function showSettings(Request $request): Response
     {
         $user = $request->user();
-        $google2fa = new Google2FA();
+        $google2fa = new Google2FA;
 
         $qrCodeSvg = null;
         $manualSecret = null;
@@ -37,7 +38,7 @@ class TwoFactorController extends Controller
                     $user->email,
                     $secret
                 );
-                $renderer = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd());
+                $renderer = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd);
                 $qrCodeSvg = (new Writer($renderer))->writeString($otpUrl);
             }
         }
@@ -54,10 +55,11 @@ class TwoFactorController extends Controller
             'recoveryCodes' => $recoveryCodes,
             'oauthProvider' => $user->oauth_provider,
             'avatarUrl' => $user->avatar_url,
+            'apiTokens' => $user->tokens()->latest()->get(['id', 'name', 'created_at', 'expires_at', 'last_used_at']),
             'marketingOptIn' => (bool) $user->marketing_opt_in,
             'marketingOptInAt' => $user->marketing_opt_in_at?->toDateTimeString(),
             'marketingUnsubscribedAt' => $user->marketing_unsubscribed_at?->toDateTimeString(),
-            'marketingConsentText' => \App\Services\MailchimpSyncService::CONSENT_TEXT,
+            'marketingConsentText' => MailchimpSyncService::CONSENT_TEXT,
             'badgeEmailOptIn' => (bool) $user->badge_email_opt_in,
         ]);
     }
@@ -69,7 +71,7 @@ class TwoFactorController extends Controller
         ]);
 
         $optIn = (bool) $validated['marketing_opt_in'];
-        app(\App\Services\MailchimpSyncService::class)->updateUserConsent(
+        app(MailchimpSyncService::class)->updateUserConsent(
             $request->user(),
             $optIn,
             'settings',
@@ -143,11 +145,11 @@ class TwoFactorController extends Controller
         $disk = (string) env('AVATAR_DISK', 'public');
         $file = $request->file('avatar');
         $ext = strtolower($file->extension() ?: 'png');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs('avatars', $filename, $disk);
 
         $this->deleteStoredAvatar($user);
-        $url = $disk === 'public' ? '/storage/' . $path : Storage::disk($disk)->url($path);
+        $url = $disk === 'public' ? '/storage/'.$path : Storage::disk($disk)->url($path);
         $user->forceFill(['avatar_url' => $url])->save();
 
         return back()->with('success', 'Custom avatar uploaded safely.');
@@ -173,11 +175,11 @@ class TwoFactorController extends Controller
     public function enable(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $google2fa = new Google2FA();
+        $google2fa = new Google2FA;
         $secret = $google2fa->generateSecretKey();
 
         $codes = collect(range(1, 8))
-            ->map(fn () => Str::upper(Str::random(5)) . '-' . Str::upper(Str::random(5)))
+            ->map(fn () => Str::upper(Str::random(5)).'-'.Str::upper(Str::random(5)))
             ->all();
 
         $user->forceFill([
@@ -201,7 +203,7 @@ class TwoFactorController extends Controller
         }
 
         $secret = Crypt::decryptString($user->two_factor_secret);
-        $google2fa = new Google2FA();
+        $google2fa = new Google2FA;
 
         if (! $google2fa->verifyKey($secret, $validated['code'])) {
             return back()->withErrors(['code' => 'Invalid authenticator code. Please try again.']);
@@ -216,7 +218,7 @@ class TwoFactorController extends Controller
     {
         $user = $request->user();
         $codes = collect(range(1, 8))
-            ->map(fn () => Str::upper(Str::random(5)) . '-' . Str::upper(Str::random(5)))
+            ->map(fn () => Str::upper(Str::random(5)).'-'.Str::upper(Str::random(5)))
             ->all();
 
         $user->forceFill([
@@ -260,7 +262,7 @@ class TwoFactorController extends Controller
 
         if ($code !== '') {
             $secret = Crypt::decryptString($user->two_factor_secret);
-            $google2fa = new Google2FA();
+            $google2fa = new Google2FA;
             $verified = (bool) $google2fa->verifyKey($secret, $code);
         } elseif ($recoveryCode !== '' && ! empty($user->two_factor_recovery_codes)) {
             $codes = json_decode(Crypt::decryptString($user->two_factor_recovery_codes), true) ?? [];

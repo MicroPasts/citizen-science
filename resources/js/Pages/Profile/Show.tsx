@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
+import BadgeIcon from '../../Components/BadgeIcon';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ProfileBadge {
     uuid: string;
@@ -37,6 +39,7 @@ export default function VolunteerProfile({
     projects: ProfileProject[];
     badges: ProfileBadge[];
 }) {
+    const { t } = useTranslation();
     return (
         <AppLayout>
             <div className="max-w-4xl mx-auto space-y-6">
@@ -73,11 +76,11 @@ export default function VolunteerProfile({
                 {/* OpenBadges Showcase */}
                 <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
                     <h2 className="text-sm font-bold uppercase tracking-wider text-[#192036]">
-                        Earned OpenBadges ({badges.length})
+                        {t('badge.page.profile_title', 'Earned badges (:count)').replace(':count', String(badges.length))}
                     </h2>
                     {badges.length === 0 ? (
                         <p className="text-xs text-slate-500">
-                            No badges earned yet. Contribute to projects to unlock verifiable OpenBadges!
+                            {t('badge.page.profile_empty', 'No badges earned yet. Contribute to projects to unlock verifiable Open Badges!')}
                         </p>
                     ) : (
                         <div className="grid sm:grid-cols-2 gap-4">
@@ -86,25 +89,19 @@ export default function VolunteerProfile({
                                     key={b.uuid}
                                     className="p-4 bg-[#fafbf9] border border-slate-200 flex items-center gap-4"
                                 >
-                                    {b.image_url && (
-                                        <img
-                                            src={b.image_url}
-                                            alt={b.name}
-                                            className="w-14 h-14 object-contain shrink-0"
-                                        />
-                                    )}
+                                    <BadgeIcon icon={b.image_url ?? null} name={b.name} className="w-14 h-14 object-contain shrink-0" />
                                     <div className="min-w-0">
                                         <h3 className="text-sm font-bold text-[#192036]">{b.name}</h3>
                                         <p className="text-xs text-slate-600 mt-0.5">{b.description}</p>
                                         <div className="flex items-center gap-3 mt-1.5 text-[11px]">
-                                            <span className="text-slate-400">Issued {b.issued_at}</span>
+                                            <span className="text-slate-400">{t('badge.page.issued', 'Issued :date').replace(':date', b.issued_at)}</span>
                                             <a
                                                 href={b.assertion_url}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="font-semibold text-[#2c1f6d] hover:underline"
                                             >
-                                                Verify JSON-LD ↗
+                                                {t('badge.page.verify', 'Verify badge')} ↗
                                             </a>
                                         </div>
                                     </div>

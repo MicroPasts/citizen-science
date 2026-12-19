@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import Pagination, { type Paginated } from '../Components/Pagination';
+import BadgeIcon from '../Components/BadgeIcon';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface LeaderProject {
     name: string;
@@ -22,7 +24,7 @@ interface Leader {
 interface EarnedBadge {
     uuid: string;
     name: string;
-    icon: string;
+    icon: string | null;
     description: string;
     issued_at: string;
     assertion_url: string;
@@ -35,7 +37,7 @@ interface BadgeDef {
     description: string;
     criteria: string;
     threshold_runs: number;
-    icon: string;
+    icon: string | null;
 }
 
 export default function Leaderboard({
@@ -52,6 +54,7 @@ export default function Leaderboard({
     const leaders = Array.isArray(leadersProp) ? leadersProp : leadersProp.data;
     const leadersPagination = Array.isArray(leadersProp) ? null : leadersProp;
     const { auth } = usePage<{ auth: { user: { id: number; name: string } | null } }>().props;
+    const { t } = useTranslation();
     const [selectedLeader, setSelectedLeader] = useState<Leader | null>(null);
 
     return (
@@ -89,20 +92,20 @@ export default function Leaderboard({
                 {auth.user && (
                     <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xl font-bold">Your Open Badges</h2>
+                            <h2 className="text-xl font-bold">{t('badge.page.yours', 'Your badges')}</h2>
                             <a
                                 href="/api/v1/openbadges/issuer.json"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-xs font-semibold text-[var(--theme-accent)] hover:underline"
                             >
-                                Open Badges Issuer Profile ↗
+                                {t('badge.page.issuer', 'Open Badges issuer profile')} ↗
                             </a>
                         </div>
 
                         {myBadges.length === 0 ? (
                             <p className="text-sm text-slate-500">
-                                Complete your first task to automatically earn your first verifiable Open Badge!
+                                {t('badge.page.leaderboard_empty', 'Complete your first task to automatically earn your first verifiable Open Badge!')}
                             </p>
                         ) : (
                             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -111,15 +114,7 @@ export default function Leaderboard({
                                         key={b.uuid}
                                         className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2"
                                     >
-                                        {b.icon.startsWith('/') ? (
-                                            <img
-                                                src={b.icon}
-                                                alt={b.name}
-                                                className="w-16 h-16 object-contain drop-shadow-sm"
-                                            />
-                                        ) : (
-                                            <span className="text-3xl block">{b.icon}</span>
-                                        )}
+                                        <BadgeIcon icon={b.icon} name={b.name} />
                                         <h3 className="font-bold text-sm">{b.name}</h3>
                                         <p className="text-xs text-slate-500">{b.description}</p>
                                         <div className="pt-2 flex items-center justify-between text-[11px]">
@@ -213,22 +208,14 @@ export default function Leaderboard({
 
                 {/* All Available Badges */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-xl font-bold">Available Open Badges</h2>
+                    <h2 className="text-xl font-bold">{t('badge.page.available', 'Available badges')}</h2>
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {allBadges.map((b) => (
                             <div
                                 key={b.id}
                                 className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2"
                             >
-                                {b.icon.startsWith('/') ? (
-                                    <img
-                                        src={b.icon}
-                                        alt={b.name}
-                                        className="w-16 h-16 object-contain drop-shadow-sm"
-                                    />
-                                ) : (
-                                    <span className="text-2xl block">{b.icon}</span>
-                                )}
+                                <BadgeIcon icon={b.icon} name={b.name} />
                                 <h3 className="font-bold text-sm">{b.name}</h3>
                                 <p className="text-xs text-slate-500">{b.criteria}</p>
                                 <a

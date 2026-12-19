@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\OpenBadgesService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +33,7 @@ class AdminUserController extends Controller
                 });
             })
             ->when($role !== '', fn ($q) => $q->where('role', $role))
-            ->select(['id', 'name', 'email', 'role', 'is_admin', 'is_active', 'leaderboard_opt_in', 'two_factor_secret', 'two_factor_confirmed_at', 'oauth_provider', 'created_at'])
+            ->select(['id', 'name', 'email', 'role', 'is_admin', 'is_active', 'api_rate_limit_per_minute', 'leaderboard_opt_in', 'two_factor_secret', 'two_factor_confirmed_at', 'oauth_provider', 'created_at'])
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
@@ -55,6 +58,7 @@ class AdminUserController extends Controller
                 'email' => $u->email,
                 'role' => $u->role ?? ($u->is_admin ? 'admin' : 'volunteer'),
                 'is_active' => (bool) ($u->is_active ?? true),
+                'api_rate_limit_per_minute' => $u->api_rate_limit_per_minute,
                 'leaderboard_opt_in' => (bool) $u->leaderboard_opt_in,
                 'mfa_enabled' => $u->hasEnabledTwoFactorAuthentication(),
                 'mfa_pending' => ! empty($u->two_factor_secret) && is_null($u->two_factor_confirmed_at),
@@ -99,7 +103,7 @@ class AdminUserController extends Controller
         ]);
     }
 
-    public function export(Request $request, string $format): StreamedResponse|\Illuminate\Http\JsonResponse
+    public function export(Request $request, string $format): StreamedResponse|JsonResponse
     {
         $this->ensureAdmin($request);
 
@@ -170,7 +174,7 @@ class AdminUserController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        $filename = 'users-export-' . now()->format('Ymd-His') . ".{$format}";
+        $filename = 'users-export-'.now()->format('Ymd-His').".{$format}";
 
         if ($format === 'json') {
             return response()->json([
@@ -227,6 +231,20 @@ class AdminUserController extends Controller
         $user->save();
 
         return back()->with('success', "Updated {$user->name} ({$user->role}).");
+    }
+
+    public function updateApiRateLimit(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $validated = $request->validate([
+            'api_rate_limit_per_minute' => ['present', 'nullable', 'integer', 'min:1', 'max:100000'],
+        ]);
+
+        $user->api_rate_limit_per_minute = $validated['api_rate_limit_per_minute'];
+        $user->save();
+
+        return back()->with('success', "Updated the API rate limit for {$user->name}.");
     }
 
     public function revokeMfa(Request $request, User $user): RedirectResponse
@@ -339,7 +357,7 @@ class AdminUserController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
+            'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'is_admin' => $validated['role'] === 'admin',
             'is_active' => true,
@@ -349,7 +367,7 @@ class AdminUserController extends Controller
         return back()->with('success', "Created user account: {$user->name}.");
     }
 
-    public function awardSupporterBadge(Request $request, User $user, \App\Services\OpenBadgesService $badges): RedirectResponse
+    public function awardSupporterBadge(Request $request, User $user, OpenBadgesService $badges): RedirectResponse
     {
         $this->ensureAdmin($request);
 

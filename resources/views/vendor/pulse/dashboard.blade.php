@@ -3,6 +3,8 @@
 
     <livewire:pulse.usage cols="4" rows="2" />
 
+    <livewire:api-requests cols="full" />
+
     <livewire:pulse.queues cols="4" />
 
     <livewire:pulse.cache cols="4" />

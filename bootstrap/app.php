@@ -5,6 +5,8 @@ use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureInstanceInstalled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleApiV1;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->statefulApi();
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, ThrottleApiV1::class);
         $middleware->web(append: [
             EnsureInstanceInstalled::class,
             SetLocale::class,

@@ -11,6 +11,9 @@
 node_modules
 vendor
 public/build
+public/api-docs/openapi.json
+public/api-docs/postman.json
+public/api-docs/vendor
 public/hot
 public/install-guide
 public/storage

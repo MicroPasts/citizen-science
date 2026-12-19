@@ -59,7 +59,13 @@ export default function Docs() {
                         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                             <h2 className="text-xl font-bold">Core Crowdsourcing &amp; Data Out Endpoints</h2>
                             <p className="text-sm text-slate-600">
-                                All endpoints are rooted at <code className="px-1.5 py-0.5 rounded bg-slate-100">/api/v1</code>. Browser sessions authenticate automatically via Sanctum cookies; external clients can pass a Sanctum Bearer token.
+                                All endpoints are rooted at <code className="px-1.5 py-0.5 rounded bg-slate-100">/api/v1</code>. Authenticate with a Sanctum bearer token or a configured stateful browser session.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Explore the <a className="underline" href="/api-docs/">interactive Swagger reference</a>, download the <a className="underline" href="/api-docs/openapi.json">OpenAPI specification</a>, or import the <a className="underline" href="/api-docs/postman.json">Postman collection</a>. Authenticated users share a default limit of 120 requests per minute across their tokens and sessions; guests are limited to 60 per IP. Administrators can change individual user limits, and stricter endpoint limits also apply. If you receive HTTP 429, wait for the Retry-After interval before retrying.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Swagger requests use a separate public demo sandbox when configured; its data resets daily. Never enter real credentials or sensitive data there. The downloaded OpenAPI and Postman files, and direct API requests, can target live data.
                             </p>
 
                             <div className="overflow-x-auto">

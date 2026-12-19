@@ -1,0 +1,262 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MicroPasts Citizen Science API",
+    "version": "1.0.0",
+    "description": "The /api/v1 endpoints for discovery, contribution, imports, and data exports. Public endpoints may be used without authentication; project contribution settings can require it. Imports require a Sanctum bearer token or authenticated stateful session and project-management permission. Create and revoke 90-day tokens in account security settings. Session-based write requests also require a CSRF token. Set Accept: application/json to receive JSON validation errors.\n\nAll registered v1 routes share a per-minute limit: 120 requests per authenticated user by default across all tokens and sessions, or 60 per guest IP. Administrators can set a per-user limit from 1 to 100,000 in Admin > Users; a blank value restores the default. Lookup and task-run endpoints also have a 60/minute limit, and survey submissions have a 30/minute limit. These limits can be stricter than the account limit. HTTP 429 responses include Retry-After in seconds; wait before retrying.\n\nAdministrators can view aggregate API counts by user ID or guest, method, route template, and status on the Pulse dashboard."
+  },
+  "servers": [{ "url": "/" }],
+  "tags": [
+    { "name": "Discovery" },
+    { "name": "Projects" },
+    { "name": "Contributions" },
+    { "name": "Surveys" },
+    { "name": "Exports" },
+    { "name": "Comments" },
+    { "name": "Imports" },
+    { "name": "Lookups" },
+    { "name": "Open Badges" }
+  ],
+  "paths": {
+    "/api/v1/templates": {
+      "get": {
+        "tags": ["Discovery"], "operationId": "listTemplates", "summary": "List enabled presenter templates and supported field types",
+        "responses": { "200": { "description": "Templates and supported field types", "content": { "application/json": { "schema": { "type": "object", "properties": { "templates": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "supported_field_types": { "type": "array", "items": { "type": "string" } } } } } } }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/discover": {
+      "get": {
+        "tags": ["Discovery"], "operationId": "discoverProjects", "summary": "Search public projects",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Search text" },
+          { "name": "template", "in": "query", "schema": { "type": "string" }, "description": "Presenter template slug" },
+          { "name": "license", "in": "query", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/Page" }
+        ],
+        "responses": { "200": { "description": "Search engine, filters, projects, and pagination", "content": { "application/json": { "schema": { "type": "object", "properties": { "engine": { "type": "string" }, "filters": { "type": "object" }, "results": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } }, "pagination": { "type": "object" } } } } } }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/lookups/geonames": {
+      "get": {
+        "tags": ["Lookups"], "operationId": "lookupGeoNames", "summary": "Search GeoNames",
+        "description": "Queries shorter than two characters return an empty results array. Upstream or configuration failures can also be returned in a 200 response with an error field. An additional 60 requests per minute limit applies.",
+        "parameters": [
+          { "$ref": "#/components/parameters/LookupQuery" },
+          { "name": "country", "in": "query", "schema": { "type": "string" }, "description": "Two-letter country code" },
+          { "name": "featureClass", "in": "query", "schema": { "type": "string" }, "description": "Single-letter GeoNames feature class" },
+          { "name": "maxRows", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 10 } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Lookup" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/lookups/nhle": {
+      "get": {
+        "tags": ["Lookups"], "operationId": "lookupNhle", "summary": "Search the National Heritage List for England",
+        "description": "Queries shorter than two characters return no results. An upstream failure may be returned in a 200 response with an error field. An additional 60 requests per minute limit applies.",
+        "parameters": [
+          { "$ref": "#/components/parameters/LookupQuery" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 10 } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Lookup" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "tags": ["Projects"], "operationId": "listProjects", "summary": "List published projects",
+        "parameters": [{ "$ref": "#/components/parameters/Page" }],
+        "responses": { "200": { "description": "Paginated projects", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Page" } } } }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Projects"], "operationId": "getProject", "summary": "Get a project by short name",
+        "responses": { "200": { "description": "Project", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Project" } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/newtask": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Contributions"], "operationId": "getNextTask", "summary": "Claim the next available task",
+        "description": "May return null when no task is available. Authentication and invitation requirements depend on the project.",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "parameters": [{ "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }],
+        "responses": { "200": { "description": "Task or null", "content": { "application/json": { "schema": { "type": "object", "nullable": true, "additionalProperties": true } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/userprogress": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Contributions"], "operationId": "getUserProgress", "summary": "Get contributor progress",
+        "description": "Uses the authenticated user when available, otherwise the request IP.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "responses": { "200": { "description": "Distinct completed tasks and total tasks", "content": { "application/json": { "schema": { "type": "object", "properties": { "done": { "type": "integer" }, "total": { "type": "integer" } } } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/survey/check": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Surveys"], "operationId": "checkSurvey", "summary": "Check for a due milestone survey",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "responses": { "200": { "description": "Prompt status and, when due, survey details", "content": { "application/json": { "schema": { "type": "object", "properties": { "should_prompt": { "type": "boolean" }, "completed_count": { "type": "integer" }, "milestone": { "type": "integer" }, "survey": { "type": "object", "additionalProperties": true } } } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/survey/responses": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "post": {
+        "tags": ["Surveys"], "operationId": "submitSurveyResponse", "summary": "Submit or opt out of a milestone survey",
+        "description": "An additional 30 requests per minute limit applies.",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["milestone"], "properties": { "milestone": { "type": "integer", "enum": [1, 25, 50, 100, 500] }, "opted_out": { "type": "boolean" }, "answers": { "type": "object", "nullable": true, "additionalProperties": true } } } } } },
+        "responses": { "201": { "description": "Response saved", "content": { "application/json": { "schema": { "type": "object", "properties": { "saved": { "type": "boolean" }, "id": { "type": "integer" } } } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/taskruns": {
+      "post": {
+        "tags": ["Contributions"], "operationId": "submitTaskRun", "summary": "Submit a task answer",
+        "description": "The project can require an authenticated contributor. The answer is validated against its presenter schema. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/TaskRun" },
+        "responses": { "201": { "$ref": "#/components/responses/CreatedTaskRun" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/taskrun": {
+      "post": {
+        "tags": ["Contributions"], "operationId": "submitTaskRunLegacy", "summary": "Submit a task answer (singular alias)",
+        "description": "Alias of POST /api/v1/taskruns. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/TaskRun" },
+        "responses": { "201": { "$ref": "#/components/responses/CreatedTaskRun" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/tasks.json": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Exports"], "operationId": "exportTasks", "summary": "Export cursor-paginated tasks",
+        "parameters": [{ "$ref": "#/components/parameters/PerPage" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": { "200": { "description": "Cursor-paginated tasks", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CursorPage" } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/task_runs.json": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Exports"], "operationId": "exportTaskRuns", "summary": "Export cursor-paginated task runs",
+        "description": "IP addresses are not included.",
+        "parameters": [{ "$ref": "#/components/parameters/PerPage" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": { "200": { "description": "Cursor-paginated task runs", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CursorPage" } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/annotations.jsonld": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Exports"], "operationId": "exportAnnotations", "summary": "Export W3C Web Annotations",
+        "description": "Returns at most 500 annotations.",
+        "parameters": [{ "name": "consensus", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Only include consensus annotations" }],
+        "responses": { "200": { "$ref": "#/components/responses/JsonLd" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/consensus-geojson": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Exports"], "operationId": "exportConsensusGeoJson", "summary": "Export consensus geometries as GeoJSON",
+        "responses": { "200": { "description": "GeoJSON FeatureCollection", "content": { "application/geo+json": { "schema": { "type": "object", "properties": { "type": { "type": "string", "enum": ["FeatureCollection"] }, "features": { "type": "array", "items": { "type": "object", "additionalProperties": true } } } } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/citation.json": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Exports"], "operationId": "getCitation", "summary": "Get citation metadata and feed links",
+        "responses": { "200": { "description": "Citation, project statistics, contributors and feeds", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/tasks/{task}/comments": {
+      "parameters": [{ "$ref": "#/components/parameters/Task" }],
+      "get": {
+        "tags": ["Comments"], "operationId": "listTaskComments", "summary": "List the latest 50 task comments",
+        "responses": { "200": { "description": "Comments", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Comment" } } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      },
+      "post": {
+        "tags": ["Comments"], "operationId": "createTaskComment", "summary": "Add a task comment",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["body"], "properties": { "body": { "type": "string", "maxLength": 2000 } } }, "example": { "body": "The inscription is visible in the lower right." } } } },
+        "responses": { "201": { "description": "Comment created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } } }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/openbadges/issuer.json": {
+      "get": {
+        "tags": ["Open Badges"], "operationId": "getBadgeIssuer", "summary": "Get the Open Badges issuer",
+        "responses": { "200": { "$ref": "#/components/responses/JsonLd" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/openbadges/badges/{badge}.json": {
+      "get": {
+        "tags": ["Open Badges"], "operationId": "getBadgeClass", "summary": "Get an Open Badges badge class",
+        "parameters": [{ "name": "badge", "in": "path", "required": true, "description": "Badge slug", "schema": { "type": "string" } }],
+        "responses": { "200": { "$ref": "#/components/responses/JsonLd" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/openbadges/assertions/{uuid}.json": {
+      "get": {
+        "tags": ["Open Badges"], "operationId": "getBadgeAssertion", "summary": "Get an Open Badges assertion",
+        "parameters": [{ "name": "uuid", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "$ref": "#/components/responses/JsonLd" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/import/csv": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "post": {
+        "tags": ["Imports"], "operationId": "importCsv", "summary": "Queue a CSV task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/ImportFile" },
+        "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/import/json": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "post": {
+        "tags": ["Imports"], "operationId": "importJson", "summary": "Queue a JSON task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/ImportFile" },
+        "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/projects/{project}/import/google": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "post": {
+        "tags": ["Imports"], "operationId": "importGoogle", "summary": "Queue a Google Sheet or Doc task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["source_type", "document_id"], "properties": { "source_type": { "type": "string", "enum": ["sheet", "doc"] }, "document_id": { "type": "string", "maxLength": 255 }, "access_token": { "type": "string", "nullable": true, "description": "Optional Google access token; handle as a secret." }, "gid": { "type": "string", "maxLength": 64, "nullable": true }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true } } } } } },
+        "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "Sanctum", "description": "Create a token in account security settings; it expires after 90 days." },
+      "sessionAuth": { "type": "apiKey", "in": "cookie", "name": "micropasts-session", "description": "Sanctum stateful session cookie. The cookie name depends on APP_NAME or SESSION_COOKIE; write requests also require the X-XSRF-TOKEN header." }
+    },
+    "parameters": {
+      "Project": { "name": "project", "in": "path", "required": true, "description": "Project short_name", "schema": { "type": "string" } },
+      "Task": { "name": "task", "in": "path", "required": true, "description": "Task ID", "schema": { "type": "integer" } },
+      "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+      "LookupQuery": { "name": "q", "in": "query", "description": "Search text (at least two characters)", "schema": { "type": "string" } },
+      "PerPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
+      "Cursor": { "name": "cursor", "in": "query", "schema": { "type": "string" }, "description": "Cursor returned by the previous page" }
+    },
+    "schemas": {
+      "Project": { "type": "object", "description": "Serialized project with task and task-run counts; fields depend on project configuration.", "additionalProperties": true },
+      "Page": { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } }, "current_page": { "type": "integer" }, "last_page": { "type": "integer" }, "total": { "type": "integer" } }, "additionalProperties": true },
+      "CursorPage": { "type": "object", "properties": { "data": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "next_cursor": { "type": "string", "nullable": true }, "prev_cursor": { "type": "string", "nullable": true }, "next_page_url": { "type": "string", "nullable": true }, "prev_page_url": { "type": "string", "nullable": true } }, "additionalProperties": true },
+      "Comment": { "type": "object", "properties": { "id": { "type": "integer" }, "author_name": { "type": "string" }, "body": { "type": "string" }, "created_at": { "type": "string", "format": "date-time", "nullable": true } } }
+    },
+    "requestBodies": {
+      "TaskRun": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["project_id", "task_id", "info"], "properties": { "project_id": { "type": "integer" }, "task_id": { "type": "integer" }, "info": { "type": "object", "description": "Answer fields are validated against the project's presenter schema.", "additionalProperties": true } } }, "example": { "project_id": 1, "task_id": 1, "info": { "imageLabel": "Example" } } } } },
+      "ImportFile": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "format": "binary", "description": "CSV or JSON file as appropriate for the endpoint; maximum 50 MiB." }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true } } } } } }
+    },
+    "responses": {
+      "Lookup": { "description": "Results and optional error details", "content": { "application/json": { "schema": { "type": "object", "properties": { "results": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "source": { "type": "string" }, "error": { "type": "string" }, "error_code": { "type": "string" } } } } } },
+      "JsonLd": { "description": "JSON-LD document", "content": { "application/ld+json": { "schema": { "type": "object", "additionalProperties": true } } } },
+      "CreatedTaskRun": { "description": "Task run created", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
+      "ImportQueued": { "description": "Import queued, not yet completed", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "enum": ["queued"] }, "source": { "type": "string" } } } } } },
+      "Unauthorized": { "description": "Authentication required" },
+      "Forbidden": { "description": "Access denied" },
+      "NotFound": { "description": "Resource not found" },
+      "ValidationError": { "description": "Invalid request or answer" },
+      "RateLimited": { "description": "Too many requests. Wait for the Retry-After interval before retrying.", "headers": { "Retry-After": { "description": "Seconds until another request may be attempted", "schema": { "type": "integer" } }, "X-RateLimit-Limit": { "description": "Limit for the limiter that rejected the request", "schema": { "type": "integer" } }, "X-RateLimit-Remaining": { "description": "Remaining requests for the limiter that rejected the request", "schema": { "type": "integer" } } }, "content": { "application/json": { "schema": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string", "example": "Too Many Attempts." } }, "additionalProperties": true } } } }
+    }
+  }
+}

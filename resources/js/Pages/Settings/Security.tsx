@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
@@ -17,6 +17,20 @@ interface SecurityProps {
     marketingUnsubscribedAt?: string | null;
     marketingConsentText?: string;
     badgeEmailOptIn?: boolean;
+    apiTokens: ApiToken[];
+}
+
+interface ApiToken {
+    id: number;
+    name: string;
+    created_at: string;
+    expires_at: string | null;
+    last_used_at: string | null;
+}
+
+function csrfHeaders(): Record<string, string> {
+    const cookie = document.cookie.split('; ').find((value) => value.startsWith('XSRF-TOKEN='));
+    return cookie ? { 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) } : {};
 }
 
 const AVATAR_PRESETS = [
@@ -45,10 +59,69 @@ export default function Security({
     marketingUnsubscribedAt = null,
     marketingConsentText = '',
     badgeEmailOptIn = false,
+    apiTokens,
 }: SecurityProps) {
     const { t } = useTranslation();
     const confirmForm = useForm({ code: '' });
     const avatarForm = useForm<{ avatar: File | null }>({ avatar: null });
+    const [tokens, setTokens] = useState(apiTokens);
+    const [tokenName, setTokenName] = useState('');
+    const [newToken, setNewToken] = useState<string | null>(null);
+    const [tokenError, setTokenError] = useState<string | null>(null);
+    const [tokenProcessing, setTokenProcessing] = useState(false);
+
+    async function createToken(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setTokenProcessing(true);
+        setTokenError(null);
+        try {
+            const response = await fetch('/settings/api-tokens', {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...csrfHeaders() },
+                body: JSON.stringify({ name: tokenName }),
+            });
+            if (!response.ok) {
+                let message = `Token creation failed (${response.status}).`;
+                if (response.headers.get('content-type')?.includes('application/json')) {
+                    const error: { message?: string } = await response.json();
+                    message = error.message || message;
+                }
+                throw new Error(message);
+            }
+            const data: ApiToken & { token: string } = await response.json();
+            setTokens((current) => [{
+                id: data.id,
+                name: data.name,
+                created_at: data.created_at,
+                expires_at: data.expires_at,
+                last_used_at: data.last_used_at,
+            }, ...current]);
+            setNewToken(data.token);
+            setTokenName('');
+        } catch (error) {
+            setTokenError(error instanceof Error ? error.message : 'Unable to create the token.');
+        } finally {
+            setTokenProcessing(false);
+        }
+    }
+
+    async function revokeToken(id: number) {
+        if (!confirm('Revoke this API token? Applications using it will lose access.')) return;
+        setTokenProcessing(true);
+        setTokenError(null);
+        try {
+            const response = await fetch(`/settings/api-tokens/${id}`, {
+                method: 'DELETE',
+                headers: { Accept: 'application/json', ...csrfHeaders() },
+            });
+            if (!response.ok) throw new Error(`Token revocation failed (${response.status}).`);
+            setTokens((current) => current.filter((token) => token.id !== id));
+        } catch (error) {
+            setTokenError(error instanceof Error ? error.message : 'Unable to revoke the token.');
+        } finally {
+            setTokenProcessing(false);
+        }
+    }
 
     return (
         <AppLayout>
@@ -309,6 +382,54 @@ export default function Security({
                         </div>
                     )}
                 </div>
+
+                <section className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
+                    <h2 className="text-base font-bold text-[#192036]">API tokens</h2>
+                    <p className="text-sm text-slate-600">
+                        Tokens inherit your API permissions and expire after 90 days. Treat them like passwords.
+                    </p>
+                    {newToken && (
+                        <div className="p-4 border border-amber-300 bg-amber-50 space-y-2" role="status">
+                            <p className="text-sm font-semibold">Copy this token now. It will not be shown again.</p>
+                            <code className="block break-all select-all text-sm">{newToken}</code>
+                            <button type="button" className="text-sm underline" onClick={() => setNewToken(null)}>Done</button>
+                        </div>
+                    )}
+                    <form onSubmit={createToken} className="flex flex-wrap gap-2">
+                        <label htmlFor="api-token-name" className="sr-only">Token name</label>
+                        <input
+                            id="api-token-name"
+                            value={tokenName}
+                            onChange={(event) => setTokenName(event.target.value)}
+                            placeholder="Token name"
+                            maxLength={100}
+                            required
+                            className="border border-slate-300 px-3 py-2 text-sm"
+                        />
+                        <button type="submit" disabled={tokenProcessing || newToken !== null} className="px-4 py-2 text-xs font-semibold bg-[#2c1f6d] text-white disabled:opacity-50">
+                            Create token
+                        </button>
+                    </form>
+                    {tokenError && <p role="alert" className="text-sm text-red-700">{tokenError}</p>}
+                    {tokens.length === 0 ? <p className="text-sm text-slate-500">No API tokens yet.</p> : (
+                        <ul className="divide-y divide-slate-200">
+                            {tokens.map((token) => (
+                                <li key={token.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-sm font-semibold">{token.name}</p>
+                                        <p className="text-xs text-slate-500">
+                                            Expires: {token.expires_at ? new Date(token.expires_at).toLocaleDateString() : 'Never'}
+                                            {' · '}Last used: {token.last_used_at ? new Date(token.last_used_at).toLocaleDateString() : 'Never'}
+                                        </p>
+                                    </div>
+                                    <button type="button" disabled={tokenProcessing} onClick={() => revokeToken(token.id)} className="text-sm text-red-700 underline disabled:opacity-50">
+                                        Revoke
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
 
                 {/* Achievement & OpenBadges Email Notifications */}
                 <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">

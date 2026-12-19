@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+.env.sandbox
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -15,6 +16,9 @@
 /auth.json
 /node_modules
 /public/build
+/public/api-docs/openapi.json
+/public/api-docs/postman.json
+/public/api-docs/vendor
 /public/fonts-manifest.dev.json
 /public/hot
 /public/install-guide

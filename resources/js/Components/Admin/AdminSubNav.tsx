@@ -12,6 +12,7 @@ interface AdminNavItem {
 
 const ADMIN_ITEMS: AdminNavItem[] = [
     { href: '/admin/users', label: 'admin.nav.users', fallback: 'Users', roles: ['admin'] },
+    { href: '/admin/badges', label: 'admin.nav.badges', fallback: 'Badges', roles: ['admin'] },
     { href: '/admin/templates', label: 'admin.nav.templates', fallback: 'Templates', roles: ['admin'] },
     { href: '/admin/locales', label: 'admin.nav.locales', fallback: 'Locales', roles: ['admin'] },
     { href: '/admin/invites', label: 'admin.nav.invites', fallback: 'Invites', roles: ['admin'] },
