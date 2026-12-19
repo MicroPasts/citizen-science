@@ -50,6 +50,7 @@ class ImportTasksFromGoogle implements ShouldQueue
             ], $chunk);
 
             Task::insert($batch);
+            $project->broadcastTaskCountsChanged();
         }
     }
 

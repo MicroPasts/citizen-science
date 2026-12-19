@@ -14,6 +14,8 @@ class DashboardController extends Controller
     {
         $siteSettings = $settings->all();
         if (($siteSettings['invite_only_enabled'] ?? false) && ! $request->user()) {
+            $request->attributes->set('metadata_route', 'closed-beta');
+
             return Inertia::render('ClosedBetaHome', [
                 'inviteOnlyMessage' => (string) ($siteSettings['invite_only_message'] ?? ''),
             ]);

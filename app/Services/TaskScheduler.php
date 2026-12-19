@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ReduceTaskConsensus;
+use App\Jobs\RefreshProjectStatistics;
 use App\Models\Annotation;
 use App\Models\Project;
 use App\Models\Result;
@@ -11,6 +12,7 @@ use App\Models\TaskRun;
 use App\Models\User;
 use Clickbar\Magellan\Data\Geometries\Point;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TaskScheduler
 {
@@ -67,6 +69,9 @@ class TaskScheduler
     ): TaskRun {
         return DB::transaction(function () use ($project, $task, $info, $user, $userIp) {
             $lockedTask = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            if ($lockedTask->state !== 'ongoing') {
+                throw ValidationException::withMessages(['task_id' => 'This task is no longer accepting contributions.']);
+            }
 
             $geom = $this->extractPoint($info);
 
@@ -109,6 +114,8 @@ class TaskScheduler
             if ($user) {
                 $this->badges->evaluateForUser($user, $project);
             }
+
+            DB::afterCommit(fn () => RefreshProjectStatistics::dispatch($project->id)->delay(now()->addSeconds(5)));
 
             return $taskRun;
         });

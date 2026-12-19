@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Services\LocaleSettingsService;
+use App\Services\PageMetadata;
+use App\Services\SiteSettingsService;
 use App\Services\ThemeManager;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -22,6 +24,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'seo' => fn () => app(PageMetadata::class)->forRequest($request),
             'auth' => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,
@@ -45,7 +48,7 @@ class HandleInertiaRequests extends Middleware
                 $themes->all()
             ),
             'i18n' => fn () => $this->sharedI18n(),
-            'siteSettings' => fn () => app(\App\Services\SiteSettingsService::class)->all(),
+            'siteSettings' => fn () => app(SiteSettingsService::class)->all(),
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\ProjectListChanged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,39 @@ use Laravel\Scout\Searchable;
 class Project extends Model
 {
     use Searchable;
+
+    protected static function booted(): void
+    {
+        static::created(fn (Project $project) => $project->broadcastListChange());
+        static::updated(fn (Project $project) => $project->broadcastListChange());
+        static::deleted(fn (Project $project) => $project->broadcastListChange());
+    }
+
+    private function broadcastListChange(): void
+    {
+        $ownerIds = array_map('intval', array_values(array_unique(array_filter([
+            $this->owner_id,
+            $this->getOriginal('owner_id'),
+        ], fn ($id) => $id !== null))));
+
+        ProjectListChanged::dispatch(
+            $ownerIds,
+            $this->visibility === 'public' || $this->getOriginal('visibility') === 'public',
+        );
+    }
+
+    public function broadcastTaskCountsChanged(): void
+    {
+        $recipients = $this->collaborators()->pluck('users.id')->push($this->owner_id)
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        ProjectListChanged::dispatch($recipients, $this->visibility === 'public', $this->id);
+    }
+
     protected $appends = [
         'feature_image_url',
     ];
@@ -68,7 +102,7 @@ class Project extends Model
     public function getFeatureImageUrlAttribute(): ?string
     {
         return $this->feature_image_path
-            ? '/storage/' . ltrim($this->feature_image_path, '/')
+            ? '/storage/'.ltrim($this->feature_image_path, '/')
             : null;
     }
 

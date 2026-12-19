@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -68,7 +68,6 @@ export default function Support() {
 
     return (
         <AppLayout>
-            <Head title="Support Us" />
             <div className="max-w-5xl mx-auto py-8 px-4 space-y-8">
                 <div className="space-y-3">
                     <span className="inline-block px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">

@@ -10,6 +10,9 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       SESSION_SECURE_COOKIE: "true"
+    volumes:
+      - storage_app_prod:/var/www/html/storage/app
+      - storage_logs_prod:/var/www/html/storage/logs
     depends_on:
       postgres:
         condition: service_healthy
@@ -27,6 +30,8 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+    volumes:
+      - storage_app_prod:/var/www/html/storage/app:ro
     depends_on:
       - app
       - reverb
@@ -39,6 +44,9 @@ services:
     restart: unless-stopped
     env_file: .env
     command: php artisan horizon
+    volumes:
+      - storage_app_prod:/var/www/html/storage/app
+      - storage_logs_prod:/var/www/html/storage/logs
     depends_on:
       - app
       - redis-queue
@@ -51,6 +59,9 @@ services:
     restart: unless-stopped
     env_file: .env
     command: php artisan reverb:start --host=0.0.0.0 --port=8081
+    volumes:
+      - storage_app_prod:/var/www/html/storage/app
+      - storage_logs_prod:/var/www/html/storage/logs
     depends_on:
       - app
 
@@ -62,6 +73,9 @@ services:
     restart: unless-stopped
     env_file: .env
     command: php artisan schedule:work
+    volumes:
+      - storage_app_prod:/var/www/html/storage/app
+      - storage_logs_prod:/var/www/html/storage/logs
     depends_on:
       - app
 
@@ -109,3 +123,5 @@ volumes:
   pgdata_prod:
   redis_queue_prod:
   meili_prod:
+  storage_app_prod:
+  storage_logs_prod:

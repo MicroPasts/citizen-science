@@ -2,13 +2,59 @@
 
 namespace Tests\Feature;
 
+use App\Models\PresenterTemplate;
 use App\Models\Project;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\PresenterTemplateRegistry;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class MeilisearchDiscoveryTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_discover_shows_task_completion_and_only_enabled_templates_used_by_public_projects(): void
+    {
+        config(['scout.driver' => 'collection']);
+        app(PresenterTemplateRegistry::class)->enabled();
+        PresenterTemplate::where('slug', 'audio_transcription')->update(['is_enabled' => false]);
+        $owner = User::factory()->create();
+
+        $public = Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Public image project',
+            'short_name' => 'public-image-project',
+            'visibility' => 'public',
+            'presenter_config' => ['template' => 'image_classification'],
+        ]);
+        Task::create(['project_id' => $public->id, 'n_answers' => 1, 'state' => 'completed']);
+        Task::create(['project_id' => $public->id, 'n_answers' => 1, 'state' => 'ongoing']);
+        Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Public disabled template',
+            'short_name' => 'public-disabled-template',
+            'visibility' => 'public',
+            'presenter_config' => ['template' => 'audio_transcription'],
+        ]);
+        Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Private template',
+            'short_name' => 'private-template',
+            'visibility' => 'draft',
+            'presenter_config' => ['template' => 'ocr_transcription'],
+        ]);
+
+        $response = $this->get('/discover')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Discover')
+            ->has('availableTemplates', 1)
+            ->where('availableTemplates.0.slug', 'image_classification'));
+
+        $result = collect($response->inertiaProps('results'))->firstWhere('id', $public->id);
+        $this->assertSame(2, $result['tasks_count']);
+        $this->assertSame(1, $result['completed_tasks_count']);
+    }
 
     private function requireMeilisearch(): void
     {

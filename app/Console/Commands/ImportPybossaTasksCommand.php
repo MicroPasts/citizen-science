@@ -33,7 +33,7 @@ class ImportPybossaTasksCommand extends Command
 
         $file = (string) $this->argument('file');
         if (! is_file($file)) {
-            $defaultPath = storage_path('app/imports/' . ltrim($file, '/'));
+            $defaultPath = storage_path('app/imports/'.ltrim($file, '/'));
             if (is_file($defaultPath)) {
                 $file = $defaultPath;
             }
@@ -47,7 +47,7 @@ class ImportPybossaTasksCommand extends Command
 
         $raw = file_get_contents($file);
         $items = json_decode((string) $raw, true);
-        if (! is_array($items)) {
+        if (! is_array($items) || ! array_is_list($items)) {
             $this->error('Invalid JSON file: expected an array of PyBossa task objects.');
 
             return self::FAILURE;
@@ -60,18 +60,63 @@ class ImportPybossaTasksCommand extends Command
             return self::FAILURE;
         }
 
+        foreach ($items as $item) {
+            if (is_array($item) && array_key_exists('task_id', $item)) {
+                $this->error('This file contains task runs, not tasks. Use citsci:import-task-runs instead.');
+
+                return self::FAILURE;
+            }
+        }
+
         $limit = (int) $this->option('limit');
         if ($limit > 0) {
             $items = array_slice($items, 0, $limit);
         }
 
-        if ($this->option('truncate')) {
-            $deleted = Task::where('project_id', $project->id)->delete();
-            $this->info("Deleted {$deleted} existing tasks from {$project->short_name}.");
+        $sourceIds = [];
+        foreach ($items as $item) {
+            if ($this->option('truncate') && (! is_array($item) || ! isset($item['info']) || ! is_array($item['info']))) {
+                $this->error('Cannot truncate: every task must have an info object or array.');
+
+                return self::FAILURE;
+            }
+            if (is_array($item) && isset($item['info']) && is_array($item['info']) && isset($item['id'])
+                && ((! is_int($item['id']) && ! is_string($item['id']))
+                    || ! preg_match('/^[1-9][0-9]{0,18}$/D', (string) $item['id'])
+                    || (strlen((string) $item['id']) === 19 && strcmp((string) $item['id'], '9223372036854775807') > 0))) {
+                $this->error('Invalid source task ID; expected a positive integer.');
+
+                return self::FAILURE;
+            }
+            if (is_array($item) && isset($item['info']) && is_array($item['info']) && isset($item['id'])) {
+                $sourceId = (string) $item['id'];
+                if (isset($sourceIds[$sourceId])) {
+                    $this->error("Duplicate source task ID {$sourceId} in the file.");
+
+                    return self::FAILURE;
+                }
+                $sourceIds[$sourceId] = true;
+            }
+        }
+
+        if (! $this->option('truncate')) {
+            foreach (array_chunk(array_keys($sourceIds), 500) as $ids) {
+                $existingId = $project->tasks()->whereIn('legacy_source_id', $ids)->value('legacy_source_id');
+                if ($existingId !== null) {
+                    $this->error("Source task ID {$existingId} has already been imported into this project.");
+
+                    return self::FAILURE;
+                }
+            }
         }
 
         $imported = 0;
-        DB::transaction(function () use ($items, $project, $state, &$imported) {
+        $deleted = 0;
+        DB::transaction(function () use ($items, $project, $state, &$imported, &$deleted) {
+            if ($this->option('truncate')) {
+                $deleted = Task::where('project_id', $project->id)->delete();
+            }
+
             foreach ($items as $item) {
                 if (! is_array($item) || ! isset($item['info']) || ! is_array($item['info'])) {
                     continue;
@@ -79,6 +124,7 @@ class ImportPybossaTasksCommand extends Command
 
                 Task::create([
                     'project_id' => $project->id,
+                    'legacy_source_id' => isset($item['id']) ? (string) $item['id'] : null,
                     'info' => $item['info'],
                     'n_answers' => (int) ($item['n_answers'] ?? $project->n_answers_default ?? 3),
                     'quorum' => (int) ($item['quorum'] ?? 0),
@@ -91,6 +137,13 @@ class ImportPybossaTasksCommand extends Command
             }
         });
 
+        if ($imported > 0 || $deleted > 0) {
+            $project->broadcastTaskCountsChanged();
+        }
+
+        if ($this->option('truncate')) {
+            $this->info("Deleted {$deleted} existing tasks from {$project->short_name}.");
+        }
         $this->info("Imported {$imported} tasks into '{$project->name}' ({$project->short_name}) with state '{$state}'.");
 
         return self::SUCCESS;

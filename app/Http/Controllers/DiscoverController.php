@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PresenterTemplate;
 use App\Models\Project;
+use App\Services\PresenterTemplateRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,9 +12,26 @@ use Inertia\Response;
 
 class DiscoverController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PresenterTemplateRegistry $registry): Response
     {
         $payload = $this->runSearch($request);
+        $payload['availableTemplates'] = function () use ($registry): array {
+            if (! PresenterTemplate::query()->exists()) {
+                $registry->enabled();
+            }
+
+            $usedTemplates = Project::query()
+                ->where('visibility', 'public')
+                ->selectRaw("presenter_config->>'template'");
+
+            return PresenterTemplate::query()
+                ->where('is_enabled', true)
+                ->whereIn('slug', $usedTemplates)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get(['slug', 'name'])
+                ->toArray();
+        };
 
         return Inertia::render('Discover', $payload);
     }
@@ -44,7 +63,11 @@ class DiscoverController extends Controller
                     $builder->where('license', $license);
                 }
 
-                $paginator = $builder->query(fn ($eloquent) => $eloquent->with('owner:id,name')->withCount(['tasks', 'taskRuns']))
+                $paginator = $builder->query(fn ($eloquent) => $eloquent->where('visibility', 'public')->with('owner:id,name')->withCount([
+                    'tasks',
+                    'taskRuns',
+                    'tasks as completed_tasks_count' => fn ($query) => $query->where('state', 'completed'),
+                ]))
                     ->paginate(20)
                     ->withQueryString();
             } catch (\Throwable) {
@@ -65,7 +88,11 @@ class DiscoverController extends Controller
                 ->when($template !== '', fn ($query) => $query->whereRaw("presenter_config->>'template' = ?", [$template]))
                 ->when($license !== '', fn ($query) => $query->where('license', $license))
                 ->with('owner:id,name')
-                ->withCount(['tasks', 'taskRuns'])
+                ->withCount([
+                    'tasks',
+                    'taskRuns',
+                    'tasks as completed_tasks_count' => fn ($query) => $query->where('state', 'completed'),
+                ])
                 ->latest()
                 ->paginate(20)
                 ->withQueryString();

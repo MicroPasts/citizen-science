@@ -43,6 +43,7 @@ class ImportTasksFromJson implements ShouldQueue
             ], $chunk);
 
             Task::insert($batch);
+            $project->broadcastTaskCountsChanged();
         }
 
         Storage::delete($this->storagePath);

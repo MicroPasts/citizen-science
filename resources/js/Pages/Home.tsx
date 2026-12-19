@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import { useTranslation } from '../hooks/useTranslation';
 import ProjectMediaModal from '../Components/ProjectMediaModal';
+import { useProjectListUpdates } from '../hooks/useProjectListUpdates';
 
 interface ProjectSummary {
     id: number;
@@ -67,6 +68,7 @@ export default function Home({
     projects: PaginatedProjects;
     filters?: HomeFilters;
 }) {
+    useProjectListUpdates('projects', false, 'projects');
     const { t } = useTranslation();
     const { auth, systemTheme, siteSettings } = usePage<{
         siteSettings?: { support_enabled?: boolean };

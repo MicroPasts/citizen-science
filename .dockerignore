@@ -13,11 +13,8 @@ vendor
 public/build
 public/hot
 public/storage
-storage/*.key
-storage/logs/*
-storage/framework/cache/data/*
-storage/framework/sessions/*
-storage/framework/views/*
+storage
+bootstrap/cache/*.php
 tests
 *.md
 docker-compose*.yml

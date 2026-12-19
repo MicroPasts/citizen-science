@@ -58,7 +58,7 @@ class IngestIiifResourceJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Task::updateOrCreate(
+        $task = Task::updateOrCreate(
             [
                 'project_id' => $this->projectId,
                 'source_uri' => $objectId,
@@ -74,5 +74,9 @@ class IngestIiifResourceJob implements ShouldBeUnique, ShouldQueue
                 ],
             ]
         );
+
+        if ($task->wasRecentlyCreated) {
+            $task->project->broadcastTaskCountsChanged();
+        }
     }
 }

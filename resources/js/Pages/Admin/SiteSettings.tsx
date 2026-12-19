@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -46,7 +46,6 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
 
     return (
         <AppLayout>
-            <Head title="Site Settings" />
             <AdminSubNav />
             <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">

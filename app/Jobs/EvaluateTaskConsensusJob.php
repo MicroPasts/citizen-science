@@ -105,5 +105,6 @@ class EvaluateTaskConsensusJob implements ShouldBeUnique, ShouldQueue
             'source_uri' => $task->source_uri,
             'info' => $task->info,
         ]);
+        $task->project->broadcastTaskCountsChanged();
     }
 }

@@ -6,6 +6,7 @@ import LocaleSwitcher from '../Components/LocaleSwitcher';
 import ImpersonationBanner from '../Components/ImpersonationBanner';
 import SiteBanners from '../Components/SiteBanners';
 import CookieConsentBanner from '../Components/CookieConsentBanner';
+import PageHead from '../Components/PageHead';
 import { useTranslation } from '../hooks/useTranslation';
 
 export interface ThemeTokens {
@@ -106,6 +107,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
     if (CustomLayout) {
         return (
             <>
+                <PageHead />
                 {systemTheme?.css && <style>{systemTheme.css}</style>}
                 <ImpersonationBanner />
                 <CookieConsentBanner />
@@ -138,6 +140,7 @@ export default function AppLayout({ children, theme, themeTokens, fullBleed = fa
 
     return (
         <div className="min-h-screen flex flex-col bg-[var(--theme-bg)] text-[var(--theme-fg)]">
+            <PageHead />
             <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#2c1f6d] focus:text-white focus:font-semibold focus:shadow-lg"

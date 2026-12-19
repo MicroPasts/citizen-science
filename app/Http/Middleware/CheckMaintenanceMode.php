@@ -29,6 +29,8 @@ class CheckMaintenanceMode
             return $next($request);
         }
 
+        $request->attributes->set('metadata_route', 'maintenance');
+
         return Inertia::render('Maintenance', [
             'message' => $settings['maintenance_message'] ?? 'We are currently performing scheduled maintenance. Please check back shortly.',
         ])->toResponse($request)->setStatusCode(503);

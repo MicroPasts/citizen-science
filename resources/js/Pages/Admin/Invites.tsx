@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
 
@@ -64,7 +64,6 @@ export default function Invites({
 
     return (
         <AppLayout>
-            <Head title="Beta Invites" />
             <AdminSubNav />
             <div className="max-w-5xl mx-auto py-8 px-4 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">

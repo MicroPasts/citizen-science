@@ -1,10 +1,11 @@
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import PageHead from '../Components/PageHead';
 
 export default function Maintenance({ message }: { message: string }) {
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-            <Head title="Scheduled Maintenance" />
+            <PageHead />
             <div className="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5 shadow-xl">
                 <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-400/15 text-amber-400 text-2xl font-bold">
                     ⚙

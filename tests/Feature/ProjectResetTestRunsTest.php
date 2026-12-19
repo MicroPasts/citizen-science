@@ -8,11 +8,51 @@ use App\Models\Task;
 use App\Models\TaskRun;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProjectResetTestRunsTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_contribution_page_only_marks_a_nonempty_fully_completed_project_as_complete(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Completion Celebration',
+            'short_name' => 'completion-celebration',
+            'visibility' => 'public',
+            'published' => true,
+            'n_answers_default' => 1,
+            'feature_image_path' => 'project-feature-images/celebration.jpg',
+        ]);
+        $url = "/projects/{$project->short_name}/contribute";
+
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Projects/Contribute')
+            ->where('projectCompleted', false));
+
+        Task::create([
+            'project_id' => $project->id,
+            'n_answers' => 1,
+            'state' => 'completed',
+        ]);
+        $ongoing = Task::create([
+            'project_id' => $project->id,
+            'n_answers' => 1,
+            'state' => 'ongoing',
+        ]);
+
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('projectCompleted', false));
+
+        $ongoing->update(['state' => 'completed']);
+
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('projectCompleted', true)
+            ->where('project.feature_image_url', '/storage/project-feature-images/celebration.jpg'));
+    }
 
     public function test_owner_can_test_draft_project_and_clear_test_task_runs_while_stranger_cannot(): void
     {

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import Pagination, { type Paginated } from '../Components/Pagination';
+import { useProjectListUpdates } from '../hooks/useProjectListUpdates';
 
 interface DashboardProject {
     id: number;
@@ -45,7 +46,8 @@ export default function Dashboard({
 }: {
     projects: Paginated<DashboardProject> | DashboardProject[];
 }) {
-    const { auth } = usePage<{ auth?: { user?: { can_create_projects?: boolean } | null } }>().props;
+    const { auth } = usePage<{ auth?: { user?: { id: number; can_create_projects?: boolean } | null } }>().props;
+    useProjectListUpdates(auth?.user ? `project-owner.${auth.user.id}` : null, true, 'projects');
     const projects = Array.isArray(projectsProp) ? projectsProp : projectsProp.data;
     const pagination = Array.isArray(projectsProp) ? null : projectsProp;
     const [query, setQuery] = useState('');

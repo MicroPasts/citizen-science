@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import PasswordInput from '../Components/PasswordInput';
+import PageHead from '../Components/PageHead';
 import { useTranslation } from '../hooks/useTranslation';
 
 interface ThemeOption {
@@ -46,7 +47,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
     return (
         <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] flex flex-col justify-center py-12 px-4 sm:px-6">
-            <Head title={t('setup.title', 'Instance Setup')} />
+            <PageHead />
 
             <main id="main-content" className="w-full max-w-xl mx-auto">
                 <div className="bg-white border border-slate-200 shadow-sm overflow-hidden">

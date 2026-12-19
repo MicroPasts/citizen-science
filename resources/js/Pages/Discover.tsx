@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import Pagination, { type PaginationLink } from '../Components/Pagination';
+import { useProjectListUpdates } from '../hooks/useProjectListUpdates';
 
 interface DiscoveredProject {
     id: number;
@@ -12,6 +13,7 @@ interface DiscoveredProject {
     feature_image_url?: string | null;
     license?: string | null;
     tasks_count: number;
+    completed_tasks_count: number;
     task_runs_count: number;
     owner?: { id: number; name: string } | null;
 }
@@ -27,10 +29,12 @@ export default function Discover({
     filters,
     results,
     pagination,
+    availableTemplates,
 }: {
     engine: string;
     filters: { q: string; template: string; license: string };
     results: DiscoveredProject[];
+    availableTemplates: { slug: string; name: string }[];
     pagination?: {
         current_page: number;
         last_page: number;
@@ -40,6 +44,7 @@ export default function Discover({
         links: PaginationLink[];
     };
 }) {
+    useProjectListUpdates('projects', false, 'results,pagination,engine,availableTemplates');
     const [q, setQ] = useState(filters.q);
     const [template, setTemplate] = useState(filters.template);
     const [license, setLicense] = useState(filters.license);
@@ -103,16 +108,9 @@ export default function Discover({
                         className="sm:col-span-3 px-3 py-2 border border-slate-300 bg-white text-xs"
                     >
                         <option value="">All Templates</option>
-                        <option value="iiif_annotator">2D IIIF Annotator</option>
-                        <option value="heritage_3d">3D / Splats</option>
-                        <option value="ocr_transcription">OCR / HTR</option>
-                        <option value="audio_transcription">Audio Transcription</option>
-                        <option value="nhm_specimen">NHM Specimen</option>
-                        <option value="inaturalist_observation">iNaturalist Biodiversity</option>
-                        <option value="medical_histology">Medical Histology</option>
-                        <option value="aerial_cropmarks">Aerial Crop Marks</option>
-                        <option value="bronze_age_index">Bronze Age Index</option>
-                        <option value="horsfield">Horsfield Archive</option>
+                        {availableTemplates.map((item) => (
+                            <option key={item.slug} value={item.slug}>{item.name}</option>
+                        ))}
                     </select>
                     <select
                         value={license}
@@ -163,13 +161,30 @@ export default function Discover({
                                         <p className="text-xs text-slate-600 line-clamp-3">
                                             {p.description}
                                         </p>
+                                        <p className="text-xs font-medium text-slate-600">
+                                            {p.tasks_count === 0
+                                                ? 'No tasks yet'
+                                                : p.completed_tasks_count === p.tasks_count
+                                                    ? 'Completed'
+                                                    : `${p.completed_tasks_count} of ${p.tasks_count} tasks completed`}
+                                        </p>
+                                        {p.tasks_count > 0 && (
+                                            <progress
+                                                className="h-2 w-full accent-indigo-800"
+                                                value={p.completed_tasks_count}
+                                                max={p.tasks_count}
+                                                aria-label={`${p.name}: ${p.completed_tasks_count} of ${p.tasks_count} tasks completed`}
+                                            />
+                                        )}
                                     </div>
                                 </div>
                                 <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/40">
                                     <span className="font-mono text-slate-500">
                                         {p.tasks_count} tasks · {p.task_runs_count} runs
                                     </span>
-                                    <span className="font-semibold text-[#2c1f6d]">Contribute →</span>
+                                    <span className="font-semibold text-[#2c1f6d]">
+                                        {p.tasks_count > 0 && p.completed_tasks_count === p.tasks_count ? 'View project' : 'Contribute'} →
+                                    </span>
                                 </div>
                             </Link>
                         ))}

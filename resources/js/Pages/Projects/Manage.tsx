@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import { useProjectListUpdates } from '../../hooks/useProjectListUpdates';
 import {
     type AvailableTemplateOption,
     type ManagedProject,
@@ -38,6 +39,7 @@ export default function ManageProject({
     taskSearch?: string;
     availableTemplates?: AvailableTemplateOption[];
 }) {
+    useProjectListUpdates(`project-tasks.${project.id}`, true, 'project,tasks');
     const hasTaskQuery =
         typeof window !== 'undefined' &&
         (window.location.search.includes('tasks_page=') ||

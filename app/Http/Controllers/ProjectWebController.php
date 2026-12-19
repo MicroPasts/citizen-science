@@ -13,8 +13,10 @@ use App\Jobs\ImportTasksFromCsv;
 use App\Jobs\ImportTasksFromGoogle;
 use App\Jobs\ImportTasksFromJson;
 use App\Jobs\RunTaskImporter;
+use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
+use App\Models\User;
 use App\Services\PresenterTemplateRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +55,7 @@ class ProjectWebController extends Controller
             'translations' => ['nullable', 'array'],
         ]);
 
-        $shortName = $validated['short_name'] ?: Str::slug($validated['name']);
+        $shortName = ($validated['short_name'] ?? null) ?: Str::slug($validated['name']);
         if (Project::where('short_name', $shortName)->exists()) {
             $shortName .= '-'.Str::lower(Str::random(4));
         }
@@ -68,6 +70,7 @@ class ProjectWebController extends Controller
             'n_answers_default' => $validated['n_answers_default'],
             'allow_anonymous_contributors' => $validated['allow_anonymous_contributors'] ?? true,
             'published' => $validated['published'] ?? false,
+            'visibility' => ($validated['published'] ?? false) ? 'public' : 'draft',
             'presenter_type' => $validated['presenter_type'] ?? 'react',
             'presenter_config' => $validated['presenter_config'] ?? ['template' => 'image_classification'],
             'default_locale' => $validated['default_locale'] ?? config('citsci.default_locale', 'en'),
@@ -218,7 +221,7 @@ class ProjectWebController extends Controller
         $disk = (string) env('AVATAR_DISK', 'public');
         $file = $request->file('feature_image');
         $ext = strtolower($file->extension() ?: 'png');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs('project-feature-images', $filename, $disk);
 
         if ($project->feature_image_path) {
@@ -261,11 +264,11 @@ class ProjectWebController extends Controller
         $disk = (string) env('AVATAR_DISK', 'public');
         $file = $request->file('logo');
         $ext = strtolower($file->extension() ?: 'png');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs('project-logos', $filename, $disk);
 
         $this->deleteStoredLogo($project);
-        $url = $disk === 'public' ? '/storage/' . $path : Storage::disk($disk)->url($path);
+        $url = $disk === 'public' ? '/storage/'.$path : Storage::disk($disk)->url($path);
         $project->update(['logo_url' => $url]);
 
         return back()->with('success', 'Project logo uploaded safely.');
@@ -297,7 +300,7 @@ class ProjectWebController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $collaborator = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower($validated['email'])])->first();
+        $collaborator = User::whereRaw('LOWER(email) = ?', [strtolower($validated['email'])])->first();
         if (! $collaborator) {
             return back()->withErrors(['collaborator_email' => 'No registered account found with that email address.']);
         }
@@ -313,7 +316,7 @@ class ProjectWebController extends Controller
         return back()->with('success', "Added {$collaborator->name} as a co-creator.");
     }
 
-    public function removeCollaborator(Request $request, Project $project, \App\Models\User $user): RedirectResponse
+    public function removeCollaborator(Request $request, Project $project, User $user): RedirectResponse
     {
         abort_unless($project->canBeManagedBy($request->user()), 403);
 
@@ -337,6 +340,10 @@ class ProjectWebController extends Controller
         abort_unless($project->canBeManagedBy($request->user()), 403);
 
         $deleted = $project->tasks()->delete();
+
+        if ($deleted > 0) {
+            $project->broadcastTaskCountsChanged();
+        }
 
         return back()->with('success', "Deleted {$deleted} tasks from {$project->name}.");
     }
@@ -614,6 +621,8 @@ class ProjectWebController extends Controller
 
         return Inertia::render('Projects/Contribute', [
             'project' => $project,
+            'projectCompleted' => fn () => $project->tasks()->exists()
+                && ! $project->tasks()->where('state', '!=', 'completed')->exists(),
         ]);
     }
 
@@ -629,7 +638,7 @@ class ProjectWebController extends Controller
             'claimed_until' => null,
         ]);
 
-        \App\Models\AuditLog::create([
+        AuditLog::create([
             'actor_id' => $request->user()->id,
             'action' => 'project.task_runs.reset',
             'format' => null,

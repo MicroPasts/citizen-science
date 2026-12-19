@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 
 interface ShareCardProps {
@@ -185,7 +185,6 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
 
     return (
         <AppLayout>
-            <Head title={`Share Card — ${project.name}`} />
 
             <style>{`
                 @media print {

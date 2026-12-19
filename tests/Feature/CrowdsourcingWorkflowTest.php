@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CrowdsourcingWorkflowTest extends TestCase
@@ -41,6 +42,9 @@ class CrowdsourcingWorkflowTest extends TestCase
             'state' => 'ongoing',
         ]);
 
+        $this->actingAs($volunteer)->get("/projects/{$project->short_name}/contribute")
+            ->assertInertia(fn (Assert $page) => $page->where('projectCompleted', false));
+
         // Initial progress is 0 of 1
         $this->actingAs($volunteer)
             ->getJson("/api/v1/projects/{$project->short_name}/userprogress")
@@ -63,6 +67,19 @@ class CrowdsourcingWorkflowTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('info.classification', 'Axe');
+
+        $this->actingAs($volunteer)->get("/projects/{$project->short_name}/contribute")
+            ->assertInertia(fn (Assert $page) => $page->where('projectCompleted', true));
+
+        $this->actingAs(User::factory()->create())
+            ->postJson('/api/v1/taskruns', [
+                'project_id' => $project->id,
+                'task_id' => $task->id,
+                'info' => ['classification' => 'Axe'],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('task_id');
+        $this->assertSame(1, $task->taskRuns()->count());
 
         // Progress is now 1 of 1
         $this->actingAs($volunteer)

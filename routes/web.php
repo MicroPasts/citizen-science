@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\AdminImportController;
+use App\Http\Controllers\AdminInviteController;
+use App\Http\Controllers\AdminLocaleController;
+use App\Http\Controllers\AdminReverbController;
+use App\Http\Controllers\AdminSiteSettingsController;
 use App\Http\Controllers\AdminTemplateController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
@@ -7,14 +12,20 @@ use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\InviteRequestController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProjectExportController;
+use App\Http\Controllers\ProjectShareCardController;
 use App\Http\Controllers\ProjectSurveyController;
 use App\Http\Controllers\ProjectWebController;
 use App\Http\Controllers\QaReviewController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\SupportWebhookController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VolunteerProfileController;
+use App\Services\SiteSettingsService;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -22,16 +33,16 @@ Route::get('/setup', [SetupController::class, 'show'])->name('setup.show');
 Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
 
 Route::get('/', [DashboardController::class, 'home'])->name('home');
-Route::post('/invite-request', [\App\Http\Controllers\InviteRequestController::class, 'store'])
+Route::post('/invite-request', [InviteRequestController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('invite.request');
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/docs', fn () => Inertia::render('Docs'))->name('docs');
-Route::post('/webhooks/support', [\App\Http\Controllers\SupportWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+Route::post('/webhooks/support', [SupportWebhookController::class, 'handle'])
+    ->withoutMiddleware([VerifyCsrfToken::class])
     ->name('webhooks.support');
 Route::get('/support', function () {
-    $settings = app(\App\Services\SiteSettingsService::class)->all();
+    $settings = app(SiteSettingsService::class)->all();
     abort_unless((bool) ($settings['support_enabled'] ?? false), 404);
 
     return Inertia::render('Support');
@@ -117,7 +128,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project:short_name}/survey/export/{format}', [ProjectSurveyController::class, 'export'])->name('projects.survey.export');
 
     // Project Internationalisation
-    Route::put('/projects/{project:short_name}/translations', [\App\Http\Controllers\LocaleController::class, 'updateProjectTranslations'])
+    Route::put('/projects/{project:short_name}/translations', [LocaleController::class, 'updateProjectTranslations'])
         ->name('projects.translations.update');
 
     // Admin RBAC Console
@@ -137,35 +148,36 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/templates/policy', [AdminTemplateController::class, 'updatePolicy'])->name('admin.templates.policy');
 
     // Admin Interface Languages
-    Route::get('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'index'])->name('admin.locales.index');
-    Route::post('/admin/locales', [\App\Http\Controllers\AdminLocaleController::class, 'update'])->name('admin.locales.update');
+    Route::get('/admin/locales', [AdminLocaleController::class, 'index'])->name('admin.locales.index');
+    Route::post('/admin/locales', [AdminLocaleController::class, 'update'])->name('admin.locales.update');
 
     // Admin Global Site Settings (Announcements, Maintenance Mode, Beta Banner)
-    Route::get('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'index'])->name('admin.site_settings.index');
-    Route::post('/admin/site-settings', [\App\Http\Controllers\AdminSiteSettingsController::class, 'update'])->name('admin.site_settings.update');
+    Route::get('/admin/site-settings', [AdminSiteSettingsController::class, 'index'])->name('admin.site_settings.index');
+    Route::post('/admin/site-settings', [AdminSiteSettingsController::class, 'update'])->name('admin.site_settings.update');
 
     // Admin Closed Beta Invites
-    Route::get('/admin/invites', [\App\Http\Controllers\AdminInviteController::class, 'index'])->name('admin.invites.index');
-    Route::post('/admin/invites/settings', [\App\Http\Controllers\AdminInviteController::class, 'updateSettings'])->name('admin.invites.settings');
-    Route::post('/admin/invites', [\App\Http\Controllers\AdminInviteController::class, 'store'])->name('admin.invites.store');
-    Route::post('/admin/invites/{invite}/revoke', [\App\Http\Controllers\AdminInviteController::class, 'revoke'])->name('admin.invites.revoke');
-    Route::delete('/admin/invites/{invite}', [\App\Http\Controllers\AdminInviteController::class, 'destroy'])->name('admin.invites.destroy');
+    Route::get('/admin/invites', [AdminInviteController::class, 'index'])->name('admin.invites.index');
+    Route::post('/admin/invites/settings', [AdminInviteController::class, 'updateSettings'])->name('admin.invites.settings');
+    Route::post('/admin/invites', [AdminInviteController::class, 'store'])->name('admin.invites.store');
+    Route::post('/admin/invites/{invite}/revoke', [AdminInviteController::class, 'revoke'])->name('admin.invites.revoke');
+    Route::delete('/admin/invites/{invite}', [AdminInviteController::class, 'destroy'])->name('admin.invites.destroy');
 
     // Admin Legacy Task Imports
-    Route::get('/admin/imports', [\App\Http\Controllers\AdminImportController::class, 'index'])->name('admin.imports.index');
-    Route::post('/admin/imports/upload', [\App\Http\Controllers\AdminImportController::class, 'upload'])->name('admin.imports.upload');
-    Route::post('/admin/imports/run', [\App\Http\Controllers\AdminImportController::class, 'run'])->name('admin.imports.run');
+    Route::get('/admin/imports', [AdminImportController::class, 'index'])->name('admin.imports.index');
+    Route::post('/admin/imports/upload', [AdminImportController::class, 'upload'])->name('admin.imports.upload');
+    Route::post('/admin/imports/run', [AdminImportController::class, 'run'])->name('admin.imports.run');
+    Route::post('/admin/imports/task-runs', [AdminImportController::class, 'runTaskRuns'])->name('admin.imports.task_runs');
 
     // Reverb WebSocket status
-    Route::get('/admin/reverb', [\App\Http\Controllers\AdminReverbController::class, 'index'])->name('admin.reverb.index');
+    Route::get('/admin/reverb', [AdminReverbController::class, 'index'])->name('admin.reverb.index');
 });
 
-Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])
+Route::post('/locale', [LocaleController::class, 'update'])
     ->name('locale.update');
 
 Route::get('/projects/{project:short_name}/contribute', [ProjectWebController::class, 'contribute'])
     ->name('projects.contribute');
-Route::get('/projects/{project:short_name}/share-card', [\App\Http\Controllers\ProjectShareCardController::class, 'show'])
+Route::get('/projects/{project:short_name}/share-card', [ProjectShareCardController::class, 'show'])
     ->name('projects.share_card');
-Route::get('/projects/{project:short_name}/share-card/qr.svg', [\App\Http\Controllers\ProjectShareCardController::class, 'downloadQr'])
+Route::get('/projects/{project:short_name}/share-card/qr.svg', [ProjectShareCardController::class, 'downloadQr'])
     ->name('projects.share_card.qr');

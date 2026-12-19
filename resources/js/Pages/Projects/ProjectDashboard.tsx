@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { getEcho } from '../../lib/echo';
+import { useProjectListUpdates } from '../../hooks/useProjectListUpdates';
 
 interface ProjectMeta {
     id: number;
@@ -47,6 +48,7 @@ export default function ProjectDashboard({
     dailyVelocity: DayPoint[];
     topContributors: Contributor[];
 }) {
+    useProjectListUpdates(`project-tasks.${project.id}`, true, 'stats,dailyVelocity,topContributors');
     const [stats, setStats] = useState<ProjectStats>(initialStats);
 
     useEffect(() => {

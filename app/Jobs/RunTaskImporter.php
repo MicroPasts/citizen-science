@@ -90,32 +90,45 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
             || ! empty($preEnrich['gemini_vision_tags'])
             || ! empty($preEnrich['webhook_url']);
 
-        foreach ($importer->extract($this->config) as $rawInfo) {
-            $sourceUri = isset($rawInfo['source_uri']) ? (string) $rawInfo['source_uri'] : (
-                isset($rawInfo['canvas_id']) ? (string) $rawInfo['canvas_id'] : null
-            );
+        $unannouncedTasks = 0;
+        try {
+            foreach ($importer->extract($this->config) as $rawInfo) {
+                $sourceUri = isset($rawInfo['source_uri']) ? (string) $rawInfo['source_uri'] : (
+                    isset($rawInfo['canvas_id']) ? (string) $rawInfo['canvas_id'] : null
+                );
 
-            if ($sourceUri && isset($existingUris[$sourceUri])) {
-                continue;
+                if ($sourceUri && isset($existingUris[$sourceUri])) {
+                    continue;
+                }
+
+                $task = Task::create([
+                    'project_id' => $project->id,
+                    'stage_id' => $stageId,
+                    'state' => 'ongoing',
+                    'n_answers' => $nAnswers,
+                    'priority_0' => 0.0,
+                    'source_uri' => $sourceUri,
+                    'license' => $rawInfo['license'] ?? $project->license ?? 'CC-BY-4.0',
+                    'info' => $rawInfo,
+                ]);
+                $unannouncedTasks++;
+
+                if ($unannouncedTasks >= 500) {
+                    $project->broadcastTaskCountsChanged();
+                    $unannouncedTasks = 0;
+                }
+
+                if ($shouldEnrich) {
+                    RunPreEnrichmentJob::dispatch($task->id);
+                }
+
+                if ($sourceUri) {
+                    $existingUris[$sourceUri] = true;
+                }
             }
-
-            $task = Task::create([
-                'project_id' => $project->id,
-                'stage_id' => $stageId,
-                'state' => 'ongoing',
-                'n_answers' => $nAnswers,
-                'priority_0' => 0.0,
-                'source_uri' => $sourceUri,
-                'license' => $rawInfo['license'] ?? $project->license ?? 'CC-BY-4.0',
-                'info' => $rawInfo,
-            ]);
-
-            if ($shouldEnrich) {
-                RunPreEnrichmentJob::dispatch($task->id);
-            }
-
-            if ($sourceUri) {
-                $existingUris[$sourceUri] = true;
+        } finally {
+            if ($unannouncedTasks > 0) {
+                $project->broadcastTaskCountsChanged();
             }
         }
     }

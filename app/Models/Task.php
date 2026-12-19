@@ -11,6 +11,7 @@ class Task extends Model
 {
     protected $fillable = [
         'project_id',
+        'legacy_source_id',
         'stage_id',
         'state',
         'n_answers',

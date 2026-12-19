@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
+import PageHead from '../Components/PageHead';
 
 export default function ClosedBetaHome({
     inviteOnlyMessage = '',
@@ -31,7 +32,7 @@ export default function ClosedBetaHome({
             className="min-h-screen relative flex flex-col bg-cover bg-center bg-no-repeat text-[#192036]"
             style={{ backgroundImage: "url('/images/closed-beta-bg.jpg')" }}
         >
-            <Head title="Closed Beta — MicroPasts" />
+            <PageHead />
 
             {/* Subtle overlay for contrast */}
             <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]" aria-hidden="true" />

@@ -44,12 +44,14 @@ class ImportTasksFromCsv implements ShouldQueue
 
             if (count($batch) >= 500) {
                 Task::insert($batch);
+                $project->broadcastTaskCountsChanged();
                 $batch = [];
             }
         }
 
         if ($batch !== []) {
             Task::insert($batch);
+            $project->broadcastTaskCountsChanged();
         }
 
         Storage::delete($this->storagePath);

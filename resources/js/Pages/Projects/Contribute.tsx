@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import React, { useEffect } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ProjectMediaModal from '../../Components/ProjectMediaModal';
 import ProjectSurveyModal from '../../Components/ProjectSurveyModal';
@@ -13,6 +13,7 @@ interface ContributeProject {
     short_name: string;
     description: string | null;
     logo_url?: string | null;
+    feature_image_url?: string | null;
     website_url?: string | null;
     intro_media_url?: string | null;
     attribution?: string | null;
@@ -28,8 +29,18 @@ interface ContributeProject {
     } | null;
 }
 
-export default function Contribute({ project }: { project: ContributeProject }) {
+export default function Contribute({ project, projectCompleted }: { project: ContributeProject; projectCompleted: boolean }) {
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
+
+    useEffect(() => {
+        const handleSubmission = (event: Event) => {
+            if ((event as CustomEvent<{ projectShortName: string }>).detail?.projectShortName === project.short_name) {
+                router.reload({ only: ['projectCompleted'] });
+            }
+        };
+        window.addEventListener('citsci:task-submitted', handleSubmission);
+        return () => window.removeEventListener('citsci:task-submitted', handleSubmission);
+    }, [project.short_name]);
 
     const logoElement = project.logo_url ? (
         <div className="relative group shrink-0">
@@ -117,11 +128,13 @@ export default function Contribute({ project }: { project: ContributeProject }) 
                                     projectName={project.name}
                                 />
                             )}
-                            <ProjectHelpTour
-                                projectName={project.name}
-                                goalDescription={project.goal_description || project.description}
-                                customSteps={project.help_steps}
-                            />
+                            {!projectCompleted && (
+                                <ProjectHelpTour
+                                    projectName={project.name}
+                                    goalDescription={project.goal_description || project.description}
+                                    customSteps={project.help_steps}
+                                />
+                            )}
                             {(auth.user?.id === project.owner_id || auth.user?.is_admin) && (
                                 <Link
                                     href={`/projects/${project.short_name}/manage`}
@@ -172,11 +185,48 @@ export default function Contribute({ project }: { project: ContributeProject }) 
 
                 {/* Main Presenter Stage */}
                 <div id="tour-presenter-stage">
-                    <PresenterRenderer
-                        projectShortName={project.short_name}
-                        presenterType={project.presenter_type || 'react'}
-                        presenterConfig={project.presenter_config}
-                    />
+                    {projectCompleted ? (
+                        <section aria-labelledby="project-complete-heading" className="overflow-hidden border border-indigo-200 bg-white shadow-sm">
+                            <div className="grid md:grid-cols-2">
+                                <div className="relative flex min-h-56 items-center justify-center overflow-hidden bg-indigo-950">
+                                    {project.feature_image_url && (
+                                        <img
+                                            src={project.feature_image_url}
+                                            alt=""
+                                            className="absolute inset-0 h-full w-full object-cover opacity-50"
+                                        />
+                                    )}
+                                    <svg aria-hidden="true" viewBox="0 0 240 180" className="relative h-44 w-60 max-w-full drop-shadow-lg" fill="none">
+                                        <path d="M37 39l8 9m-4-16v20M195 38l7 8m-3-15v18M52 126l8 9m-4-16v20M186 121l8 9m-4-16v20" stroke="#FDE68A" strokeWidth="3" strokeLinecap="round" />
+                                        <path d="M67 28l5 8M174 31l-5 8M28 92l10 2M203 91l10-2M70 154l6-8M170 154l-6-8" stroke="#F9A8D4" strokeWidth="4" strokeLinecap="round" />
+                                        <circle cx="27" cy="61" r="3" fill="#A5F3FC" /><circle cx="211" cy="59" r="3" fill="#A5F3FC" />
+                                        <circle cx="91" cy="23" r="3" fill="#FDE68A" /><circle cx="149" cy="23" r="3" fill="#FDE68A" />
+                                        <path d="M91 53H67v10c0 23 14 35 29 35m53-45h24v10c0 23-14 35-29 35" stroke="#FBBF24" strokeWidth="8" strokeLinejoin="round" />
+                                        <path d="M88 43h64v30c0 27-12 44-32 44S88 100 88 73V43z" fill="#FCD34D" stroke="#FBBF24" strokeWidth="4" />
+                                        <path d="M120 59l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2 5-10z" fill="#FFFBEB" />
+                                        <path d="M120 117v17m-20 0h40m-48 12h56" stroke="#FBBF24" strokeWidth="8" strokeLinecap="round" />
+                                    </svg>
+                                </div>
+                                <div className="flex flex-col items-start justify-center gap-4 p-7 sm:p-10">
+                                    <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">A shared achievement</p>
+                                    <h2 id="project-complete-heading" className="text-3xl font-bold tracking-tight text-slate-900">Project complete!</h2>
+                                    <p className="leading-relaxed text-slate-600">
+                                        Every task has received its required number of contributions. Thank you to everyone who helped make this possible.
+                                    </p>
+                                    <p className="text-sm text-slate-500">Quality assurance may still be underway.</p>
+                                    <Link href="/" className="inline-flex bg-indigo-900 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800">
+                                        Explore more projects
+                                    </Link>
+                                </div>
+                            </div>
+                        </section>
+                    ) : (
+                        <PresenterRenderer
+                            projectShortName={project.short_name}
+                            presenterType={project.presenter_type || 'react'}
+                            presenterConfig={project.presenter_config}
+                        />
+                    )}
                 </div>
                 {/* Opt-in Milestone Survey Modal */}
                 <ProjectSurveyModal projectShortName={project.short_name} />

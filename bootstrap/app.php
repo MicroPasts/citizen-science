@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Middleware\CheckInviteOnlyMode;
+use App\Http\Middleware\CheckMaintenanceMode;
+use App\Http\Middleware\EnsureInstanceInstalled;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -9,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
+        channels: __DIR__.'/../routes/channels.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -16,11 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->statefulApi();
         $middleware->web(append: [
-            \App\Http\Middleware\EnsureInstanceInstalled::class,
-            \App\Http\Middleware\SetLocale::class,
-            \App\Http\Middleware\HandleInertiaRequests::class,
-            \App\Http\Middleware\CheckMaintenanceMode::class,
-            \App\Http\Middleware\CheckInviteOnlyMode::class,
+            EnsureInstanceInstalled::class,
+            SetLocale::class,
+            HandleInertiaRequests::class,
+            CheckMaintenanceMode::class,
+            CheckInviteOnlyMode::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

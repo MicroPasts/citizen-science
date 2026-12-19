@@ -1,10 +1,11 @@
-import React from 'react';
-import { Head, useForm } from '@inertiajs/react';
+import React, { useRef } from 'react';
+import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
 
 interface ImportFileItem {
     name: string;
+    path: string;
     size: number;
     modified_at: string;
 }
@@ -15,34 +16,89 @@ interface ProjectOption {
     short_name: string;
 }
 
+function UploadForm({ type, label }: { type: 'tasks' | 'task-runs' | 'mappings'; label: string }) {
+    const form = useForm<{ file: File | null; type: string }>({ file: null, type });
+    const input = useRef<HTMLInputElement>(null);
+
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (!form.data.file) return;
+                form.post('/admin/imports/upload', {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.reset('file');
+                        if (input.current) input.current.value = '';
+                    },
+                });
+            }}
+            className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
+        >
+            <label className="block text-base font-bold text-[#192036]">
+                {label}
+                <input
+                    ref={input}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
+                    className="block mt-2 text-sm text-slate-700 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold hover:file:bg-slate-200"
+                />
+            </label>
+            {form.errors.file && <p className="text-xs text-red-600">{form.errors.file}</p>}
+            {form.errors.type && <p className="text-xs text-red-600">{form.errors.type}</p>}
+            <button
+                type="submit"
+                disabled={form.processing || !form.data.file}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
+            >
+                {form.processing ? 'Uploading…' : label}
+            </button>
+        </form>
+    );
+}
+
+function FileOptions({ files, legacyFiles }: { files: ImportFileItem[]; legacyFiles: ImportFileItem[] }) {
+    return (
+        <>
+            {files.map((f) => <option key={f.path} value={f.path}>{f.name} ({Math.round(f.size / 1024)} KB)</option>)}
+            {legacyFiles.length > 0 && (
+                <optgroup label="Previously uploaded (unclassified)">
+                    {legacyFiles.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}
+                </optgroup>
+            )}
+        </>
+    );
+}
+
 export default function Imports({
     files,
+    taskFiles,
+    taskRunFiles,
+    mappingFiles,
     projects,
 }: {
     files: ImportFileItem[];
+    taskFiles: ImportFileItem[];
+    taskRunFiles: ImportFileItem[];
+    mappingFiles: ImportFileItem[];
     projects: ProjectOption[];
 }) {
-    const uploadForm = useForm<{ file: File | null }>({
-        file: null,
-    });
-
     const runForm = useForm({
         project_id: projects[0]?.id ? String(projects[0].id) : '',
-        file: files[0]?.name ?? '',
+        file: '',
         state: 'ongoing',
         limit: '0',
         truncate: false,
     });
 
-    const submitUpload = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!uploadForm.data.file) return;
-        uploadForm.post('/admin/imports/upload', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => uploadForm.reset(),
-        });
-    };
+    const taskRunsForm = useForm({
+        project_id: projects[0]?.id ? String(projects[0].id) : '',
+        file: '',
+        task_map: '',
+        user_map: '',
+    });
 
     const submitRun = (e: React.FormEvent) => {
         e.preventDefault();
@@ -51,51 +107,26 @@ export default function Imports({
 
     return (
         <AppLayout>
-            <Head title="Task Imports" />
             <AdminSubNav />
             <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
                         Admin Console
                     </p>
-                    <h1 className="text-2xl font-bold text-[#192036]">Legacy Task Imports</h1>
+                    <h1 className="text-2xl font-bold text-[#192036]">Legacy Imports</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Upload PyBossa JSON task exports to <code>storage/app/imports/</code> and import them into a project.
+                        Upload task, task run, and mapping JSON files to import them into a project.
                     </p>
                 </div>
 
-                {/* Upload JSON File */}
-                <form
-                    onSubmit={submitUpload}
-                    className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
-                >
-                    <h2 className="text-base font-bold text-[#192036]">1. Upload JSON File</h2>
-                    <div className="flex flex-wrap items-center gap-4">
-                        <input
-                            type="file"
-                            accept=".json,application/json"
-                            onChange={(e) => uploadForm.setData('file', e.target.files?.[0] ?? null)}
-                            className="text-sm text-slate-700 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold hover:file:bg-slate-200"
-                        />
-                        <button
-                            type="submit"
-                            disabled={uploadForm.processing || !uploadForm.data.file}
-                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
-                        >
-                            {uploadForm.processing ? 'Uploading…' : 'Upload File'}
-                        </button>
-                    </div>
-                    {uploadForm.errors.file && (
-                        <p className="text-xs text-red-600">{uploadForm.errors.file}</p>
-                    )}
-                </form>
+                <UploadForm type="tasks" label="Upload Task JSON" />
 
                 {/* Run Import */}
                 <form
                     onSubmit={submitRun}
                     className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
                 >
-                    <h2 className="text-base font-bold text-[#192036]">2. Run Import</h2>
+                    <h2 className="text-base font-bold text-[#192036]">Import Tasks</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -117,7 +148,7 @@ export default function Imports({
 
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                JSON File (in storage/app/imports/)
+                                Task JSON File
                             </label>
                             <select
                                 value={runForm.data.file}
@@ -126,12 +157,9 @@ export default function Imports({
                                 required
                             >
                                 <option value="">Select a file…</option>
-                                {files.map((f) => (
-                                    <option key={f.name} value={f.name}>
-                                        {f.name} ({Math.round(f.size / 1024)} KB)
-                                    </option>
-                                ))}
+                                <FileOptions files={taskFiles} legacyFiles={files} />
                             </select>
+                            {runForm.errors.file && <p className="text-xs text-red-600">{runForm.errors.file}</p>}
                         </div>
 
                         <div>
@@ -178,6 +206,64 @@ export default function Imports({
                             className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
                             {runForm.processing ? 'Importing…' : 'Run Import'}
+                        </button>
+                    </div>
+                </form>
+
+                <UploadForm type="task-runs" label="Upload Task Run JSON" />
+                <UploadForm type="mappings" label="Upload Mapping JSON" />
+
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        taskRunsForm.post('/admin/imports/task-runs', { preserveScroll: true });
+                    }}
+                    className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
+                >
+                    <h2 className="text-base font-bold text-[#192036]">Import Task Runs</h2>
+                    <p className="text-sm text-slate-500">
+                        Tasks must already exist. Contributors without an existing mapped user are imported anonymously. Tasks reaching their redundancy target are closed; consensus and QA are not changed.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label className="block text-xs font-semibold text-slate-700">
+                            Target Project
+                            <select
+                                value={taskRunsForm.data.project_id}
+                                onChange={(e) => taskRunsForm.setData('project_id', e.target.value)}
+                                className="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                required
+                            >
+                                {projects.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.short_name})</option>)}
+                            </select>
+                        </label>
+                        {([
+                            ['file', 'Task Run JSON File'],
+                            ['task_map', 'Task Mapping JSON (optional)'],
+                            ['user_map', 'User Mapping JSON (optional)'],
+                        ] as const).map(([field, label]) => (
+                            <label key={field} className="block text-xs font-semibold text-slate-700">
+                                {label}
+                                <select
+                                    value={taskRunsForm.data[field]}
+                                    onChange={(e) => taskRunsForm.setData(field, e.target.value)}
+                                    className="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                                    required={field === 'file'}
+                                >
+                                    <option value="">{field === 'file' ? 'Select a file…' : 'None'}</option>
+                                    <FileOptions files={field === 'file' ? taskRunFiles : mappingFiles} legacyFiles={files} />
+                                </select>
+                                {taskRunsForm.errors[field] && <span className="text-red-600">{taskRunsForm.errors[field]}</span>}
+                            </label>
+                        ))}
+                    </div>
+                    {taskRunsForm.errors.project_id && <p className="text-xs text-red-600">{taskRunsForm.errors.project_id}</p>}
+                    <div className="flex justify-end">
+                        <button
+                            type="submit"
+                            disabled={taskRunsForm.processing || !taskRunsForm.data.file || !taskRunsForm.data.project_id}
+                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
+                        >
+                            {taskRunsForm.processing ? 'Importing…' : 'Import Task Runs'}
                         </button>
                     </div>
                 </form>
