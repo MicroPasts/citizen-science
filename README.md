@@ -13,16 +13,20 @@ It connects museum APIs, IIIF manifests, Linked Art JSON-LD, 3D photogrammetry m
 
 - [System Architecture](#system-architecture)
 - [Platform Capabilities](#platform-capabilities)
+  - [Open Badges](#open-badges)
 - [Trust Boundaries](#trust-boundaries)
 - [Built-in Presenter Templates](#built-in-presenter-templates)
   - [Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)](#configurable-presenter-studio-fields-adaptiveformpresenter)
   - [Creating a New Presenter Template (Preset)](#creating-a-new-presenter-template-preset)
 - [Zero-Script Task Ingestion ("Task Factory")](#zero-script-task-ingestion-task-factory)
 - [API & Standards-Native Data Out (`/api/v1`)](#api--standards-native-data-out-apiv1)
+  - [Optional API demo sandbox](#optional-api-demo-sandbox)
+  - [API rate limits and monitoring](#api-rate-limits-and-monitoring)
 - [Jobs, Queues & Scheduling (Laravel Horizon)](#jobs-queues--scheduling-laravel-horizon)
 - [Internationalisation (Interfaces & Projects)](#internationalisation-interfaces--projects)
 - [Quick Start (Docker)](#quick-start-docker)
   - [Initial Instance Setup (Admin & Configuration)](#initial-instance-setup-admin--configuration)
+  - [Testing password reset emails locally](#testing-password-reset-emails-locally)
   - [Running Tests](#running-tests)
 - [Production Deployment](#production-deployment)
   - [Deploying to Microsoft Azure](#deploying-to-microsoft-azure)
@@ -119,7 +123,10 @@ Badges** to add the built-in starter badges, create or edit badge definitions,
 and award any badge to an existing user by email. Images can be local paths or
 HTTP(S) URLs. Slugs cannot be changed after creation because verification links
 depend on them. Editing badge details changes what existing hosted assertions
-reference; it does not revoke existing awards.
+reference; it does not revoke existing awards. The catalogue is not linked from
+the main navigation. Earned badges also appear on eligible public profiles and
+the leaderboard. Users can opt in to badge award emails in **Security &
+Multi-Factor Authentication**.
 
 Administrators can add translations for badge names, descriptions and criteria
 in any supported language. Built-in badge text has translations in English,
@@ -140,7 +147,8 @@ and imported historical submissions have no template snapshot and do not count.
 Manual and supporter badges are not awarded automatically.
 Missing starter badges are also added on the next contribution without replacing
 administrator changes; the admin action makes them visible immediately without
-awarding them retroactively.
+awarding them retroactively. **Add missing starter badges** appears only while
+one or more starters are missing.
 
 Deploy the new migration before using template-based badges. Rolling it back
 removes the stored rule configuration and contribution snapshots.
@@ -310,7 +318,9 @@ it, or use `npm run build` (also run during production Docker builds). Run
 `npm run test:api-docs` to check route coverage and the generated collection.
 Create a personal API token under **Security & Multi-Factor Authentication**.
 It is shown once, inherits your API permissions, expires after 90 days, and can
-be revoked there. Pass it as `Authorization: Bearer <token>`; imports additionally
+be revoked there. Create a replacement if it is lost or expires; revoking a
+token immediately stops applications using it. Suspended users cannot create or
+use tokens. Pass it as `Authorization: Bearer <token>`; imports additionally
 require project owner, collaborator, or administrator access. In Postman set the
 collection's `baseUrl` and `bearerToken` variables; optional-auth requests
 default to no authentication, so select Bearer Token when needed. Never commit
@@ -391,6 +401,8 @@ The reset is destructive **to sandbox data** and rotates its public token.
 Do not run a manual reset concurrently with the scheduled midnight reset.
 If the sandbox is not enabled or fails, Swagger remains readable but interactive
 requests are disabled; it never falls back to the live API.
+
+### API rate limits and monitoring
 
 All `/api/v1` routes share a per-minute limit: 120 requests per authenticated
 user by default (across tokens and sessions), or 60 per guest IP. Administrators
@@ -576,13 +588,37 @@ docker compose exec app php artisan scout:import "App\Models\Project"
 
 Open **`http://localhost:8080`** in your browser.
 
+### Testing password reset emails locally
+
+The development `.env.example` uses `MAIL_MAILER=log`; it writes messages to the
+application log instead of delivering email. With the default logging settings,
+request a reset from `/forgot-password` for a test account, then inspect the
+local log:
+
+```bash
+docker compose exec app tail -n 100 storage/logs/laravel.log
+```
+
+Open the reset link in a browser to choose a new password. The response is the
+same whether or not an account exists, and reset links expire after 60 minutes
+by default. Set `APP_URL` to the browser-accessible application URL. If mail or
+logging settings change, clear cached configuration with
+`docker compose exec app php artisan config:clear`. Logs can contain usable
+reset links and other sensitive information; keep them private and use test
+accounts. No SMTP capture service is included in the Docker stack; configure a
+reachable SMTP service and `MAIL_MAILER=smtp` if actual mail delivery is needed.
+
 ### Development & Monitoring URLs
 - **Application**: `http://localhost:8080`
 - **Documentation & API Guide**: `http://localhost:8080/docs`
+- **Interactive API reference**: `http://localhost:8080/api-docs/`
+- **Open Badges catalogue**: `http://localhost:8080/badges`
 - **Discover (Meilisearch)**: `http://localhost:8080/discover`
 - **Classrooms**: `http://localhost:8080/classrooms`
 - **Laravel Telescope / Horizon (admin only)**: `http://localhost:8080/telescope`, `http://localhost:8080/horizon`
+- **API usage and CSV export (admin only)**: `http://localhost:8080/pulse`
 - **Admin RBAC & Export Audit Console**: `http://localhost:8080/admin/users`
+- **Admin badge management**: `http://localhost:8080/admin/badges`
 - **Admin Reverb WebSocket Status**: `http://localhost:8080/admin/reverb`
 - **User Security, MFA & Avatar Settings**: `http://localhost:8080/settings/security`
 

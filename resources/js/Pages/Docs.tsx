@@ -25,6 +25,9 @@ export default function Docs() {
                     <p className="text-sm text-slate-600 max-w-3xl">
                         Reference guide for integrating external museum pipelines, adapting React presenter schemas, writing custom HTML/JS presenters, and building institutional themes.
                     </p>
+                    <p className="text-sm text-slate-600">
+                        For setup and deployment instructions, see the <a className="underline" href="/install-guide/">installation guide</a>.
+                    </p>
                 </div>
 
                 {/* Section Tabs */}
@@ -65,6 +68,9 @@ export default function Docs() {
                                 Explore the <a className="underline" href="/api-docs/">interactive Swagger reference</a>, download the <a className="underline" href="/api-docs/openapi.json">OpenAPI specification</a>, or import the <a className="underline" href="/api-docs/postman.json">Postman collection</a>. Authenticated users share a default limit of 120 requests per minute across their tokens and sessions; guests are limited to 60 per IP. Administrators can change individual user limits, and stricter endpoint limits also apply. If you receive HTTP 429, wait for the Retry-After interval before retrying.
                             </p>
                             <p className="text-sm text-slate-600">
+                                Create and revoke personal API tokens under Security &amp; Multi-Factor Authentication. Tokens are shown once and expire after 90 days. Administrators can review aggregate API usage and export CSV from the API Requests card on the Pulse dashboard.
+                            </p>
+                            <p className="text-sm text-slate-600">
                                 Swagger requests use a separate public demo sandbox when configured; its data resets daily. Never enter real credentials or sensitive data there. The downloaded OpenAPI and Postman files, and direct API requests, can target live data.
                             </p>
 
@@ -83,7 +89,7 @@ export default function Docs() {
                                             ['GET', '/api/v1/projects', 'List published projects'],
                                             ['GET', '/api/v1/projects/{slug}/newtask', 'Claim and fetch the next available task (atomic Redis lease)'],
                                             ['GET', '/api/v1/projects/{slug}/userprogress', 'Return { done, total } progress for current contributor'],
-                                            ['POST', '/api/v1/taskrun', 'Submit a TaskRun answer (triggers PostGIS + consensus job when complete)'],
+                                            ['POST', '/api/v1/taskruns', 'Submit a TaskRun answer (/taskrun is also accepted)'],
                                             ['GET', '/api/v1/projects/{slug}/tasks.json', 'Cursor-paginated task records'],
                                             ['GET', '/api/v1/projects/{slug}/task_runs.json', 'Cursor-paginated task runs (user_ip stripped)'],
                                             ['GET', '/api/v1/projects/{slug}/annotations.jsonld', 'W3C Web AnnotationCollection JSON-LD (?consensus=1 optional)'],
@@ -106,12 +112,13 @@ export default function Docs() {
 
                         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                             <h2 className="text-lg font-bold">Example: Fetch W3C Annotations &amp; Submit a TaskRun</h2>
+                            <p className="text-sm text-slate-600">The POST changes data on the target server. Use a disposable test project and the appropriate authentication where required.</p>
                             <CodeBlock
                                 code={`# Fetch W3C Web AnnotationCollection JSON-LD
 curl -s http://localhost:8080/api/v1/projects/test-micropasts/annotations.jsonld | jq .
 
 # Submit a TaskRun with a PostGIS geopoint
-curl -X POST http://localhost:8080/api/v1/taskrun \\
+curl -X POST http://localhost:8080/api/v1/taskruns \\
   -H "Content-Type: application/json" \\
   -H "Accept: application/json" \\
   -d '{
