@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import { inputClass, primaryBtnClass } from './types';
+import NhleImportForm from './NhleImportForm';
 
 type ImportTab =
     | 'museum'
+    | 'nhle'
     | 'iiif'
     | 'change_discovery'
     | 'linked_art'
@@ -16,6 +18,7 @@ type ImportTab =
 
 const IMPORT_TABS: readonly [ImportTab, string][] = [
     ['museum', 'Museum APIs'],
+    ['nhle', 'Historic England NHLE'],
     ['iiif', 'IIIF Manifest'],
     ['change_discovery', 'IIIF Discovery'],
     ['linked_art', 'Linked Art'],
@@ -65,6 +68,7 @@ export default function ImportSection({ shortName }: { shortName: string }) {
             </div>
 
             {importTab === 'museum' && <MuseumImportForm shortName={shortName} />}
+            {importTab === 'nhle' && <NhleImportForm shortName={shortName} />}
             {importTab === 'change_discovery' && <ChangeDiscoveryImportForm shortName={shortName} />}
             {importTab === 'flickr' && <FlickrImportForm shortName={shortName} />}
             {importTab === 'csv' && <CsvImportForm shortName={shortName} />}

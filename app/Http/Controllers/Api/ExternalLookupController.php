@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +14,46 @@ use Illuminate\Support\Facades\Log;
 class ExternalLookupController extends Controller
 {
     private const HE_NHLE_FEATURE_SERVER = 'https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/ArcGIS/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer';
+
+    public function places(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:255'],
+            'polygon' => ['nullable', 'boolean'],
+        ]);
+        $query = trim($validated['q']);
+        $polygon = (bool) ($validated['polygon'] ?? false);
+        $url = rtrim((string) config('services.nominatim.url'), '/');
+        $key = 'lookup:places:'.hash('sha256', json_encode([$url, $query, $polygon]));
+        if (($cached = Cache::get($key)) !== null) {
+            return response()->json($cached);
+        }
+        if (! Cache::add('lookup:places:rate-limit', true, 2)) {
+            return response()->json(['error' => 'Place search is busy. Please wait a moment and try again.'], 429, ['Retry-After' => '2']);
+        }
+
+        try {
+            $results = Http::connectTimeout(3)->timeout(15)
+                ->withUserAgent('MicroPasts ('.config('app.url').')')
+                ->acceptJson()->get($url.'/search', [
+                    'q' => $query,
+                    'format' => 'jsonv2',
+                    'limit' => 5,
+                    'polygon_geojson' => $polygon ? 1 : 0,
+                ])->throw()->json();
+            if (! is_array($results) || ! array_is_list($results)) {
+                throw new \RuntimeException('Invalid place search response.');
+            }
+        } catch (ConnectionException|RequestException|\RuntimeException $exception) {
+            Log::warning('Place search failed', ['error' => $exception->getMessage()]);
+
+            return response()->json(['error' => 'Place search is unavailable. Please try again later.'], 502);
+        }
+
+        Cache::put($key, $results, now()->addDay());
+
+        return response()->json($results);
+    }
 
     /**
      * Proxy search to the GeoNames searchJSON API so GEONAMES_USERNAME stays server-side.

@@ -12,15 +12,31 @@ interface Props {
     mapConfig?: MapFieldConfig;
 }
 
+export interface LeafletBounds {
+    getSouth: () => number;
+    getWest: () => number;
+    getNorth: () => number;
+    getEast: () => number;
+}
+
+export type LeafletCoordinates = [[number, number], [number, number]];
+
 declare global {
     interface Window {
         L?: {
             map: (el: HTMLElement) => {
                 setView: (center: [number, number], zoom: number) => unknown;
-                on: (event: string, cb: (e: { latlng: { lat: number; lng: number } }) => void) => void;
+                fitBounds: (bounds: LeafletCoordinates) => void;
+                on: {
+                    (event: 'click', cb: (e: { latlng: { lat: number; lng: number } }) => void): void;
+                    (event: 'boxzoomend', cb: (e: { boxZoomBounds: LeafletBounds }) => void): void;
+                };
                 remove: () => void;
             };
             tileLayer: (url: string, opts: Record<string, unknown>) => { addTo: (map: unknown) => void };
+            rectangle: (bounds: LeafletCoordinates, opts: Record<string, unknown>) => {
+                addTo: (map: unknown) => { setBounds: (bounds: LeafletCoordinates) => void };
+            };
             marker: (pos: [number, number]) => {
                 addTo: (map: unknown) => { setLatLng: (pos: [number, number]) => void };
             };
@@ -28,9 +44,12 @@ declare global {
     }
 }
 
-function loadLeaflet(): Promise<void> {
+let leafletLoading: Promise<void> | null = null;
+
+export function loadLeaflet(): Promise<void> {
     if (window.L) return Promise.resolve();
-    return new Promise((resolve, reject) => {
+    if (leafletLoading) return leafletLoading;
+    leafletLoading = new Promise<void>((resolve, reject) => {
         if (!document.getElementById('leaflet-css')) {
             const link = document.createElement('link');
             link.id = 'leaflet-css';
@@ -41,6 +60,7 @@ function loadLeaflet(): Promise<void> {
         const existing = document.getElementById('leaflet-js') as HTMLScriptElement | null;
         if (existing) {
             existing.addEventListener('load', () => resolve());
+            existing.addEventListener('error', () => reject(new Error('Failed to load Leaflet')));
             return;
         }
         const script = document.createElement('script');
@@ -49,7 +69,12 @@ function loadLeaflet(): Promise<void> {
         script.onload = () => resolve();
         script.onerror = () => reject(new Error('Failed to load Leaflet'));
         document.body.appendChild(script);
+    }).catch((error: unknown) => {
+        document.getElementById('leaflet-js')?.remove();
+        leafletLoading = null;
+        throw error;
     });
+    return leafletLoading;
 }
 
 export default function GeoMapPicker({ value, onChange, mapConfig }: Props) {
@@ -64,6 +89,7 @@ export default function GeoMapPicker({ value, onChange, mapConfig }: Props) {
 
     const [searchQuery, setSearchQuery] = useState('');
     const [searching, setSearching] = useState(false);
+    const [searchError, setSearchError] = useState('');
 
     useEffect(() => {
         let mapInstance: { remove: () => void } | null = null;
@@ -114,12 +140,12 @@ export default function GeoMapPicker({ value, onChange, mapConfig }: Props) {
     const handlePlaceSearch = async () => {
         if (!searchQuery.trim()) return;
         setSearching(true);
+        setSearchError('');
         try {
             const res = await fetch(
-                `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-                    searchQuery.trim()
-                )}`
+                `/api/v1/lookups/places?q=${encodeURIComponent(searchQuery.trim())}`
             );
+            if (!res.ok) throw new Error('Place search is unavailable or busy. Please try again.');
             const results = await res.json();
             if (Array.isArray(results) && results[0]) {
                 const latNum = parseFloat(results[0].lat);
@@ -133,7 +159,11 @@ export default function GeoMapPicker({ value, onChange, mapConfig }: Props) {
                     }
                 }
                 onChange({ lat: latNum.toFixed(6), lon: lonNum.toFixed(6) });
+            } else {
+                setSearchError('No matching place found.');
             }
+        } catch (error) {
+            setSearchError(error instanceof Error ? error.message : 'Place search failed.');
         } finally {
             setSearching(false);
         }
@@ -166,6 +196,12 @@ export default function GeoMapPicker({ value, onChange, mapConfig }: Props) {
                     </button>
                 </div>
             )}
+            {enableSearch && (
+                <p className="text-xs text-slate-500">
+                    Place data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+                </p>
+            )}
+            {searchError && <p role="alert" className="text-xs text-red-600">{searchError}</p>}
             <div
                 ref={containerRef}
                 className="w-full h-64 rounded-xl border border-slate-200 overflow-hidden bg-slate-100 z-0"

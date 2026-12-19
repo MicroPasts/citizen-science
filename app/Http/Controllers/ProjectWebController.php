@@ -9,6 +9,8 @@ use App\Importers\IiifManifestImporter;
 use App\Importers\ImageUrlListImporter;
 use App\Importers\LinkedArtImporter;
 use App\Importers\MuseumApiImporter;
+use App\Importers\NhleImporter;
+use App\Jobs\ImportNhlePage;
 use App\Jobs\ImportTasksFromCsv;
 use App\Jobs\ImportTasksFromGoogle;
 use App\Jobs\ImportTasksFromJson;
@@ -24,6 +26,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -535,6 +539,36 @@ class ProjectWebController extends Controller
         );
 
         return back()->with('success', strtoupper($validated['provider']).' Museum API sync queued on Horizon (low priority)!');
+    }
+
+    public function importNhle(Request $request, Project $project): RedirectResponse
+    {
+        abort_unless($project->canBeManagedBy($request->user()), 403);
+
+        $validated = $request->validate([
+            'mode' => ['required', 'in:search,area'],
+            'query' => ['exclude_unless:mode,search', 'required', 'string', 'min:2', 'max:255'],
+            'west' => ['exclude_unless:mode,area', 'required', 'numeric', 'between:-180,180'],
+            'south' => ['exclude_unless:mode,area', 'required', 'numeric', 'between:-90,90'],
+            'east' => ['exclude_unless:mode,area', 'required', 'numeric', 'between:-180,180', 'gt:west'],
+            'north' => ['exclude_unless:mode,area', 'required', 'numeric', 'between:-90,90', 'gt:south'],
+            'boundary' => ['exclude_unless:mode,area', 'nullable', 'string', 'max:5000000'],
+            'layer' => ['nullable', Rule::in(array_merge(['all'], array_map('strval', array_keys(NhleImporter::LAYERS))))],
+            'question' => ['nullable', 'string', 'max:500'],
+        ]);
+        if (! empty($validated['boundary'])) {
+            try {
+                NhleImporter::polygon($validated['boundary']);
+            } catch (\InvalidArgumentException $exception) {
+                throw ValidationException::withMessages(['boundary' => $exception->getMessage()]);
+            }
+        }
+
+        $validated['layer'] ??= 'all';
+        $layer = $validated['layer'] === 'all' ? array_key_first(NhleImporter::LAYERS) : (int) $validated['layer'];
+        ImportNhlePage::dispatch($project->id, $validated, $layer);
+
+        return back()->with('success', 'Historic England NHLE import queued!');
     }
 
     public function importChangeDiscovery(Request $request, Project $project): RedirectResponse

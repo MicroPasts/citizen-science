@@ -277,12 +277,17 @@ Templates are auto-discovered at build time — no registry or PHP changes are n
 | Connector | Source Type | Notes |
 | :--- | :--- | :--- |
 | **Museum APIs** | V&A, Art Institute of Chicago, Cleveland Museum of Art, Rijksmuseum, Smithsonian, Europeana | Rate-limited Horizon jobs with `source_uri` deduplication and license preservation. |
+| **Historic England NHLE** | Listed buildings, scheduled monuments, parks and gardens, battlefields, protected wrecks and World Heritage sites | Search by name, list-entry number or grid reference, or select an area by coordinates, map rectangle or place name. Place areas can use a bounding rectangle or an available exact boundary. |
 | **IIIF Presentation** | IIIF v2 & v3 Manifests / Collections | Extracts canvas metadata and loads tiles directly from institutional IIIF CDNs. |
 | **IIIF Change Discovery** | Activity Streams `OrderedCollection` | Incremental sync of updated institutional manifests. |
 | **Linked Art** | Single URL or batch JSON-LD folder upload | Parses CIDOC-CRM / Linked Art object records into tasks. |
 | **Structured Files & Lists** | CSV, JSON, Google Sheets, Image URL Lists, Generic JSON API | Instant browser upload or URL ingestion with optional `TaskPreEnricher` hook. |
 | **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time, or `FLICKR_API_KEY`; queued job payloads can retain supplied keys. |
 | **Legacy Import** | `LegacyMicroPastsProjectAdapter` | Imports legacy PyBossa / MicroPasts `project.json` + `tasks.json` bundles. |
+
+The NHLE importer can search one layer or all layers, paging through all matching listings in bounded queue jobs without a fixed import limit. Large searches may take time; failed page jobs appear in Horizon and can be retried. Re-imports skip entries already in the project using their Historic England URL. Each task contains the name, category, list-entry number, grade and grid reference where available, plus the source URL and Open Government Licence attribution; the source does not provide images. Adaptive forms display this information and link to the original listing. Area searches include listings whose mapped geometry intersects the selected area. As with other offset-paginated sources, listings changing during an import can affect its results; re-run the import to pick up changes.
+
+Place search uses public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) with caching, a shared request limit and OpenStreetMap attribution. Configure `NOMINATIM_URL` to switch to a compatible service without changing code. The cache store must be shared between application instances for the limit to apply across them. Select a search result explicitly; exact boundaries are available only for places with polygon geometry.
 
 ### Migrating legacy task runs
 
@@ -441,6 +446,7 @@ retention policies.
 | `GET /api/v1/discover` | JSON | Meilisearch-powered project discovery (`q`, `template`, `license`). |
 | `GET /api/v1/lookups/geonames` | JSON | Cached proxy to GeoNames `searchJSON` (`q`, `country`, `featureClass`, `maxRows`) using `GEONAMES_USERNAME`. |
 | `GET /api/v1/lookups/nhle` | JSON | Historic England NHLE lookup by List Entry # or name (uses local `public/data/nhle` shards when present, with ArcGIS FeatureServer fallback). |
+| `GET /api/v1/lookups/places` | JSON | Cached, rate-limited Nominatim-compatible place search, with optional GeoJSON boundaries. |
 | `GET /api/v1/projects/{slug}/newtask` | JSON | Assigns next available task with atomic Redis lease. |
 | `GET /api/v1/projects/{slug}/userprogress` | JSON | Returns contributor `done` / `total` task counts. |
 | `POST /api/v1/taskruns` | JSON | Submits a task run (rate limited, sanitised, validated against required fields / option allowlists / geo bounds) and dispatches `ReduceTaskConsensus` on the `critical` queue. |

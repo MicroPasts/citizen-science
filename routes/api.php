@@ -18,6 +18,7 @@ Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
     Route::get('/discover', [DiscoverController::class, 'api']);
     Route::get('/lookups/geonames', [ExternalLookupController::class, 'geonames'])->middleware('throttle:60,1');
     Route::get('/lookups/nhle', [ExternalLookupController::class, 'nhle'])->middleware('throttle:60,1');
+    Route::get('/lookups/places', [ExternalLookupController::class, 'places'])->middleware('throttle:60,1');
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{project:short_name}', [ProjectController::class, 'show']);
     Route::get('/projects/{project:short_name}/newtask', [ProjectController::class, 'newTask']);

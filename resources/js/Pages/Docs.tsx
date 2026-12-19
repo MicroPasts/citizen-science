@@ -236,6 +236,7 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                                     <tbody className="divide-y divide-slate-100">
                                         {[
                                             ['Museum APIs (V&A, AIC, Cleveland, Rijksmuseum, Smithsonian, Europeana)', 'title, source_uri, license, image_url, iiif_service, iiif_info_json, date, place', '2D IIIF Annotator, Image Classification, Horsfield'],
+                                            ['Historic England NHLE', 'title, text, list_entry, category, grade, ngr, source_uri, license, attribution', 'Adaptive Form'],
                                             ['IIIF Manifest (v2/v3) & Change Discovery', 'manifest_url, canvas_id, label, image_url, iiif_service, iiif_info_json', '2D IIIF Annotator, Bronze Age Index, Postcards'],
                                             ['Linked Art (JSON-LD URL or Batch Files)', 'linked_art_id, type, title, image_url, classifications', 'Image Classification, Horsfield, Adaptive Form'],
                                             ['CSV / Google Sheets', 'Every column header becomes a key (use image_url, question, text, model_url)', 'Any Presenter'],

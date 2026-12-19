@@ -27,6 +27,9 @@ interface GenericTaskInfo {
     url_m?: string;
     text?: string;
     question?: string;
+    provider?: string;
+    source_uri?: string;
+    attribution?: string;
 }
 
 interface Props {
@@ -172,6 +175,12 @@ export default function AdaptiveFormPresenter({
                             {info.text}
                         </blockquote>
                     )}
+                    {info.provider === 'nhle' && info.source_uri && /^https:\/\/historicengland\.org\.uk\/listing\/the-list\/list-entry\/\d+$/.test(info.source_uri) && (
+                        <a className="block text-sm underline" href={info.source_uri} target="_blank" rel="noreferrer">
+                            View listing on Historic England
+                        </a>
+                    )}
+                    {info.provider === 'nhle' && info.attribution && <p className="text-xs text-slate-500">{info.attribution}</p>}
                     {!imageUrl && !info.text && (
                         <div className="p-8 text-center text-xs text-slate-400">
                             No image_url or text on this task

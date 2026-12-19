@@ -116,4 +116,31 @@ class ExternalLookupTest extends TestCase
 
         Http::assertSentCount(3);
     }
+
+    public function test_place_lookup_caches_requests_and_limits_uncached_requests(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://nominatim.openstreetmap.org/search*' => Http::response([
+            ['display_name' => 'Avebury, England', 'boundingbox' => ['51.4', '51.5', '-1.9', '-1.8']],
+        ])]);
+
+        $this->getJson('/api/v1/lookups/places?q=Avebury&polygon=1')->assertOk()->assertJsonPath('0.display_name', 'Avebury, England');
+        $this->getJson('/api/v1/lookups/places?q=Avebury&polygon=1')->assertOk();
+        $this->getJson('/api/v1/lookups/places?q=London')->assertTooManyRequests()->assertHeader('Retry-After', '2');
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request): bool => $request['polygon_geojson'] === 1 && str_contains($request->header('User-Agent')[0], 'MicroPasts'));
+    }
+
+    public function test_place_lookup_reports_upstream_errors(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://nominatim.openstreetmap.org/search*' => Http::response('Unavailable', 503)]);
+
+        $this->getJson('/api/v1/lookups/places?q=London')
+            ->assertStatus(502)
+            ->assertJsonPath('error', 'Place search is unavailable. Please try again later.');
+
+        Http::assertSentCount(1);
+    }
 }

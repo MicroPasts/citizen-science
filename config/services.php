@@ -63,6 +63,10 @@ return [
         'api_key' => env('FLICKR_API_KEY'),
     ],
 
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+    ],
+
     'mailchimp' => [
         'api_key' => env('MAILCHIMP_API_KEY'),
         'server_prefix' => env('MAILCHIMP_SERVER_PREFIX'),
