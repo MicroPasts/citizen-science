@@ -64,9 +64,11 @@ class DiscoverController extends Controller
                 }
 
                 $paginator = $builder->query(fn ($eloquent) => $eloquent->where('visibility', 'public')->with('owner:id,name')->withCount([
-                    'tasks',
-                    'taskRuns',
-                    'tasks as completed_tasks_count' => fn ($query) => $query->where('state', 'completed'),
+                    'tasks' => fn ($query) => $query->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true)),
+                    'taskRuns' => fn ($query) => $query->where('is_calibration', false),
+                    'tasks as completed_tasks_count' => fn ($query) => $query
+                        ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
+                        ->where('state', 'completed'),
                 ]))
                     ->paginate(20)
                     ->withQueryString();
@@ -89,9 +91,11 @@ class DiscoverController extends Controller
                 ->when($license !== '', fn ($query) => $query->where('license', $license))
                 ->with('owner:id,name')
                 ->withCount([
-                    'tasks',
-                    'taskRuns',
-                    'tasks as completed_tasks_count' => fn ($query) => $query->where('state', 'completed'),
+                    'tasks' => fn ($query) => $query->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true)),
+                    'taskRuns' => fn ($query) => $query->where('is_calibration', false),
+                    'tasks as completed_tasks_count' => fn ($query) => $query
+                        ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
+                        ->where('state', 'completed'),
                 ])
                 ->latest()
                 ->paginate(20)

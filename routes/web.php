@@ -98,6 +98,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:short_name}/presenter-templates', [ProjectPresenterTemplateController::class, 'store'])->name('projects.presenter_templates.store');
     Route::get('/projects/{project:short_name}/qa', [QaReviewController::class, 'index'])->name('projects.qa');
     Route::post('/projects/{project:short_name}/qa/{task}/approve', [QaReviewController::class, 'approve'])->name('projects.qa.approve');
+    Route::post('/projects/{project:short_name}/qa/{task}/promote', [QaReviewController::class, 'promote'])->name('projects.qa.promote');
+    Route::delete('/projects/{project:short_name}/qa/{task}/honeypot', [QaReviewController::class, 'unpromote'])->name('projects.qa.unpromote');
     Route::get('/projects/{project:short_name}/dashboard', [CommunityController::class, 'projectDashboard'])->name('projects.dashboard');
 
     // Classroom & Service-Learning Mode

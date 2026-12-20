@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
@@ -7,6 +7,7 @@ interface QaTaskRun {
     id: number;
     info: Record<string, unknown>;
     created_at: string;
+    reliability_score?: number | null;
     user?: { id: number; name: string; avatar_url?: string | null } | null;
 }
 
@@ -16,11 +17,14 @@ interface QaTask {
     info: Record<string, unknown>;
     task_runs: QaTaskRun[];
     results: { id: number; info: Record<string, unknown> }[];
+    is_honeypot?: boolean;
+    calibration_is_stale?: boolean;
 }
 
 export default function QaReview({
     project,
     tasks,
+    reliability,
 }: {
     project: { id: number; name: string; short_name: string };
     tasks: {
@@ -29,8 +33,26 @@ export default function QaReview({
         total: number;
         links: { url: string | null; label: string; active: boolean }[];
     };
+    reliability: string;
 }) {
     const [drafts, setDrafts] = useState<Record<number, string>>({});
+    const [scorers, setScorers] = useState<Record<number, string>>({});
+    const [modes, setModes] = useState<Record<number, string>>({});
+    const [tolerances, setTolerances] = useState<Record<number, string>>({});
+    const [pendingRemoval, setPendingRemoval] = useState<QaTask | null>(null);
+
+    useEffect(() => {
+        if (!pendingRemoval) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setPendingRemoval(null);
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [pendingRemoval]);
 
     const getDraft = (task: QaTask) => {
         if (drafts[task.id] !== undefined) return drafts[task.id];
@@ -43,6 +65,28 @@ export default function QaReview({
             `/projects/${project.short_name}/qa/${task.id}/approve`,
             { consensus_json: getDraft(task), mark_completed: true },
             { preserveScroll: true }
+        );
+    };
+
+    const promoteTask = (task: QaTask) => {
+        router.post(
+            `/projects/${project.short_name}/qa/${task.id}/promote`,
+            {
+                scorer_type: scorers[task.id] ?? 'exact_fields',
+                mode: modes[task.id] ?? 'ongoing',
+                tolerance: tolerances[task.id] ? Number(tolerances[task.id]) : null,
+            },
+            { preserveScroll: true }
+        );
+    };
+
+    const unpromoteTask = (task: QaTask) => {
+        router.delete(
+            `/projects/${project.short_name}/qa/${task.id}/honeypot`,
+            {
+                preserveScroll: true,
+                onFinish: () => setPendingRemoval(null),
+            }
         );
     };
 
@@ -60,6 +104,20 @@ export default function QaReview({
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
+                        <select
+                            aria-label="Reliability review filter"
+                            value={reliability}
+                            onChange={(event) => router.get(
+                                `/projects/${project.short_name}/qa`,
+                                { reliability: event.target.value },
+                                { preserveState: true, preserveScroll: true }
+                            )}
+                            className="px-3 py-2 text-xs border border-slate-300 bg-white"
+                        >
+                            <option value="">All submissions</option>
+                            <option value="low">Reliability below 75%</option>
+                            <option value="lowest">Lowest reliability first</option>
+                        </select>
                         <Link
                             href={`/projects/${project.short_name}/manage`}
                             className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] transition"
@@ -96,6 +154,16 @@ export default function QaReview({
                                             <span className="text-xs text-slate-500 font-mono">
                                                 {task.task_runs.length} volunteer runs
                                             </span>
+                                            {task.is_honeypot && (
+                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-violet-50 text-violet-700 border border-violet-200">
+                                                    Honeypot
+                                                </span>
+                                            )}
+                                            {task.calibration_is_stale && (
+                                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                                                    Stale baseline
+                                                </span>
+                                            )}
                                         </div>
                                         {typeof task.info?.title === 'string' && (
                                             <span className="text-xs font-semibold text-slate-700 truncate max-w-md">
@@ -127,6 +195,14 @@ export default function QaReview({
                                                                 <span className="font-semibold text-slate-800">
                                                                     {run.user?.name ?? 'Anonymous'}
                                                                 </span>
+                                                                {typeof run.reliability_score === 'number' && (
+                                                                    <span
+                                                                        title="Soft review signal; not used for automatic bans"
+                                                                        className={`text-[10px] font-bold ${run.reliability_score < 0.75 ? 'text-amber-700' : 'text-emerald-700'}`}
+                                                                    >
+                                                                        {Math.round(run.reliability_score * 100)}% reliability
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                             <button
                                                                 type="button"
@@ -169,6 +245,73 @@ export default function QaReview({
                                             >
                                                 Approve Consensus &amp; Complete Task
                                             </button>
+                                            {task.is_honeypot && (
+                                                <div className="p-3 border border-amber-200 bg-amber-50 space-y-2">
+                                                    <p className="text-xs text-amber-900">
+                                                        This task is currently hidden and assigned as a honeypot. Restoring it keeps prior calibration submissions excluded from consensus and exports.
+                                                    </p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPendingRemoval(task)}
+                                                        className="w-full px-3 py-2 text-xs font-semibold uppercase tracking-wider bg-amber-700 text-white hover:bg-amber-800"
+                                                    >
+                                                        Remove from honeypot
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {approved && !task.is_honeypot && (
+                                                <div className="p-3 border border-violet-200 bg-violet-50 space-y-2">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-violet-800">
+                                                        Promote approved consensus to honeypot
+                                                    </p>
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        <select
+                                                            value={scorers[task.id] ?? 'exact_fields'}
+                                                            onChange={(event) => setScorers((current) => ({
+                                                                ...current,
+                                                                [task.id]: event.target.value,
+                                                            }))}
+                                                            className="px-2 py-2 text-xs border border-violet-200 bg-white"
+                                                        >
+                                                            <option value="exact_fields">Exact fields</option>
+                                                            <option value="text_similarity">Text similarity</option>
+                                                            <option value="w3c_region_iou">W3C region IoU</option>
+                                                            <option value="spatial_distance">Spatial distance</option>
+                                                        </select>
+                                                        <select
+                                                            value={modes[task.id] ?? 'ongoing'}
+                                                            onChange={(event) => setModes((current) => ({
+                                                                ...current,
+                                                                [task.id]: event.target.value,
+                                                            }))}
+                                                            className="px-2 py-2 text-xs border border-violet-200 bg-white"
+                                                        >
+                                                            <option value="ongoing">Ongoing</option>
+                                                            <option value="training">Training</option>
+                                                        </select>
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        max={1}
+                                                        step={0.01}
+                                                        value={tolerances[task.id] ?? ''}
+                                                        onChange={(event) => setTolerances((current) => ({
+                                                            ...current,
+                                                            [task.id]: event.target.value,
+                                                        }))}
+                                                        placeholder="Optional tolerance (0–1)"
+                                                        className="w-full px-2 py-2 text-xs border border-violet-200 bg-white"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => promoteTask(task)}
+                                                        className="w-full px-3 py-2 text-xs font-semibold uppercase tracking-wider bg-violet-700 text-white hover:bg-violet-800"
+                                                    >
+                                                        Promote to honeypot
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -191,6 +334,54 @@ export default function QaReview({
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                             />
                         ))}
+                    </div>
+                )}
+
+                {pendingRemoval && (
+                    <div
+                        className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="remove-honeypot-title"
+                        aria-describedby="remove-honeypot-description"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) {
+                                setPendingRemoval(null);
+                            }
+                        }}
+                    >
+                        <div className="w-full max-w-md bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                            <div className="px-6 py-4 bg-[#192036] text-white">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-[#fcbb00]">
+                                    Calibration settings
+                                </p>
+                                <h2 id="remove-honeypot-title" className="text-base font-bold mt-0.5">
+                                    Remove Task #{pendingRemoval.id} from honeypot?
+                                </h2>
+                            </div>
+                            <div className="p-6 space-y-5">
+                                <p id="remove-honeypot-description" className="text-sm text-slate-600 leading-relaxed">
+                                    The task will become a normal ongoing task. Historical calibration runs will remain excluded from consensus, badges, statistics, and public exports.
+                                </p>
+                                <div className="flex justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        autoFocus
+                                        onClick={() => setPendingRemoval(null)}
+                                        className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-slate-700 border border-slate-300 hover:border-[#2c1f6d]"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => unpromoteTask(pendingRemoval)}
+                                        className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-amber-700 text-white border border-amber-700 hover:bg-amber-800"
+                                    >
+                                        Remove honeypot
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

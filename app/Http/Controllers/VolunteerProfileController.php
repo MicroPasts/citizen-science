@@ -18,11 +18,15 @@ class VolunteerProfileController extends Controller
 
         abort_unless($user->leaderboard_opt_in || $isSelfOrAdmin, 403, 'This contributor profile is private.');
 
-        $totalRuns = DB::table('task_runs')->where('user_id', $user->id)->count();
+        $totalRuns = DB::table('task_runs')
+            ->where('user_id', $user->id)
+            ->where('is_calibration', false)
+            ->count();
 
         $projects = DB::table('task_runs')
             ->join('projects', 'projects.id', '=', 'task_runs.project_id')
             ->where('task_runs.user_id', $user->id)
+            ->where('task_runs.is_calibration', false)
             ->where('projects.visibility', 'public')
             ->select(
                 'projects.id',

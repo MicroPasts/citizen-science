@@ -38,6 +38,12 @@ export default function SettingsSection({ project }: { project: ManagedProject }
         n_answers_default: project.n_answers_default,
         allow_anonymous_contributors: project.allow_anonymous_contributors,
         task_search_enabled: Boolean(project.info?.task_search_enabled),
+        honeypots: {
+            enabled: Boolean(project.info?.honeypots?.enabled),
+            initial_window: project.info?.honeypots?.initial_window ?? 5,
+            ongoing_rate: project.info?.honeypots?.ongoing_rate ?? 0.05,
+            max_per_user: project.info?.honeypots?.max_per_user ?? 20,
+        },
         published: project.published,
     });
 
@@ -468,6 +474,72 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                 <p className="text-xs text-slate-500">
                     Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.
                 </p>
+
+                <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
+                    <label className="flex items-center gap-2.5 text-sm font-semibold cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={settingsForm.data.honeypots.enabled}
+                            onChange={(e) =>
+                                settingsForm.setData('honeypots', {
+                                    ...settingsForm.data.honeypots,
+                                    enabled: e.target.checked,
+                                })
+                            }
+                        />
+                        Enable invisible calibration tasks
+                    </label>
+                    <p className="text-xs text-slate-500">
+                        Gold answers and calibration metadata are never included in contributor task payloads or public exports.
+                    </p>
+                    {settingsForm.data.honeypots.enabled && (
+                        <div className="grid sm:grid-cols-3 gap-3">
+                            <label className="text-xs font-semibold">
+                                Initial window
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={100}
+                                    value={settingsForm.data.honeypots.initial_window}
+                                    onChange={(e) => settingsForm.setData('honeypots', {
+                                        ...settingsForm.data.honeypots,
+                                        initial_window: Number(e.target.value),
+                                    })}
+                                    className={`${inputClass} mt-1`}
+                                />
+                            </label>
+                            <label className="text-xs font-semibold">
+                                Ongoing rate
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={1}
+                                    step={0.01}
+                                    value={settingsForm.data.honeypots.ongoing_rate}
+                                    onChange={(e) => settingsForm.setData('honeypots', {
+                                        ...settingsForm.data.honeypots,
+                                        ongoing_rate: Number(e.target.value),
+                                    })}
+                                    className={`${inputClass} mt-1`}
+                                />
+                            </label>
+                            <label className="text-xs font-semibold">
+                                Max per contributor
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={1000}
+                                    value={settingsForm.data.honeypots.max_per_user}
+                                    onChange={(e) => settingsForm.setData('honeypots', {
+                                        ...settingsForm.data.honeypots,
+                                        max_per_user: Number(e.target.value),
+                                    })}
+                                    className={`${inputClass} mt-1`}
+                                />
+                            </label>
+                        </div>
+                    )}
+                </div>
 
                 {/* Opt-In Pre-Enrichment (Gemini Vision HTR / AI Tagging / Webhook) */}
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">

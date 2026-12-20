@@ -6,9 +6,16 @@ use Clickbar\Magellan\Data\Geometries\Geometry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Task extends Model
 {
+    protected $hidden = [
+        'taskCalibration',
+        'task_calibration',
+        'calibration',
+    ];
+
     protected $fillable = [
         'project_id',
         'legacy_source_id',
@@ -49,6 +56,11 @@ class Task extends Model
     public function taskRuns(): HasMany
     {
         return $this->hasMany(TaskRun::class);
+    }
+
+    public function taskCalibration(): HasOne
+    {
+        return $this->hasOne(TaskCalibration::class);
     }
 
     public function results(): HasMany

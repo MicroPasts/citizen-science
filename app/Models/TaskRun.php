@@ -14,6 +14,10 @@ class TaskRun extends Model
      */
     protected $hidden = [
         'user_ip',
+        'calibration',
+        'is_calibration',
+        'calibration_score',
+        'calibration_details',
     ];
 
     protected $fillable = [
@@ -29,6 +33,9 @@ class TaskRun extends Model
         'finish_time',
         'template_slug',
         'template_category',
+        'is_calibration',
+        'calibration_score',
+        'calibration_details',
     ];
 
     protected function casts(): array
@@ -39,6 +46,9 @@ class TaskRun extends Model
             'info' => 'array',
             'geom' => Geometry::class,
             'finish_time' => 'datetime',
+            'is_calibration' => 'boolean',
+            'calibration_score' => 'float',
+            'calibration_details' => 'array',
         ];
     }
 

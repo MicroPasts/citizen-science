@@ -79,8 +79,13 @@ export function useTaskPresenter<
             setSubmitting(true);
             setError(null);
             try {
-                await citsci.saveTask(task.project_id, task.id, answer);
-                window.dispatchEvent(new CustomEvent('citsci:task-submitted', { detail: { projectShortName } }));
+                const response = await citsci.saveTask(task.project_id, task.id, answer);
+                window.dispatchEvent(new CustomEvent('citsci:task-submitted', {
+                    detail: {
+                        projectShortName,
+                        calibrationFeedback: response.calibration_feedback,
+                    },
+                }));
                 setOffset(0);
                 await loadNext(0);
             } catch (err) {

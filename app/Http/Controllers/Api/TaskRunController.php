@@ -47,6 +47,21 @@ class TaskRunController extends Controller
             $request->ip()
         );
 
+        $trainingCalibration = $task->taskCalibration()
+            ->where('is_honeypot', true)
+            ->where('mode', 'training')
+            ->first();
+
+        if ($trainingCalibration) {
+            return response()->json([
+                ...$taskRun->fresh()->toArray(),
+                'calibration_feedback' => [
+                    'score' => $taskRun->fresh()->calibration_score,
+                    'reference' => $trainingCalibration->gold_payload,
+                ],
+            ], 201);
+        }
+
         return response()->json($taskRun, 201);
     }
 
@@ -117,6 +132,7 @@ class TaskRunController extends Controller
 
             if ($required && $isEmpty) {
                 $errors[$key] = "{$label} is required.";
+
                 continue;
             }
 

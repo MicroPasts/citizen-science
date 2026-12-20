@@ -14,18 +14,26 @@ class ProjectController extends Controller
     {
         $projects = Project::query()
             ->where('published', true)
-            ->withCount(['tasks', 'taskRuns'])
+            ->withCount([
+                'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+                'taskRuns' => fn ($q) => $q->where('is_calibration', false),
+            ])
             ->latest()
             ->paginate(20);
+
+        $projects->through(fn (Project $project) => $this->contributorSafeProject($project));
 
         return response()->json($projects);
     }
 
     public function show(Project $project): JsonResponse
     {
-        $project->loadCount(['tasks', 'taskRuns']);
+        $project->loadCount([
+            'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+            'taskRuns' => fn ($q) => $q->where('is_calibration', false),
+        ]);
 
-        return response()->json($project);
+        return response()->json($this->contributorSafeProject($project));
     }
 
     public function newTask(Request $request, Project $project, TaskScheduler $scheduler): JsonResponse
@@ -103,5 +111,15 @@ class ProjectController extends Controller
         return $task
             ? response()->json($task)
             : response()->json(['message' => 'This task is no longer available. Please choose another task.'], 409);
+    }
+
+    private function contributorSafeProject(Project $project): Project
+    {
+        $info = $project->info ?? [];
+        unset($info['honeypots']);
+
+        $project->setAttribute('info', $info);
+
+        return $project;
     }
 }

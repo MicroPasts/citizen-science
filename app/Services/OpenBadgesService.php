@@ -95,9 +95,10 @@ class OpenBadgesService
             $this->ensureStarterBadges();
         }
 
-        $totalRuns = TaskRun::where('user_id', $user->id)->count();
+        $totalRuns = TaskRun::where('user_id', $user->id)->where('is_calibration', false)->count();
         $badges = Badge::where('threshold_runs', '>', 0)->where('threshold_runs', '<=', $totalRuns)->get();
         $templateRuns = TaskRun::where('user_id', $user->id)
+            ->where('is_calibration', false)
             ->whereNotNull('template_slug')
             ->selectRaw('template_slug, template_category, count(*) as run_count')
             ->groupBy('template_slug', 'template_category')

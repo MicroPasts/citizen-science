@@ -28,7 +28,7 @@ class PostgisSpatialReducer
                     geom,
                     ST_ClusterDBSCAN(geom, eps => ?, minpoints => ?) OVER () AS cid
                 FROM task_runs
-                WHERE task_id = ? AND geom IS NOT NULL
+                WHERE task_id = ? AND geom IS NOT NULL AND is_calibration = false
             )
             SELECT
                 cid,

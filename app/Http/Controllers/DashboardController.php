@@ -30,7 +30,10 @@ class DashboardController extends Controller
             ->where('visibility', 'public')
             ->where('featured', true)
             ->with('owner:id,name')
-            ->withCount(['tasks', 'taskRuns']);
+            ->withCount([
+                'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+                'taskRuns' => fn ($q) => $q->where('is_calibration', false),
+            ]);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -81,9 +84,11 @@ class DashboardController extends Controller
                     ->orWhereHas('collaborators', fn ($c) => $c->where('users.id', $userId));
             })
             ->withCount([
-                'tasks',
-                'tasks as completed_tasks_count' => fn ($q) => $q->where('state', 'completed'),
-                'taskRuns',
+                'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+                'tasks as completed_tasks_count' => fn ($q) => $q
+                    ->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true))
+                    ->where('state', 'completed'),
+                'taskRuns' => fn ($q) => $q->where('is_calibration', false),
             ])
             ->latest()
             ->paginate(20)

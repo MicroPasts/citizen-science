@@ -366,6 +366,35 @@ invitations, and anonymous-contributor rules still apply. Opening a result
 rechecks its eligibility and claim; another contributor may have claimed it
 since the search. Switching tasks discards unsaved answers after confirmation.
 
+### Honeypot calibration tasks
+
+Owners, collaborators, and administrators can promote a QA-approved task from
+`/projects/{slug}/qa`. Its approved consensus becomes an internal gold payload,
+and the curator selects an exact-fields or text-similarity scorer plus
+`ongoing` or `training` mode. Spatial scorer contracts are reserved for later
+W3C region-IoU and geodesic-distance implementations.
+
+In **Manage → Project Settings**, configure `honeypots.enabled`,
+`honeypots.initial_window`, `honeypots.ongoing_rate`, and
+`honeypots.max_per_user`. Honeypots are assigned through the normal claim API
+without a visual or JSON distinction. Calibration runs do not retire tasks,
+contribute to consensus, badges, completion, or public exports. They update a
+per-project, per-template-category EWMA reliability score for curator review;
+that score is a soft signal only. Training-mode submissions may show the
+reference after submission, while ongoing mode remains silent.
+
+Deploy the calibration migrations before enabling this feature:
+
+```sh
+php artisan migrate --force
+```
+
+The migrations add the isolated `task_calibrations`,
+`contributor_reliabilities`, and task-run scoring columns. Gold metadata is
+never serialized on contributor task responses, task search, or public feeds.
+Because `npm run build` regenerates `/install-guide/`, rebuild production
+assets after changing this documentation.
+
 ### Migrating legacy task runs
 
 Back up the target database first and run the database migrations. In **Admin → Imports**, use the separate task, task run, and mapping uploads; import the tasks before the task runs. Each upload checks the file's basic JSON shape. Files uploaded before this separation remain available under **Previously uploaded (unclassified)**; select them carefully. Alternatively, run these commands inside the app container (or omit `docker compose exec app` outside Docker):

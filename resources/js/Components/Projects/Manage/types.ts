@@ -62,6 +62,12 @@ export interface ManagedProject {
     survey_responses_count?: number;
     info?: {
         task_search_enabled?: boolean;
+        honeypots?: {
+            enabled?: boolean;
+            initial_window?: number;
+            ongoing_rate?: number;
+            max_per_user?: number;
+        } | null;
         pre_enrichment?: {
             gemini_htr?: boolean;
             gemini_vision_tags?: boolean;

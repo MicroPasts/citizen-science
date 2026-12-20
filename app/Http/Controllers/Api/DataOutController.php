@@ -16,6 +16,7 @@ class DataOutController extends Controller
         $perPage = min(max((int) $request->query('per_page', 50), 1), 200);
 
         $tasks = $project->tasks()
+            ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
             ->select(['id', 'project_id', 'stage_id', 'state', 'n_answers', 'priority_0', 'source_uri', 'license', 'info', 'created_at', 'updated_at'])
             ->orderBy('id')
             ->cursorPaginate($perPage);
@@ -29,6 +30,7 @@ class DataOutController extends Controller
 
         // TaskRun::$hidden strips user_ip automatically
         $runs = $project->taskRuns()
+            ->where('is_calibration', false)
             ->select(['id', 'project_id', 'stage_id', 'task_id', 'user_id', 'calibration', 'timeout', 'info', 'finish_time', 'created_at'])
             ->orderBy('id')
             ->cursorPaginate($perPage);
@@ -45,6 +47,7 @@ class DataOutController extends Controller
 
         $annotations = Annotation::query()
             ->where('project_id', $project->id)
+            ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))
             ->when($onlyConsensus, fn ($q) => $q->where('is_consensus', true))
             ->orderBy('id')
             ->limit(500)
@@ -78,6 +81,10 @@ class DataOutController extends Controller
                 ST_AsGeoJSON(a.geom) AS geojson
              FROM annotations a
              WHERE a.project_id = ? AND a.is_consensus = true AND a.geom IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM task_calibrations tc
+                   WHERE tc.task_id = a.task_id AND tc.is_honeypot = true
+               )
              ORDER BY a.id',
             [$project->id]
         );
@@ -109,6 +116,7 @@ class DataOutController extends Controller
         $contributors = DB::table('task_runs')
             ->join('users', 'users.id', '=', 'task_runs.user_id')
             ->where('task_runs.project_id', $project->id)
+            ->where('task_runs.is_calibration', false)
             ->select('users.name', DB::raw('COUNT(task_runs.id) as contributions'))
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('contributions')
@@ -123,10 +131,11 @@ class DataOutController extends Controller
             'license' => $project->license ?? 'CC-BY-4.0',
             'description' => $project->description,
             'stats' => [
-                'tasks' => $project->tasks()->count(),
-                'completed_tasks' => $project->tasks()->where('state', 'completed')->count(),
-                'task_runs' => $project->taskRuns()->count(),
-                'results' => $project->results()->where('last_version', true)->count(),
+                'tasks' => $project->tasks()->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count(),
+                'completed_tasks' => $project->tasks()->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))->where('state', 'completed')->count(),
+                'task_runs' => $project->taskRuns()->where('is_calibration', false)->count(),
+                'results' => $project->results()->where('last_version', true)
+                    ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count(),
             ],
             'contributors' => $contributors,
             'feeds' => [

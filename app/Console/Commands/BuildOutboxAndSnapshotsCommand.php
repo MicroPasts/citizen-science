@@ -20,12 +20,15 @@ class BuildOutboxAndSnapshotsCommand extends Command
         Project::where('published', true)
             ->chunkById(50, function ($projects) use (&$dispatched) {
                 foreach ($projects as $project) {
-                    $total = Task::where('project_id', $project->id)->count();
+                    $total = Task::where('project_id', $project->id)
+                        ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
+                        ->count();
                     if ($total === 0) {
                         continue;
                     }
 
                     $completed = Task::where('project_id', $project->id)
+                        ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
                         ->where('state', 'completed')
                         ->count();
 

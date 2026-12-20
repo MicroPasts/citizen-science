@@ -18,7 +18,9 @@ class CommunityController extends Controller
     public function leaderboard(Request $request): Response
     {
         $leaders = DB::table('users')
-            ->leftJoin('task_runs', 'task_runs.user_id', '=', 'users.id')
+            ->leftJoin('task_runs', fn ($join) => $join
+                ->on('task_runs.user_id', '=', 'users.id')
+                ->where('task_runs.is_calibration', false))
             ->where('users.leaderboard_opt_in', true)
             ->select(
                 'users.id',
@@ -36,6 +38,7 @@ class CommunityController extends Controller
             ? DB::table('task_runs')
                 ->join('projects', 'projects.id', '=', 'task_runs.project_id')
                 ->whereIn('task_runs.user_id', $leaderIds)
+                ->where('task_runs.is_calibration', false)
                 ->select(
                     'task_runs.user_id',
                     'projects.name as project_name',
@@ -129,15 +132,18 @@ class CommunityController extends Controller
     {
         $projects = Project::query()
             ->withCount([
-                'tasks',
-                'tasks as completed_tasks_count' => fn ($q) => $q->where('state', 'completed'),
-                'taskRuns',
-                'results',
+                'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+                'tasks as completed_tasks_count' => fn ($q) => $q
+                    ->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true))
+                    ->where('state', 'completed'),
+                'taskRuns' => fn ($q) => $q->where('is_calibration', false),
+                'results' => fn ($q) => $q->whereDoesntHave('task.taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
             ])
             ->latest()
             ->get()
             ->map(function (Project $p) {
                 $volunteers = TaskRun::where('project_id', $p->id)
+                    ->where('is_calibration', false)
                     ->whereNotNull('user_id')
                     ->distinct('user_id')
                     ->count('user_id');
@@ -171,7 +177,8 @@ class CommunityController extends Controller
         // 14-day participation velocity
         $since = now()->subDays(13)->startOfDay();
         $dailyRaw = TaskRun::where('created_at', '>=', $since)
-            ->select(DB::raw("DATE(created_at) as day"), DB::raw('COUNT(*) as runs'))
+            ->where('is_calibration', false)
+            ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as runs'))
             ->groupBy('day')
             ->pluck('runs', 'day')
             ->all();
@@ -189,10 +196,10 @@ class CommunityController extends Controller
         return Inertia::render('Analytics', [
             'summary' => [
                 'projects' => Project::count(),
-                'tasks' => Task::count(),
-                'completed_tasks' => Task::where('state', 'completed')->count(),
-                'task_runs' => TaskRun::count(),
-                'unique_contributors' => TaskRun::whereNotNull('user_id')->distinct('user_id')->count('user_id'),
+                'tasks' => Task::whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count(),
+                'completed_tasks' => Task::whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))->where('state', 'completed')->count(),
+                'task_runs' => TaskRun::where('is_calibration', false)->count(),
+                'unique_contributors' => TaskRun::where('is_calibration', false)->whereNotNull('user_id')->distinct('user_id')->count('user_id'),
                 'badges_issued' => BadgeAssertion::count(),
             ],
             'dailyVelocity' => $dailyVelocity,
@@ -205,16 +212,21 @@ class CommunityController extends Controller
         $user = $request->user();
         abort_unless($user && ($user->is_admin || $project->owner_id === $user->id), 403);
 
-        $tasksCount = $project->tasks()->count();
-        $completedCount = $project->tasks()->where('state', 'completed')->count();
-        $runsCount = $project->taskRuns()->count();
-        $resultsCount = $project->results()->where('last_version', true)->count();
-        $annotationsCount = $project->annotations()->count();
-        $volunteersCount = $project->taskRuns()->whereNotNull('user_id')->distinct('user_id')->count('user_id');
+        $tasksQuery = $project->tasks()->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true));
+        $tasksCount = (clone $tasksQuery)->count();
+        $completedCount = (clone $tasksQuery)->where('state', 'completed')->count();
+        $runsQuery = $project->taskRuns()->where('is_calibration', false);
+        $runsCount = (clone $runsQuery)->count();
+        $resultsCount = $project->results()->where('last_version', true)
+            ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count();
+        $annotationsCount = $project->annotations()
+            ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count();
+        $volunteersCount = (clone $runsQuery)->whereNotNull('user_id')->distinct('user_id')->count('user_id');
         $badgesCount = BadgeAssertion::where('project_id', $project->id)->count();
 
         $since = now()->subDays(13)->startOfDay();
         $dailyRaw = $project->taskRuns()
+            ->where('is_calibration', false)
             ->where('created_at', '>=', $since)
             ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as runs'))
             ->groupBy('day')
@@ -234,6 +246,7 @@ class CommunityController extends Controller
         $topContributors = DB::table('task_runs')
             ->join('users', 'users.id', '=', 'task_runs.user_id')
             ->where('task_runs.project_id', $project->id)
+            ->where('task_runs.is_calibration', false)
             ->select('users.id', 'users.name', DB::raw('COUNT(task_runs.id) as runs'))
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('runs')

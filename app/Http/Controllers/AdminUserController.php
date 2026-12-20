@@ -46,6 +46,7 @@ class AdminUserController extends Controller
             ->pluck('cnt', 'owner_id');
 
         $runCounts = DB::table('task_runs')
+            ->where('is_calibration', false)
             ->whereIn('user_id', $userIds)
             ->select('user_id', DB::raw('COUNT(*) as cnt'))
             ->groupBy('user_id')
@@ -136,6 +137,7 @@ class AdminUserController extends Controller
             ->groupBy('owner_id')
             ->pluck('cnt', 'owner_id');
         $runCounts = DB::table('task_runs')
+            ->where('is_calibration', false)
             ->whereIn('user_id', $userIds)
             ->select('user_id', DB::raw('COUNT(*) as cnt'))
             ->groupBy('user_id')

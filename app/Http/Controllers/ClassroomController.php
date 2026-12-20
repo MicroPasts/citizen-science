@@ -97,6 +97,7 @@ class ClassroomController extends Controller
 
         $memberIds = $members->pluck('id')->all();
         $runCounts = DB::table('task_runs')
+            ->where('is_calibration', false)
             ->where('project_id', $classroom->project_id)
             ->whereIn('user_id', $memberIds)
             ->select('user_id', DB::raw('COUNT(*) as cnt'))
@@ -135,13 +136,14 @@ class ClassroomController extends Controller
 
         $members = $classroom->members()->select(['users.id', 'users.name', 'users.email'])->get();
         $runCounts = DB::table('task_runs')
+            ->where('is_calibration', false)
             ->where('project_id', $classroom->project_id)
             ->whereIn('user_id', $members->pluck('id'))
             ->select('user_id', DB::raw('COUNT(*) as cnt'))
             ->groupBy('user_id')
             ->pluck('cnt', 'user_id');
 
-        $filename = Str::slug($classroom->name) . '-participation-' . now()->format('Ymd') . '.csv';
+        $filename = Str::slug($classroom->name).'-participation-'.now()->format('Ymd').'.csv';
 
         return response()->streamDownload(function () use ($members, $runCounts, $classroom) {
             $out = fopen('php://output', 'w');

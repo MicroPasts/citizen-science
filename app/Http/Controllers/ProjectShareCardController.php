@@ -22,8 +22,10 @@ class ProjectShareCardController extends Controller
         $qrSvg = $this->generateQrSvg($contributeUrl, 240);
 
         $project->loadCount([
-            'tasks',
-            'tasks as completed_tasks_count' => fn ($q) => $q->where('state', 'completed'),
+            'tasks' => fn ($q) => $q->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true)),
+            'tasks as completed_tasks_count' => fn ($q) => $q
+                ->whereDoesntHave('taskCalibration', fn ($calibration) => $calibration->where('is_honeypot', true))
+                ->where('state', 'completed'),
         ]);
 
         return Inertia::render('Projects/ShareCard', [
@@ -72,7 +74,7 @@ class ProjectShareCardController extends Controller
     {
         $renderer = new ImageRenderer(
             new RendererStyle($size, 2),
-            new SvgImageBackEnd()
+            new SvgImageBackEnd
         );
 
         return (new Writer($renderer))->writeString($url);

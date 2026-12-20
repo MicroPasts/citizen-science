@@ -34,8 +34,11 @@ class EvaluateTaskConsensusJob implements ShouldBeUnique, ShouldQueue
         PostgisSpatialReducer $spatialReducer,
         PythonReducerClient $pythonReducer
     ): void {
-        $task = Task::with(['project', 'taskRuns'])->find($this->taskId);
-        if (! $task) {
+        $task = Task::with([
+            'project',
+            'taskRuns' => fn ($query) => $query->where('is_calibration', false),
+        ])->find($this->taskId);
+        if (! $task || $task->taskCalibration()->where('is_honeypot', true)->exists()) {
             return;
         }
 

@@ -63,10 +63,18 @@ function RecordFields({ fields }: { fields: Record<string, unknown> | null }) {
 export default function Contribute({ project, projectCompleted, completedSamples }: { project: ContributeProject; projectCompleted: boolean; completedSamples: CompletedSample[] }) {
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
     const [selection, setSelection] = useState<{ task: CitSciTask; revision: number } | null>(null);
+    const [trainingFeedback, setTrainingFeedback] = useState<Record<string, unknown> | null>(null);
 
     useEffect(() => {
         const handleSubmission = (event: Event) => {
-            if ((event as CustomEvent<{ projectShortName: string }>).detail?.projectShortName === project.short_name) {
+            const detail = (event as CustomEvent<{
+                projectShortName: string;
+                calibrationFeedback?: { reference?: Record<string, unknown> };
+            }>).detail;
+            if (detail?.projectShortName === project.short_name) {
+                if (detail.calibrationFeedback?.reference) {
+                    setTrainingFeedback(detail.calibrationFeedback.reference);
+                }
                 router.reload({ only: ['projectCompleted', 'completedSamples'] });
             }
         };
@@ -95,6 +103,23 @@ export default function Contribute({ project, projectCompleted, completedSamples
     return (
         <AppLayout theme={project.theme} themeTokens={project.info?.theme_tokens}>
             <div className="max-w-6xl mx-auto space-y-6">
+                {trainingFeedback && (
+                    <div className="p-4 bg-violet-50 border border-violet-200 space-y-2">
+                        <p className="text-xs font-bold uppercase tracking-wider text-violet-800">
+                            Training reference
+                        </p>
+                        <pre className="text-xs text-slate-800 whitespace-pre-wrap">
+                            {JSON.stringify(trainingFeedback, null, 2)}
+                        </pre>
+                        <button
+                            type="button"
+                            onClick={() => setTrainingFeedback(null)}
+                            className="text-xs font-semibold text-violet-700 underline"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                )}
                 {/* Project Header with Hyperlinked Logo, Attribution & Guided Tour */}
                 <div
                     id="tour-project-header"

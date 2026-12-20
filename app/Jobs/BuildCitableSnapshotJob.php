@@ -44,6 +44,7 @@ class BuildCitableSnapshotJob implements ShouldBeUnique, ShouldQueue
         // 1. W3C AnnotationCollection JSON-LD
         $annotations = Annotation::where('project_id', $project->id)
             ->where('is_consensus', true)
+            ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))
             ->get();
 
         $annotationCollection = [
@@ -67,6 +68,7 @@ class BuildCitableSnapshotJob implements ShouldBeUnique, ShouldQueue
 
         // 2. Contributor credit manifest
         $contributors = TaskRun::where('project_id', $project->id)
+            ->where('is_calibration', false)
             ->whereNotNull('user_id')
             ->selectRaw('user_id, COUNT(*) as contributions')
             ->groupBy('user_id')
@@ -79,7 +81,8 @@ class BuildCitableSnapshotJob implements ShouldBeUnique, ShouldQueue
                 'project_id' => $project->id,
                 'short_name' => $project->short_name,
                 'generated_at' => now()->toIso8601String(),
-                'results_count' => Result::where('project_id', $project->id)->where('last_version', true)->count(),
+                'results_count' => Result::where('project_id', $project->id)->where('last_version', true)
+                    ->whereDoesntHave('task.taskCalibration', fn ($q) => $q->where('is_honeypot', true))->count(),
                 'contributors' => $contributors,
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}'
         );

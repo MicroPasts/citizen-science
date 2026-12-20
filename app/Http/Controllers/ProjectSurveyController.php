@@ -61,6 +61,7 @@ class ProjectSurveyController extends Controller
 
         $completedCount = DB::table('task_runs')
             ->where('project_id', $project->id)
+            ->where('is_calibration', false)
             ->when(
                 $user,
                 fn ($q) => $q->where('user_id', $user->id),
@@ -158,7 +159,7 @@ class ProjectSurveyController extends Controller
             ->orderBy('id')
             ->get();
 
-        $filename = "{$project->short_name}-survey-responses-" . now()->format('Ymd-His') . ".{$format}";
+        $filename = "{$project->short_name}-survey-responses-".now()->format('Ymd-His').".{$format}";
 
         if ($format === 'json') {
             return response()->json([

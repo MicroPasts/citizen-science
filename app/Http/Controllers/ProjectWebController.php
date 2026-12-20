@@ -188,6 +188,11 @@ class ProjectWebController extends Controller
             'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
             'allow_anonymous_contributors' => ['boolean'],
             'task_search_enabled' => ['boolean'],
+            'honeypots' => ['nullable', 'array'],
+            'honeypots.enabled' => ['nullable', 'boolean'],
+            'honeypots.initial_window' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'honeypots.ongoing_rate' => ['nullable', 'numeric', 'min:0', 'max:1'],
+            'honeypots.max_per_user' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'published' => ['boolean'],
             'default_locale' => ['nullable', 'string', 'max:12'],
             'translations' => ['nullable', 'array'],
@@ -212,7 +217,15 @@ class ProjectWebController extends Controller
         if (array_key_exists('task_search_enabled', $validated)) {
             $info['task_search_enabled'] = (bool) $validated['task_search_enabled'];
         }
-        unset($validated['theme_tokens'], $validated['pre_enrichment'], $validated['task_search_enabled']);
+        if (array_key_exists('honeypots', $validated)) {
+            $info['honeypots'] = [
+                'enabled' => (bool) ($validated['honeypots']['enabled'] ?? false),
+                'initial_window' => (int) ($validated['honeypots']['initial_window'] ?? 5),
+                'ongoing_rate' => (float) ($validated['honeypots']['ongoing_rate'] ?? 0.05),
+                'max_per_user' => (int) ($validated['honeypots']['max_per_user'] ?? 20),
+            ];
+        }
+        unset($validated['theme_tokens'], $validated['pre_enrichment'], $validated['task_search_enabled'], $validated['honeypots']);
         $validated['info'] = $info;
 
         $project->update($validated);
@@ -867,19 +880,29 @@ class ProjectWebController extends Controller
             'This project is restricted to invited contributors or project administrators.'
         );
 
-        $projectCompleted = $project->tasks()->exists()
-            && ! $project->tasks()->where('state', '!=', 'completed')->exists();
+        $contributorTasks = $project->tasks()
+            ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true));
+        $projectCompleted = (clone $contributorTasks)->exists()
+            && ! (clone $contributorTasks)->where('state', '!=', 'completed')->exists();
+
+        $info = $project->info ?? [];
+        unset($info['honeypots']);
+        $project->setAttribute('info', $info);
 
         return Inertia::render('Projects/Contribute', [
             'project' => $project,
             'projectCompleted' => $projectCompleted,
             'completedSamples' => fn () => $projectCompleted
                 ? $project->tasks()
+                    ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
                     ->where('state', 'completed')
-                    ->whereHas('taskRuns', fn ($query) => $query->where('project_id', $project->id))
+                    ->whereHas('taskRuns', fn ($query) => $query
+                        ->where('project_id', $project->id)
+                        ->where('is_calibration', false))
                     ->select(['id', 'info'])
                     ->with([
                         'taskRuns' => fn ($query) => $query->where('project_id', $project->id)
+                            ->where('is_calibration', false)
                             ->select(['id', 'task_id', 'info'])->orderBy('id'),
                         'results' => fn ($query) => $query->where('project_id', $project->id)
                             ->select(['id', 'task_id', 'info'])->latest('id')->limit(1),

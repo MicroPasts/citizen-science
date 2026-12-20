@@ -105,7 +105,12 @@ export class CitSciClient {
         projectId: number,
         taskId: number,
         answer: TAnswer
-    ): Promise<unknown> {
+    ): Promise<{
+        calibration_feedback?: {
+            score: number | null;
+            reference: Record<string, unknown>;
+        };
+    }> {
         return this.request('/taskruns', {
             method: 'POST',
             body: JSON.stringify({
