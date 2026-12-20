@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Badge extends Model
 {
     protected $fillable = [
         'slug',
+        'project_id',
         'name',
         'description',
         'criteria',
@@ -35,6 +37,11 @@ class Badge extends Model
         return $this->hasMany(BadgeAssertion::class);
     }
 
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function translated(string $field, ?string $locale = null): string
     {
         $locale ??= app()->getLocale();
@@ -55,7 +62,7 @@ class Badge extends Model
     public function forDisplay(): array
     {
         return [
-            ...$this->only(['id', 'slug', 'icon', 'threshold_runs', 'rule_type']),
+            ...$this->only(['id', 'slug', 'project_id', 'icon', 'threshold_runs', 'rule_type']),
             'name' => $this->translated('name'),
             'description' => $this->translated('description'),
             'criteria' => $this->translated('criteria'),

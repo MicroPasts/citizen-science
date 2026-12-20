@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useProjectListUpdates } from '../../hooks/useProjectListUpdates';
+import type { SupportedLocale } from '../../hooks/useTranslation';
 import {
     type AvailableTemplateOption,
     type ManagedProject,
@@ -17,8 +18,56 @@ const ExportSection = lazy(() => import('../../Components/Projects/Manage/Export
 const SurveySection = lazy(() => import('../../Components/Projects/Manage/SurveySection'));
 const SettingsSection = lazy(() => import('../../Components/Projects/Manage/SettingsSection'));
 const OwnershipSection = lazy(() => import('../../Components/Projects/Manage/OwnershipSection'));
+const BadgesSection = lazy(() => import('../../Components/Projects/Manage/BadgesSection'));
 
-type SectionKey = 'presenter' | 'tasks' | 'import' | 'export' | 'survey' | 'settings' | 'ownership';
+type SectionKey = 'presenter' | 'tasks' | 'import' | 'export' | 'survey' | 'tour' | 'badges' | 'settings' | 'htr' | 'answers' | 'options' | 'ownership';
+type SectionGroupKey = 'build' | 'content' | 'engagement' | 'administration';
+
+const sectionGroups: {
+    key: SectionGroupKey;
+    label: string;
+    description: string;
+    sections: { key: SectionKey; label: (project: ManagedProject) => string }[];
+}[] = [
+    {
+        key: 'build',
+        label: 'Build',
+        description: 'Presenter and task experience',
+        sections: [{ key: 'presenter', label: () => 'Presenter Studio' }],
+    },
+    {
+        key: 'content',
+        label: 'Content & data',
+        description: 'Manage, import, and export project data',
+        sections: [
+            { key: 'tasks', label: (project) => `Tasks (${project.tasks_count})` },
+            { key: 'import', label: () => 'Import' },
+            { key: 'export', label: () => 'Export' },
+        ],
+    },
+    {
+        key: 'engagement',
+        label: 'Engagement',
+        description: 'Surveys and volunteer recognition',
+        sections: [
+            { key: 'survey', label: (project) => `Survey (${project.survey_responses_count ?? 0})` },
+            { key: 'tour', label: () => 'Guided tour' },
+            { key: 'badges', label: (project) => `Open Badges (${project.badges?.length ?? 0})` },
+        ],
+    },
+    {
+        key: 'administration',
+        label: 'Administration',
+        description: 'Project settings, access, and ownership',
+        sections: [
+            { key: 'settings', label: () => 'General' },
+            { key: 'htr', label: () => 'HTR & enrichment' },
+            { key: 'answers', label: () => 'Answers & quality' },
+            { key: 'options', label: () => 'Options' },
+            { key: 'ownership', label: () => 'Ownership & danger' },
+        ],
+    },
+];
 
 function SectionFallback() {
     return (
@@ -34,12 +83,14 @@ export default function ManageProject({
     taskSearch: initialTaskSearch = '',
     availableTemplates = [],
     templateCategories = [],
+    locales = [],
 }: {
     project: ManagedProject;
     tasks?: PaginatedProjectTasks;
     taskSearch?: string;
     availableTemplates?: AvailableTemplateOption[];
     templateCategories?: string[];
+    locales?: SupportedLocale[];
 }) {
     useProjectListUpdates(`project-tasks.${project.id}`, true, 'project,tasks');
     const hasTaskQuery =
@@ -48,6 +99,8 @@ export default function ManageProject({
             window.location.search.includes('task_search='));
 
     const [section, setSection] = useState<SectionKey>(hasTaskQuery ? 'tasks' : 'presenter');
+    const activeGroup =
+        sectionGroups.find((group) => group.sections.some((item) => item.key === section)) ?? sectionGroups[0];
 
     const completionPct =
         project.tasks_count > 0
@@ -129,32 +182,48 @@ export default function ManageProject({
                     ))}
                 </div>
 
-                {/* Main Section Tabs (Editorial Underline Style) */}
-                <div className="flex flex-wrap gap-6 border-b border-slate-200">
-                    {(
-                        [
-                            ['presenter', 'Presenter Studio'],
-                            ['tasks', `Tasks & Data (${project.tasks_count})`],
-                            ['import', 'Import Tasks'],
-                            ['export', 'Export Data'],
-                            ['survey', `Survey (${project.survey_responses_count ?? 0})`],
-                            ['settings', 'Project Settings'],
-                            ['ownership', 'Ownership & Danger'],
-                        ] as const
-                    ).map(([key, label]) => (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setSection(key)}
-                            className={`pb-3 text-xs uppercase tracking-wider font-semibold border-b-2 -mb-px cursor-pointer transition ${
-                                section === key
-                                    ? 'border-[#2c1f6d] text-[#192036]'
-                                    : 'border-transparent text-slate-500 hover:text-[#192036] hover:border-slate-300'
-                            }`}
-                        >
-                            {label}
-                        </button>
-                    ))}
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[var(--theme-surface)] shadow-sm">
+                    <nav aria-label="Project workspace areas" className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200">
+                        {sectionGroups.map((group) => {
+                            const isActive = activeGroup.key === group.key;
+
+                            return (
+                                <button
+                                    key={group.key}
+                                    type="button"
+                                    onClick={() => setSection(group.sections[0].key)}
+                                    className={`min-h-20 px-4 py-3.5 flex flex-col justify-start items-start self-stretch text-left transition cursor-pointer ${
+                                        isActive
+                                            ? 'bg-[#2c1f6d] text-white'
+                                            : 'text-slate-600 hover:bg-slate-50 hover:text-[#192036]'
+                                    }`}
+                                >
+                                    <span className="block text-sm font-bold">{group.label}</span>
+                                    <span className={`hidden sm:block mt-0.5 text-xs ${isActive ? 'text-white/70' : 'text-slate-500'}`}>
+                                        {group.description}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </nav>
+
+                    <nav aria-label={`${activeGroup.label} sections`} className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2 p-3 bg-slate-50/70">
+                        {activeGroup.sections.map((item) => (
+                            <button
+                                key={item.key}
+                                type="button"
+                                onClick={() => setSection(item.key)}
+                                aria-current={section === item.key ? 'page' : undefined}
+                                className={`min-h-10 px-3.5 py-2 inline-flex items-center justify-center sm:justify-start text-center sm:text-left text-xs font-semibold leading-tight transition cursor-pointer ${
+                                    section === item.key
+                                        ? 'bg-white text-[#2c1f6d] shadow-sm ring-1 ring-slate-200'
+                                        : 'text-slate-500 hover:bg-white hover:text-[#192036]'
+                                }`}
+                            >
+                                {item.label(project)}
+                            </button>
+                        ))}
+                    </nav>
                 </div>
 
                 <Suspense fallback={<SectionFallback />}>
@@ -175,7 +244,12 @@ export default function ManageProject({
                     {section === 'import' && <ImportSection shortName={project.short_name} />}
                     {section === 'export' && <ExportSection project={project} />}
                     {section === 'survey' && <SurveySection project={project} />}
-                    {section === 'settings' && <SettingsSection project={project} />}
+                    {section === 'badges' && <BadgesSection project={project} locales={locales} />}
+                    {section === 'tour' && <SettingsSection project={project} panel="tour" />}
+                    {section === 'settings' && <SettingsSection project={project} panel="general" />}
+                    {section === 'htr' && <SettingsSection project={project} panel="htr" />}
+                    {section === 'answers' && <SettingsSection project={project} panel="answers" />}
+                    {section === 'options' && <SettingsSection project={project} panel="options" />}
                     {section === 'ownership' && <OwnershipSection project={project} />}
                 </Suspense>
             </div>

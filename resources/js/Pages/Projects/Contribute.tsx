@@ -64,6 +64,8 @@ export default function Contribute({ project, projectCompleted, completedSamples
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
     const [selection, setSelection] = useState<{ task: CitSciTask; revision: number } | null>(null);
     const [trainingFeedback, setTrainingFeedback] = useState<Record<string, unknown> | null>(null);
+    const [contributorCompleted, setContributorCompleted] = useState(false);
+    const showCompletion = projectCompleted || contributorCompleted;
 
     useEffect(() => {
         const handleSubmission = (event: Event) => {
@@ -78,8 +80,19 @@ export default function Contribute({ project, projectCompleted, completedSamples
                 router.reload({ only: ['projectCompleted', 'completedSamples'] });
             }
         };
+        const handleTasksCompleted = (event: Event) => {
+            const detail = (event as CustomEvent<{ projectShortName: string }>).detail;
+            if (detail?.projectShortName === project.short_name) {
+                setContributorCompleted(true);
+                router.reload({ only: ['projectCompleted', 'completedSamples'] });
+            }
+        };
         window.addEventListener('citsci:task-submitted', handleSubmission);
-        return () => window.removeEventListener('citsci:task-submitted', handleSubmission);
+        window.addEventListener('citsci:tasks-completed', handleTasksCompleted);
+        return () => {
+            window.removeEventListener('citsci:task-submitted', handleSubmission);
+            window.removeEventListener('citsci:tasks-completed', handleTasksCompleted);
+        };
     }, [project.short_name]);
 
     const logoElement = project.logo_url ? (
@@ -185,7 +198,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                     projectName={project.name}
                                 />
                             )}
-                            {!projectCompleted && (
+                            {!showCompletion && (
                                 <ProjectHelpTour
                                     projectName={project.name}
                                     goalDescription={project.goal_description || project.description}
@@ -242,7 +255,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
 
                 {/* Main Presenter Stage */}
                 <div id="tour-presenter-stage">
-                    {!projectCompleted && project.info?.task_search_enabled && (
+                    {!showCompletion && project.info?.task_search_enabled && (
                         <TaskSearch
                             projectShortName={project.short_name}
                             onSelect={(task) => setSelection((previous) => ({
@@ -251,7 +264,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                             }))}
                         />
                     )}
-                    {projectCompleted ? (
+                    {showCompletion ? (
                         <>
                         <section aria-labelledby="project-complete-heading" className="overflow-hidden border border-indigo-200 bg-white shadow-sm">
                             <div className="grid md:grid-cols-2">
@@ -275,10 +288,16 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                     </svg>
                                 </div>
                                 <div className="flex flex-col items-start justify-center gap-4 p-7 sm:p-10">
-                                    <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">A shared achievement</p>
-                                    <h2 id="project-complete-heading" className="text-3xl font-bold tracking-tight text-slate-900">Project complete!</h2>
+                                    <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">
+                                        {projectCompleted ? 'A shared achievement' : 'Thank you for contributing'}
+                                    </p>
+                                    <h2 id="project-complete-heading" className="text-3xl font-bold tracking-tight text-slate-900">
+                                        {projectCompleted ? 'Project complete!' : 'All tasks completed!'}
+                                    </h2>
                                     <p className="leading-relaxed text-slate-600">
-                                        Every task has received its required number of contributions. Thank you to everyone who helped make this possible.
+                                        {projectCompleted
+                                            ? 'Every task has received its required number of contributions. Thank you to everyone who helped make this possible.'
+                                            : 'You have completed every task currently available to you. Explore completed work below while the wider project continues.'}
                                     </p>
                                     <p className="text-sm text-slate-500">Quality assurance may still be underway.</p>
                                     <Link href="/" className="inline-flex bg-indigo-900 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800">
@@ -299,7 +318,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                         const imageUrl = [sample.info?.image_url, sample.info?.url_b, sample.info?.url_m]
                                             .find((url): url is string => typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(url));
                                         return (
-                                            <article key={sample.id} className="border border-slate-200 p-4 space-y-4">
+                                            <article key={sample.id} className="flex min-w-0 flex-col border border-slate-200 p-4 space-y-4">
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <h3 className="font-semibold text-slate-900 break-words">{title}</h3>
                                                     <span className={`border px-2 py-1 text-xs font-semibold ${sample.qaApproved ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
@@ -307,7 +326,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                                     </span>
                                                 </div>
                                                 {!sample.qaApproved && <p className="text-sm text-amber-900">These submissions have not been reviewed and may be inaccurate.</p>}
-                                                <div className={`grid gap-4 ${imageUrl ? 'md:grid-cols-2' : ''}`}>
+                                                <div className={`grid min-w-0 gap-4 ${imageUrl ? 'md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]' : ''}`}>
                                                     {imageUrl && <img src={imageUrl} alt="" loading="lazy" className="max-h-64 w-full object-contain" />}
                                                     <div className="min-w-0 space-y-3">
                                                         <details className="border border-slate-200 bg-slate-50 p-3">

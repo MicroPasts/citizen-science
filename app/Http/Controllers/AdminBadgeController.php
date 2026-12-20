@@ -20,7 +20,7 @@ class AdminBadgeController extends Controller
         $this->ensureAdmin($request);
 
         return Inertia::render('Admin/Badges', [
-            'badges' => Badge::withCount('assertions')->orderBy('name')->get(),
+            'badges' => Badge::whereNull('project_id')->withCount('assertions')->orderBy('name')->get(),
             'hasMissingStarterBadges' => $badges->hasMissingStarterBadges(),
             'templates' => collect($templates->all())->map(fn (array $template) => [
                 'slug' => $template['slug'],
@@ -43,6 +43,7 @@ class AdminBadgeController extends Controller
     public function update(Request $request, Badge $badge): RedirectResponse
     {
         $this->ensureAdmin($request);
+        abort_if($badge->project_id !== null, 404);
         $badge->update($this->validatedBadge($request, $badge));
 
         return back()->with('success', __('Badge updated. Existing assertions use the updated badge details.'));
@@ -59,6 +60,7 @@ class AdminBadgeController extends Controller
     public function award(Request $request, Badge $badge, OpenBadgesService $badges): RedirectResponse
     {
         $this->ensureAdmin($request);
+        abort_if($badge->project_id !== null, 404);
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', 'exists:users,email'],
         ]);

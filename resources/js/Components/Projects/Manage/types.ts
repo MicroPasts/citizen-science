@@ -60,6 +60,7 @@ export interface ManagedProject {
     collaborators?: ProjectCollaborator[];
     survey?: ProjectSurveyConfig | null;
     survey_responses_count?: number;
+    badges?: ProjectBadge[];
     info?: {
         task_search_enabled?: boolean;
         honeypots?: {
@@ -76,6 +77,24 @@ export interface ManagedProject {
         } | null;
     } | null;
 }
+
+export interface ProjectBadge {
+    id: number;
+    slug: string;
+    name: string;
+    description: string;
+    criteria: string;
+    icon: string | null;
+    threshold_runs: number;
+    assertions_count: number;
+    translations: Record<string, ProjectBadgeTranslationFields> | null;
+}
+
+export type ProjectBadgeTranslationFields = {
+    name?: string | null;
+    description?: string | null;
+    criteria?: string | null;
+};
 
 export interface ProjectTaskPreview {
     id: number;

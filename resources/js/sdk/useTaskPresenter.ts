@@ -45,6 +45,11 @@ export function useTaskPresenter<
                 setTask(validTask);
                 setProgress(nextProgress);
                 setCompletedAll(validTask === null);
+                if (validTask === null) {
+                    window.dispatchEvent(new CustomEvent('citsci:tasks-completed', {
+                        detail: { projectShortName },
+                    }));
+                }
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Failed to load task');
             } finally {

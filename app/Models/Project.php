@@ -131,6 +131,11 @@ class Project extends Model
         return $this->hasMany(Result::class);
     }
 
+    public function badges(): HasMany
+    {
+        return $this->hasMany(Badge::class)->orderBy('name');
+    }
+
     public function stages(): HasMany
     {
         return $this->hasMany(ProjectStage::class)->orderBy('position');

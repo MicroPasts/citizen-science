@@ -106,6 +106,7 @@ class ProjectWebController extends Controller
             'invitations' => fn ($q) => $q->latest(),
             'collaborators:id,name,email,avatar_url',
             'survey',
+            'badges' => fn ($query) => $query->withCount('assertions'),
         ]);
         $project->loadCount([
             'surveyResponses as survey_responses_count' => fn ($q) => $q->where('opted_out', false),
@@ -134,6 +135,7 @@ class ProjectWebController extends Controller
             'taskSearch' => $taskSearch,
             'availableTemplates' => app(PresenterTemplateRegistry::class)->availableForOwner($request->user()->id),
             'templateCategories' => array_values(array_unique(array_column(app(PresenterTemplateRegistry::class)->all(), 'category'))),
+            'locales' => array_values(config('citsci.locales')),
         ]);
     }
 
@@ -892,40 +894,38 @@ class ProjectWebController extends Controller
         return Inertia::render('Projects/Contribute', [
             'project' => $project,
             'projectCompleted' => $projectCompleted,
-            'completedSamples' => fn () => $projectCompleted
-                ? $project->tasks()
-                    ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
-                    ->where('state', 'completed')
-                    ->whereHas('taskRuns', fn ($query) => $query
-                        ->where('project_id', $project->id)
-                        ->where('is_calibration', false))
-                    ->select(['id', 'info'])
-                    ->with([
-                        'taskRuns' => fn ($query) => $query->where('project_id', $project->id)
-                            ->where('is_calibration', false)
-                            ->select(['id', 'task_id', 'info'])->orderBy('id'),
-                        'results' => fn ($query) => $query->where('project_id', $project->id)
-                            ->select(['id', 'task_id', 'info'])->latest('id')->limit(1),
-                    ])
-                    ->orderBy('id')
-                    ->limit(3)
-                    ->get()
-                    ->map(function (Task $task): array {
-                        $result = $task->results->first();
-                        $qaApproved = data_get($result?->info, 'qa_approved') === true;
+            'completedSamples' => fn () => $project->tasks()
+                ->whereDoesntHave('taskCalibration', fn ($q) => $q->where('is_honeypot', true))
+                ->where('state', 'completed')
+                ->whereHas('taskRuns', fn ($query) => $query
+                    ->where('project_id', $project->id)
+                    ->where('is_calibration', false))
+                ->select(['id', 'info'])
+                ->with([
+                    'taskRuns' => fn ($query) => $query->where('project_id', $project->id)
+                        ->where('is_calibration', false)
+                        ->select(['id', 'task_id', 'info'])->orderBy('id'),
+                    'results' => fn ($query) => $query->where('project_id', $project->id)
+                        ->select(['id', 'task_id', 'info'])->latest('id')->limit(1),
+                ])
+                ->orderBy('id')
+                ->limit(3)
+                ->get()
+                ->map(function (Task $task): array {
+                    $result = $task->results->first();
+                    $qaApproved = data_get($result?->info, 'qa_approved') === true;
 
-                        return [
-                            'id' => $task->id,
-                            'info' => $task->info,
-                            'submissions' => $task->taskRuns->map(fn (TaskRun $run) => [
-                                'id' => $run->id,
-                                'info' => $run->info,
-                            ]),
-                            'qaApproved' => $qaApproved,
-                            'consensus' => $qaApproved ? data_get($result?->info, 'consensus') : null,
-                        ];
-                    })
-                : [],
+                    return [
+                        'id' => $task->id,
+                        'info' => $task->info,
+                        'submissions' => $task->taskRuns->map(fn (TaskRun $run) => [
+                            'id' => $run->id,
+                            'info' => $run->info,
+                        ]),
+                        'qaApproved' => $qaApproved,
+                        'consensus' => $qaApproved ? data_get($result?->info, 'consensus') : null,
+                    ];
+                }),
         ]);
     }
 

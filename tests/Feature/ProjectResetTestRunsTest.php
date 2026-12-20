@@ -53,7 +53,7 @@ class ProjectResetTestRunsTest extends TestCase
 
         $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('projectCompleted', false)
-            ->has('completedSamples', 0));
+            ->has('completedSamples', 1));
 
         $ongoing->update(['state' => 'completed']);
 

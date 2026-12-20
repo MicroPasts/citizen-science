@@ -13,7 +13,32 @@ import {
     secondaryBtnClass,
 } from './types';
 
-export default function SettingsSection({ project }: { project: ManagedProject }) {
+type SettingsPanel = 'general' | 'tour' | 'htr' | 'answers' | 'options';
+
+const panelCopy: Record<SettingsPanel, { title: string; description: string }> = {
+    general: {
+        title: 'General settings',
+        description: 'Project identity, translations, branding, publication, and access.',
+    },
+    tour: {
+        title: 'Guided tour',
+        description: 'Shape the walkthrough volunteers see before and during contribution.',
+    },
+    htr: {
+        title: 'HTR & enrichment',
+        description: 'Configure AI transcription, tagging, and external enrichment integrations.',
+    },
+    answers: {
+        title: 'Answers & quality',
+        description: 'Set contribution redundancy and invisible calibration controls.',
+    },
+    options: {
+        title: 'Contributor options',
+        description: 'Control anonymous participation, task search, and project feature flags.',
+    },
+};
+
+export default function SettingsSection({ project, panel = 'general' }: { project: ManagedProject; panel?: SettingsPanel }) {
     const { auth } = usePage<{ auth?: { user?: { is_admin?: boolean } | null } }>().props;
     const settingsForm = useForm({
         name: project.name,
@@ -64,13 +89,14 @@ export default function SettingsSection({ project }: { project: ManagedProject }
     return (
         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-6">
             <div>
-                <h2 className="text-xl font-bold tracking-tight">Project Settings</h2>
+                <h2 className="text-xl font-bold tracking-tight">{panelCopy[panel].title}</h2>
                 <p className="text-sm text-slate-500 mt-0.5">
-                    Update project visibility, redundancy, and contributor permissions.
+                    {panelCopy[panel].description}
                 </p>
             </div>
 
             <form onSubmit={saveSettings} className="space-y-5 max-w-xl">
+                {panel === 'general' && <>
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">Project Name</label>
                     <input
@@ -288,8 +314,29 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                     onChange={(val) => settingsForm.setData('goal_description', val)}
                     placeholder="Describe the research objective and how volunteer contributions will be used…"
                 />
+                <div>
+                    <label className="block text-sm font-semibold mb-1.5">
+                        Visibility &amp; Access Control
+                    </label>
+                    <select
+                        value={settingsForm.data.visibility}
+                        onChange={(e) =>
+                            settingsForm.setData(
+                                'visibility',
+                                e.target.value as 'public' | 'unlisted' | 'invite_only' | 'draft'
+                            )
+                        }
+                        className={inputClass}
+                    >
+                        <option value="public">Public (Listed in Discover)</option>
+                        <option value="unlisted">Hidden / Unlisted (Direct link only)</option>
+                        <option value="invite_only">Invite-Only (Restricted to invited emails)</option>
+                        <option value="draft">Draft (Owner &amp; Admins only)</option>
+                    </select>
+                </div>
+                </>}
 
-                {/* Per-Project Guided Tour Builder */}
+                {panel === 'tour' && (
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -365,16 +412,6 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                                                 Progress Indicator (#tour-progress-indicator)
                                             </option>
                                         </select>
-                    {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
-                        <label className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={settingsForm.data.featured}
-                                onChange={(e) => settingsForm.setData('featured', e.target.checked)}
-                            />
-                            Feature on Front Page (Admin only)
-                        </label>
-                    )}
                                         <input
                                             type="text"
                                             value={step.title}
@@ -403,7 +440,9 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         </div>
                     )}
                 </div>
+                )}
 
+                {panel === 'answers' && <>
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">
                         Answers per Task (Redundancy)
@@ -418,63 +457,6 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         className={inputClass}
                     />
                 </div>
-                <div>
-                    <label className="block text-sm font-semibold mb-1.5">
-                        Visibility &amp; Access Control
-                    </label>
-                    <select
-                        value={settingsForm.data.visibility}
-                        onChange={(e) =>
-                            settingsForm.setData(
-                                'visibility',
-                                e.target.value as 'public' | 'unlisted' | 'invite_only' | 'draft'
-                            )
-                        }
-                        className={inputClass}
-                    >
-                        <option value="public">Public (Listed in Discover)</option>
-                        <option value="unlisted">Hidden / Unlisted (Direct link only)</option>
-                        <option value="invite_only">Invite-Only (Restricted to invited emails)</option>
-                        <option value="draft">Draft (Owner &amp; Admins only)</option>
-                    </select>
-                    {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
-                        <label className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={settingsForm.data.featured}
-                                onChange={(e) => settingsForm.setData('featured', e.target.checked)}
-                            />
-                            Feature on Front Page (Admin only)
-                        </label>
-                    )}
-                </div>
-                <div className="flex flex-wrap gap-6 pt-1">
-                    <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={settingsForm.data.allow_anonymous_contributors}
-                            onChange={(e) =>
-                                settingsForm.setData(
-                                    'allow_anonymous_contributors',
-                                    e.target.checked
-                                )
-                            }
-                        />
-                        Allow anonymous contributors
-                    </label>
-                    <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={settingsForm.data.task_search_enabled}
-                            onChange={(e) => settingsForm.setData('task_search_enabled', e.target.checked)}
-                        />
-                        Allow contributors to search incomplete tasks
-                    </label>
-                </div>
-                <p className="text-xs text-slate-500">
-                    Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.
-                </p>
-
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
                     <label className="flex items-center gap-2.5 text-sm font-semibold cursor-pointer">
                         <input
@@ -540,8 +522,48 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         </div>
                     )}
                 </div>
+                </>}
 
-                {/* Opt-In Pre-Enrichment (Gemini Vision HTR / AI Tagging / Webhook) */}
+                {panel === 'options' && <>
+                <div className="flex flex-wrap gap-6 pt-1">
+                    <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={settingsForm.data.allow_anonymous_contributors}
+                            onChange={(e) =>
+                                settingsForm.setData(
+                                    'allow_anonymous_contributors',
+                                    e.target.checked
+                                )
+                            }
+                        />
+                        Allow anonymous contributors
+                    </label>
+                    <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={settingsForm.data.task_search_enabled}
+                            onChange={(e) => settingsForm.setData('task_search_enabled', e.target.checked)}
+                        />
+                        Allow contributors to search incomplete tasks
+                    </label>
+                    {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
+                        <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={settingsForm.data.featured}
+                                onChange={(e) => settingsForm.setData('featured', e.target.checked)}
+                            />
+                            Feature on Front Page (Admin only)
+                        </label>
+                    )}
+                </div>
+                <p className="text-xs text-slate-500">
+                    Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.
+                </p>
+                </>}
+
+                {panel === 'htr' && (
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
                     <div>
                         <h3 className="text-sm font-bold text-[#192036]">
@@ -627,6 +649,7 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         </div>
                     </div>
                 </div>
+                )}
 
                 <button type="submit" disabled={settingsForm.processing} className={primaryBtnClass}>
                     {settingsForm.processing ? 'Saving…' : 'Save Settings'}

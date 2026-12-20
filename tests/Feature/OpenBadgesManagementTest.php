@@ -258,6 +258,127 @@ class OpenBadgesManagementTest extends TestCase
         $this->assertDatabaseHas('badge_assertions', ['badge_id' => $badge->id, 'user_id' => $user->id]);
     }
 
+    public function test_project_manager_creates_a_project_badge_and_automatic_awards_use_only_project_runs(): void
+    {
+        $owner = User::factory()->create(['role' => 'volunteer']);
+        $contributor = User::factory()->create();
+        $project = Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Historic England project',
+            'short_name' => 'historic-england',
+        ]);
+        $otherProject = Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Other project',
+            'short_name' => 'other-project',
+        ]);
+        $projectTask = Task::create(['project_id' => $project->id, 'info' => [], 'n_answers' => 20, 'state' => 'ongoing']);
+        $otherTask = Task::create(['project_id' => $otherProject->id, 'info' => [], 'n_answers' => 20, 'state' => 'ongoing']);
+        TaskRun::create(['project_id' => $otherProject->id, 'task_id' => $otherTask->id, 'user_id' => $contributor->id, 'info' => []]);
+        TaskRun::create(['project_id' => $otherProject->id, 'task_id' => $otherTask->id, 'user_id' => $contributor->id, 'info' => []]);
+
+        $this->actingAs($owner)->post('/projects/historic-england/badges', [
+            'slug' => 'participant',
+            'name' => 'Historic England Participant',
+            'description' => 'Contributed to the Historic England project.',
+            'criteria' => 'Submit two contributions to this project.',
+            'icon' => '/images/badge.svg',
+            'award_mode' => 'automatic',
+            'threshold_runs' => 2,
+            'translations' => [
+                'fr' => [
+                    'name' => 'Participant Historic England',
+                    'description' => 'A contribué au projet Historic England.',
+                    'criteria' => 'Soumettre deux contributions à ce projet.',
+                ],
+            ],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $badge = Badge::where('slug', 'historic-england-participant')->firstOrFail();
+        TaskRun::create(['project_id' => $project->id, 'task_id' => $projectTask->id, 'user_id' => $contributor->id, 'info' => []]);
+        app(OpenBadgesService::class)->evaluateForUser($contributor, $project);
+        $this->assertDatabaseMissing('badge_assertions', ['badge_id' => $badge->id, 'user_id' => $contributor->id]);
+
+        TaskRun::create(['project_id' => $project->id, 'task_id' => $projectTask->id, 'user_id' => $contributor->id, 'info' => []]);
+        app(OpenBadgesService::class)->evaluateForUser($contributor, $project);
+
+        $this->assertDatabaseHas('badges', ['id' => $badge->id, 'project_id' => $project->id, 'threshold_runs' => 2]);
+        $this->assertDatabaseHas('badge_assertions', ['badge_id' => $badge->id, 'user_id' => $contributor->id, 'project_id' => $project->id]);
+
+        $this->actingAs($contributor)->withSession(['locale' => 'fr'])->get('/badges')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('badges', fn ($badges) => collect($badges)->contains(
+                    fn ($projectBadge) => $projectBadge['id'] === $badge->id
+                        && $projectBadge['name'] === 'Participant Historic England'
+                        && $projectBadge['criteria'] === 'Soumettre deux contributions à ce projet.'
+                )));
+    }
+
+    public function test_only_project_managers_can_manage_project_badges_and_cross_project_badges_return_404(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::create(['owner_id' => $owner->id, 'name' => 'Managed', 'short_name' => 'managed']);
+        $otherProject = Project::create(['owner_id' => $owner->id, 'name' => 'Also managed', 'short_name' => 'also-managed']);
+        $badge = $this->badge(['project_id' => $project->id]);
+
+        $this->actingAs(User::factory()->create())->post('/projects/managed/badges', [
+            'slug' => 'participant',
+            'name' => 'Participant',
+            'description' => 'Participated.',
+            'criteria' => 'Participated.',
+            'award_mode' => 'manual',
+        ])->assertForbidden();
+
+        $this->actingAs($owner);
+        $this->patch("/projects/also-managed/badges/{$badge->id}", [
+            'name' => 'Changed',
+            'description' => 'Changed.',
+            'criteria' => 'Changed.',
+            'award_mode' => 'manual',
+        ])->assertNotFound();
+    }
+
+    public function test_project_manager_can_manually_award_a_project_badge_once(): void
+    {
+        $owner = User::factory()->create();
+        $recipient = User::factory()->create();
+        $project = Project::create(['owner_id' => $owner->id, 'name' => 'Manual', 'short_name' => 'manual-project']);
+        $badge = $this->badge(['project_id' => $project->id]);
+
+        $this->actingAs($owner)->post("/projects/manual-project/badges/{$badge->id}/awards", [
+            'email' => $recipient->email,
+        ])->assertRedirect()->assertSessionHas('success', 'Project badge awarded.');
+        $this->post("/projects/manual-project/badges/{$badge->id}/awards", [
+            'email' => $recipient->email,
+        ])->assertRedirect()->assertSessionHas('success', 'This user already has this badge.');
+
+        $this->assertDatabaseCount('badge_assertions', 1);
+        $this->assertDatabaseHas('badge_assertions', [
+            'badge_id' => $badge->id,
+            'user_id' => $recipient->id,
+            'project_id' => $project->id,
+            'evidence_url' => url('/projects/manual-project/contribute'),
+        ]);
+    }
+
+    public function test_project_badge_rejects_unsupported_translations(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::create(['owner_id' => $owner->id, 'name' => 'Translated', 'short_name' => 'translated']);
+
+        $this->actingAs($owner)->post('/projects/translated/badges', [
+            'slug' => 'participant',
+            'name' => 'Participant',
+            'description' => 'Participated.',
+            'criteria' => 'Participated.',
+            'award_mode' => 'manual',
+            'translations' => ['xx' => ['name' => 'Unsupported']],
+        ])->assertSessionHasErrors('translations');
+
+        $this->assertDatabaseCount('badges', 0);
+    }
+
     public function test_admin_translations_appear_on_badge_pages_and_in_notifications_without_changing_verification(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -18,6 +18,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\InviteRequestController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ProjectBadgeController;
 use App\Http\Controllers\ProjectExportController;
 use App\Http\Controllers\ProjectPresenterTemplateController;
 use App\Http\Controllers\ProjectShareCardController;
@@ -95,6 +96,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/create', [ProjectWebController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectWebController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project:short_name}/manage', [ProjectWebController::class, 'manage'])->name('projects.manage');
+    Route::post('/projects/{project:short_name}/badges', [ProjectBadgeController::class, 'store'])->name('projects.badges.store');
+    Route::patch('/projects/{project:short_name}/badges/{badge}', [ProjectBadgeController::class, 'update'])->name('projects.badges.update');
+    Route::post('/projects/{project:short_name}/badges/{badge}/awards', [ProjectBadgeController::class, 'award'])->name('projects.badges.award');
     Route::post('/projects/{project:short_name}/presenter-templates', [ProjectPresenterTemplateController::class, 'store'])->name('projects.presenter_templates.store');
     Route::get('/projects/{project:short_name}/qa', [QaReviewController::class, 'index'])->name('projects.qa');
     Route::post('/projects/{project:short_name}/qa/{task}/approve', [QaReviewController::class, 'approve'])->name('projects.qa.approve');

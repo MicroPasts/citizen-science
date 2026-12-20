@@ -95,18 +95,30 @@ class OpenBadgesService
             $this->ensureStarterBadges();
         }
 
-        $totalRuns = TaskRun::where('user_id', $user->id)->where('is_calibration', false)->count();
-        $badges = Badge::where('threshold_runs', '>', 0)->where('threshold_runs', '<=', $totalRuns)->get();
-        $templateRuns = TaskRun::where('user_id', $user->id)
-            ->where('is_calibration', false)
-            ->whereNotNull('template_slug')
-            ->selectRaw('template_slug, template_category, count(*) as run_count')
-            ->groupBy('template_slug', 'template_category')
+        $badges = Badge::query()
+            ->where('threshold_runs', '>', 0)
+            ->where(function ($query) use ($project) {
+                $query->whereNull('project_id');
+
+                if ($project) {
+                    $query->orWhere('project_id', $project->id);
+                }
+            })
             ->get();
 
         foreach ($badges as $badge) {
+            $contributions = TaskRun::query()
+                ->where('user_id', $user->id)
+                ->where('is_calibration', false)
+                ->when($badge->project_id, fn ($query) => $query->where('project_id', $badge->project_id));
+            $templateRuns = (clone $contributions)
+                ->whereNotNull('template_slug')
+                ->selectRaw('template_slug, template_category, count(*) as run_count')
+                ->groupBy('template_slug', 'template_category')
+                ->get();
+
             $progress = match ($badge->rule_type) {
-                'contributions' => $totalRuns,
+                'contributions' => (clone $contributions)->count(),
                 'template_category' => $templateRuns->where('template_category', $badge->template_category)->sum('run_count'),
                 'selected_templates' => $templateRuns->whereIn('template_slug', $badge->template_slugs ?? [])->sum('run_count'),
                 'distinct_templates' => $templateRuns->pluck('template_slug')->unique()->count(),
@@ -115,7 +127,12 @@ class OpenBadgesService
             };
 
             if ($progress >= $badge->threshold_runs) {
-                $this->awardBadge($user, $badge, $project, $project ? url("/projects/{$project->short_name}/contribute") : url('/leaderboard'));
+                $evidenceProject = $badge->project_id ? $badge->project : $project;
+                $evidenceUrl = $evidenceProject
+                    ? url("/projects/{$evidenceProject->short_name}/contribute")
+                    : url('/leaderboard');
+
+                $this->awardBadge($user, $badge, $evidenceProject, $evidenceUrl);
             }
         }
     }
