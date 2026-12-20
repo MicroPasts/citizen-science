@@ -2,38 +2,44 @@
 
 namespace App\Importers;
 
-use Illuminate\Support\Facades\Http;
+use App\Services\ImportFieldMapper;
+use App\Services\PublicHttpClient;
 use Illuminate\Support\Facades\Storage;
 
 class LinkedArtImporter implements TaskImporter
 {
+    public function __construct(private PublicHttpClient $http, private ImportFieldMapper $fields) {}
+
     public function extract(array $config): iterable
     {
         $question = $config['question'] ?? null;
         $sources = [];
+        $disk = Storage::disk(config('filesystems.imports'));
 
         if (! empty($config['storage_paths']) && is_array($config['storage_paths'])) {
             foreach ($config['storage_paths'] as $path) {
-                $raw = Storage::get($path);
-                $decoded = json_decode($raw ?? '{}', true);
-                Storage::delete($path);
+                $raw = $disk->get($path);
+                if (! is_string($raw)) {
+                    throw new \RuntimeException("Could not open staged import [{$path}].");
+                }
+                $decoded = json_decode($raw, true);
+                $disk->delete($path);
                 if (is_array($decoded)) {
                     $sources[] = $decoded;
                 }
             }
         } elseif (! empty($config['storage_path'])) {
-            $raw = Storage::get($config['storage_path']);
-            $decoded = json_decode($raw ?? '{}', true, 512, JSON_THROW_ON_ERROR);
-            Storage::delete($config['storage_path']);
+            $raw = $disk->get($config['storage_path']);
+            if (! is_string($raw)) {
+                throw new \RuntimeException("Could not open staged import [{$config['storage_path']}].");
+            }
+            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            $disk->delete($config['storage_path']);
             if (is_array($decoded)) {
                 $sources[] = $decoded;
             }
         } elseif (! empty($config['url'])) {
-            $decoded = Http::timeout(30)
-                ->acceptJson()
-                ->get($config['url'])
-                ->throw()
-                ->json();
+            $decoded = $this->http->request('GET', $config['url'])->json();
             if (is_array($decoded)) {
                 $sources[] = $decoded;
             }
@@ -52,7 +58,7 @@ class LinkedArtImporter implements TaskImporter
                     $obj['classified_as'] ?? []
                 )));
 
-                yield array_filter([
+                $normalized = array_filter([
                     'question' => $question,
                     'linked_art_id' => $obj['id'] ?? null,
                     'type' => $obj['type'] ?? null,
@@ -61,6 +67,15 @@ class LinkedArtImporter implements TaskImporter
                     'classifications' => $classifications ?: null,
                     'source_url' => $config['url'] ?? null,
                 ], fn ($v) => $v !== null);
+                $fieldMap = is_array($config['field_map'] ?? null) ? $config['field_map'] : [];
+                $mapped = $this->fields->map(
+                    $obj,
+                    $fieldMap,
+                    isset($config['image_path']) ? (string) $config['image_path'] : null,
+                    is_string($question) ? $question : null,
+                );
+
+                yield $fieldMap === [] ? array_replace($normalized, array_intersect_key($mapped, array_flip(['image_url']))) : array_replace($normalized, $mapped);
             }
         }
     }

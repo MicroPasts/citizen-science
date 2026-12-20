@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Jobs\ReduceTaskConsensus;
+use App\Jobs\EvaluateTaskConsensusJob;
 use App\Jobs\RefreshProjectStatistics;
 use App\Models\Annotation;
 use App\Models\Project;
@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Models\TaskRun;
 use App\Models\User;
 use Clickbar\Magellan\Data\Geometries\Point;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -29,16 +30,7 @@ class TaskScheduler
      */
     public function nextTask(Project $project, ?User $user, ?string $userIp, int $offset = 0): ?Task
     {
-        $baseQuery = Task::query()
-            ->where('project_id', $project->id)
-            ->where('state', 'ongoing')
-            ->whereDoesntHave('taskRuns', function ($query) use ($user, $userIp) {
-                if ($user) {
-                    $query->where('user_id', $user->id);
-                } elseif ($userIp) {
-                    $query->whereNull('user_id')->where('user_ip', $userIp);
-                }
-            })
+        $baseQuery = $this->availableTasks($project, $user, $userIp)
             ->orderByDesc('priority_0')
             ->orderBy('id');
 
@@ -56,6 +48,42 @@ class TaskScheduler
         }
 
         return $task;
+    }
+
+    public function availableTasks(Project $project, ?User $user, ?string $userIp): Builder
+    {
+        return Task::query()
+            ->where('project_id', $project->id)
+            ->where('state', 'ongoing')
+            ->whereDoesntHave('taskRuns', function ($query) use ($user, $userIp) {
+                if ($user) {
+                    $query->where('user_id', $user->id);
+                } elseif ($userIp) {
+                    $query->whereNull('user_id')->where('user_ip', $userIp);
+                }
+            });
+    }
+
+    public function claimSelectedTask(Project $project, int $taskId, ?User $user, ?string $userIp): ?Task
+    {
+        return DB::transaction(function () use ($project, $taskId, $user, $userIp) {
+            $task = $this->availableTasks($project, $user, $userIp)
+                ->whereKey($taskId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $task) {
+                return null;
+            }
+
+            if (! $this->availableTasks($project, $user, $userIp)->whereKey($taskId)->exists()) {
+                return null;
+            }
+
+            $claimer = $user ? "user:{$user->id}" : 'ip:'.($userIp ?? 'anon');
+
+            return $this->claims->acquire($task, $claimer, allowExistingOwner: true) ? $task : null;
+        });
     }
 
     /**
@@ -122,7 +150,7 @@ class TaskScheduler
 
             if ($lockedTask->state !== 'completed' && $runCount >= $lockedTask->n_answers) {
                 $lockedTask->update(['state' => 'completed']);
-                ReduceTaskConsensus::dispatch($lockedTask->id);
+                EvaluateTaskConsensusJob::dispatch($lockedTask->id);
             }
 
             $this->claims->release($lockedTask);

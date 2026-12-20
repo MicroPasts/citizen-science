@@ -61,7 +61,7 @@ flowchart TB
     end
 
     subgraph External["External Heritage & OAuth Integrations"]
-        Museums["Museum & IIIF Sources\n(IIIF v2/v3, Change Discovery, V&A, AIC,\nCleveland, Rijksmuseum, Smithsonian, Europeana, Linked Art)"]
+        Museums["Museum & IIIF Sources\n(IIIF v2/v3, Change Discovery, V&A, AIC,\nCleveland, Met, Science Museum Group, Rijksmuseum,\nSmithsonian, Europeana, Linked Art)"]
         OAuth["OAuth Providers\n(GitHub, Google)"]
         Gemini["Gemini Vision (opt-in)\n(HTR drafts, captions & tags)"]
         Flickr["Flickr / Flickr Commons API\n(per-user API key)"]
@@ -99,11 +99,12 @@ flowchart TB
 | **Consensus & Spatial** | Two-Tier Consensus Reducers | PostGIS `ST_ClusterDBSCAN` spatial clustering (`PostgisSpatialReducer`) on Horizon `critical` queue + optional stateless Python sidecar (`HttpPythonReducerClient`) with local fallback. |
 | **2D / 3D Heritage Viewers** | Native MicroPasts React Ecosystem | `@micropasts/iiif-viewer@1.0.27` with native W3C `rectangle` / `polygon` / `point` annotation (`annotate`, `getAnnotations()`, `getAnnotationPage()`) and a `minimalControls` zoom/rotate mode (`IiifMinimalViewer`); Shadow DOM-isolated `@micropasts/glb-model-viewer` (W3C 3D annotations) & `@micropasts/splat-viewer`. |
 | **Adaptive Forms & Maps** | Visual Studio, Multi-Step Forms & Validation | Declarative JSON schema templates with drag-and-drop field reordering, collapsible `select`/`radio`/`multiselect` choice chips, visual `GeoMapPicker` centre/zoom/basemap settings, multi-step wizard tabs, and client + server-side required-field validation & anti-XSS sanitization. |
-| **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` supports **Gemini Vision HTR** (`ocr_draft`) and archival captions and tags. External HTR/CV webhook configuration has a current limitation described under [Trust Boundaries](#trust-boundaries). |
+| **AI & HTR Pre-Enrichment** | Opt-In Per-Project Enrichment | `CompositePreEnricher` supports **Gemini Vision HTR** (`ocr_draft`), archival captions and tags, and external HTR/CV webhooks; see [Trust Boundaries](#trust-boundaries). |
 | **Project Governance** | Visibility, Invitations & Co-Creators | `public`, `unlisted`, `invite_only` (email allowlist), and `draft` modes; shared ownership via `project_collaborators`; Markdown descriptions & goals; per-project Driver.js tour builder; safe uploaded project logos; paginated **Tasks & Data** JSON inspector. |
 | **QA & Consensus Review** | Curator Review Console | `/projects/{slug}/qa` compares volunteer runs side-by-side, lets owners/co-creators/moderators edit consensus JSON, approve, and mark tasks complete. |
 | **Education** | Classrooms & Service-Learning | `/classrooms` cohorts with 8-character join codes, per-student progress against a target task count, and participation CSV export. |
 | **Discovery & Search** | Meilisearch via Laravel Scout | `/discover` and `GET /api/v1/discover` provide typo-tolerant search with `template` / `license` facets over public projects only (drafts are never indexed), with automatic PostgreSQL fallback. Discover cards show task completion; the template filter includes administrator-enabled templates used by public projects. |
+| **Task Search** | Optional per-project task selection | Owners can enable task search in Project Settings. Contributors can search the `title`, `description`, `place`, and `text` task metadata fields, then select an incomplete task they have not already answered. Search uses the database directly; opening a result rechecks availability and its claim. Only enable it when these fields are suitable for contributors to see. |
 | **Page Metadata** | Search and social cards | Page-specific titles, descriptions, canonical URLs, Open Graph and Twitter cards are rendered for crawlers and updated during Inertia navigation. Project images fall back to the MicroPasts logo. |
 | **Security & Auth** | TOTP MFA, Social Login & Hardening | Encrypted TOTP 2FA (`google2fa` + inline SVG QR + 8 recovery codes), GitHub & Google OAuth (`laravel/socialite`), password reset flow, HTTP rate limiting on auth & task-run endpoints, Redis-backed sessions, safe raster-only avatars (presets + uploads) with circular expandable lightbox. |
 | **RBAC & Auditing** | Admin Console & Data Export Audits | Roles (`admin`, `curator`, `moderator`, `volunteer`), admin/curator-only project creation (`User::canCreateProjects()`) with UI button gating, account suspension, admin MFA device revocation, and audited CSV/JSON user exports logged to `audit_logs`. |
@@ -153,6 +154,15 @@ one or more starters are missing.
 Deploy the new migration before using template-based badges. Rolling it back
 removes the stored rule configuration and contribution snapshots.
 
+In **Manage → Presenter Studio**, project managers can choose **Start a new
+adaptive template**, add fields by type and configure the question, then enter a
+name and an existing badge category under **Save as a reusable adaptive
+template**. After saving, select the new template and choose **Save Presenter**
+to apply it. The creator can reuse it in other projects they manage; it is not
+included in the public template catalogue. Project-specific edits do not change
+the saved template or past badge snapshots. Deploy the owner-template migration
+before using this feature; rolling it back deletes saved templates.
+
 ---
 
 ## Trust Boundaries
@@ -160,26 +170,32 @@ removes the stored rule configuration and contribution snapshots.
 - **Custom HTML:** `custom_html` executes project-supplied scripts in an iframe
   sandbox with `allow-scripts`, but without `allow-same-origin`. Scripts can
   access the task data provided to them and make network requests permitted by
-  the browser. Restrict who can author presenters, review their code, and
-  deploy a tested CSP that limits scripts and outbound destinations. The
-  current parent message handler does not validate the message sender; do not
-  treat the iframe sandbox alone as a complete trust boundary.
-- **External enrichment:** project-configured HTR/CV endpoints and image URLs
-  cross a server-side network boundary and may expose task data to external
-  providers. Use approved HTTPS destinations and enforce egress restrictions
-  outside the application, including appropriate controls on private/internal
-  addresses and redirects. The current webhook path has an option-name
-  mismatch, so the configured webhook is not invoked through
-  `CompositePreEnricher`; verify this integration before relying on it.
-- **API keys:** per-user Flickr API keys are passed in queued job
-  payloads and may persist in Redis or failed-job records. Museum bulk-import
-  jobs contain supplied keys in encrypted queue payloads. Restrict access to
-  queues, logs, backups and monitoring; use least-privilege keys, redact
-  sensitive data, and rotate exposed keys. Keep server-wide secrets in a
-  secret manager or protected environment, not source control.
-
-These are deployment recommendations, not claims that CSP, egress filtering or
-secret redaction are already enforced by the application.
+  the browser. The parent accepts save and skip messages only from its current
+  iframe. Application responses enforce same-origin framing, block plugins and
+  restrict base URLs. This CSP intentionally does **not** restrict scripts or
+  browser network access; restrict presenter authors and review their code.
+- **External requests:** enrichment image downloads and webhooks, generic API,
+  Linked Art and IIIF imports (including discovery polling) accept only public
+  HTTP(S) addresses. DNS answers are checked and pinned for each request;
+  proxies are bypassed and GET redirects are rechecked. HTTPS downgrades,
+  cross-origin redirects with credentials, and webhook redirects are refused.
+  Private or internal endpoints are not supported by these integrations.
+  PHP cURL is required. Enrichment sends task data to the chosen provider;
+  use HTTPS and trusted services. Other integrations and browser requests are
+  not covered by this policy: enforce network egress controls at deployment.
+- **Credentials:** new task-import, museum bulk/delta and Google import queue
+  payloads are encrypted with `APP_KEY`, including in failed-job payloads.
+  Keep old keys in `APP_PREVIOUS_KEYS` during key rotation until old jobs are
+  processed.
+  Existing queued jobs, failed records, backups and historical logs are not
+  retroactively protected: review retention and rotate any exposed credentials.
+  Import and enrichment errors avoid logging relevant credentials or upstream
+  response bodies; validation does not flash API keys, auth headers or access
+  tokens. Telescope omits outgoing HTTP entries and the affected job entries;
+  Pulse groups outgoing requests by host rather than full URL. These measures
+  are not universal secret redaction: restrict access to queues, sessions,
+  logs, monitoring and backups, and keep server-wide secrets in protected
+  environment configuration or a secret manager.
 
 ---
 
@@ -288,10 +304,45 @@ Templates are auto-discovered at build time — no registry or PHP changes are n
 | **IIIF Change Discovery** | Activity Streams `OrderedCollection` | Incremental sync of updated institutional manifests. |
 | **Linked Art** | Single URL or batch JSON-LD folder upload | Parses CIDOC-CRM / Linked Art object records into tasks. |
 | **Structured Files & Lists** | CSV, JSON, Google Sheets, Image URL Lists, Generic JSON API | Instant browser upload or URL ingestion with optional `TaskPreEnricher` hook. |
+
+Every import form has a configurable maximum record count. The default is
+`IMPORT_MAX_RECORDS` (500) and the hard safety ceiling is 100,000. This cap
+applies independently of provider pagination, so import-all flows cannot run
+without a stopping condition.
+
+Queued CSV, JSON, and Linked Art file imports are staged on `IMPORTS_DISK`.
+This defaults to `FILESYSTEM_DISK` for backwards-compatible local deployments.
+Configure a shared S3/R2/Blob-compatible disk in multi-node environments;
+workers stream staged CSV data and do not require a shared local volume or a
+filesystem path. Completed imports delete their staged file. Abandoned files
+under `imports/` are pruned by `citsci:prune-orphaned-artifacts` using its
+configured retention window.
+
+CSV, JSON, and Linked Art imports can optionally map source values into
+`tasks.info` with a JSON object such as
+`{"title":"record.name","description":"notes","accession_number":"id"}`.
+Provide a separate image dot path, for example `media.large.url`, when the
+upstream image is not exposed as `image_url`. Mapped values are additive for
+Linked Art, preserving normalized title, source, classification, and image
+fields. For CSV and JSON, a nonempty map selects only the named target fields.
+IIIF v2/v3 imports preserve manifest and canvas metadata, including
+descriptions, summaries, rights, attribution, provider/homepage/related links,
+and normalized `label`/`value` metadata pairs.
 | **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time, or `FLICKR_API_KEY`; queued job payloads can retain supplied keys. |
 | **Legacy Import** | `LegacyMicroPastsProjectAdapter` | Imports legacy PyBossa / MicroPasts `project.json` + `tasks.json` bundles. |
 
 Museum searches show results in pages of up to 10. Select or deselect records and approve the selection to queue only those records and advance to the next page. Alternatively, **Import all matches** searches every page in bounded background jobs, while preserving unchecked exclusions. Both options share the configured hard limit of up to 500 records for the current search; navigation alone does not import anything. The provider's search-match total, when available, includes records that may not be importable; it is not an importable-record count. Re-imports skip existing `source_uri` values, and search results may change between pages. Preview approval requires a non-cookie session driver and a shared cache store that supports atomic locks. Bulk-import failures appear in Horizon and can be retried.
+
+Select **Custom public JSON API** to provide an endpoint URL template containing
+`{query}`, `{page}`, and `{limit}` placeholders. Configure `items_path` and
+optional `total_path` in dot notation. The task-info field map is a JSON object
+such as `{"title":"name","image_url":"media.0.url","source_uri":"links.self"}`:
+the keys become fields in `tasks.info`, and the values read dot paths from each
+upstream record. Authentication headers are supported and queued with job
+encryption. Custom endpoints are use-at-your-own-risk integrations: the
+operator is responsible for API terms, rate limits and field semantics. Only
+public HTTP(S) destinations are accepted; SSRF checks, DNS pinning and
+cross-origin credential redirects remain enforced.
 
 The Met connector needs no API key. It imports public-domain objects with images under CC0, preserving the Met object link and available credit line. Its shared request limiter requires a cache store shared across application instances.
 
@@ -299,7 +350,21 @@ The Science Museum Group connector needs no API key. It imports image-bearing ob
 
 The NHLE importer can search one layer or all layers, paging through all matching listings in bounded queue jobs without a fixed import limit. Large searches may take time; failed page jobs appear in Horizon and can be retried. Re-imports skip entries already in the project using their Historic England URL. Each task contains the name, category, list-entry number, grade and grid reference where available, plus the source URL and Open Government Licence attribution; the source does not provide images. Adaptive forms display this information and link to the original listing. Area searches include listings whose mapped geometry intersects the selected area. As with other offset-paginated sources, listings changing during an import can affect its results; re-run the import to pick up changes.
 
+For a drawn or manually entered bounding box, the map queries Historic England's ArcGIS service directly from the browser and shows matching locations for the selected layer. Polygon dots represent centroids, which may fall outside the box. The preview shows up to 2,000 features and warns if truncated; this does not limit the import.
+
 Place search uses public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) with caching, a shared request limit and OpenStreetMap attribution. Configure `NOMINATIM_URL` to switch to a compatible service without changing code. The cache store must be shared between application instances for the limit to apply across them. Select a search result explicitly; exact boundaries are available only for places with polygon geometry.
+
+### Finding tasks to contribute to
+
+In **Manage → Project Settings**, enable **Allow contributors to search
+incomplete tasks** and save the settings. On the contribution page, **Find a
+task** searches the task's `title`, `description`, `place`, and `text` metadata
+using the database, not Meilisearch. Only enable it when those fields are
+appropriate to show contributors. Results are paginated and exclude completed
+tasks and tasks already answered by that contributor. Project visibility,
+invitations, and anonymous-contributor rules still apply. Opening a result
+rechecks its eligibility and claim; another contributor may have claimed it
+since the search. Switching tasks discards unsaved answers after confirmation.
 
 ### Migrating legacy task runs
 
@@ -314,7 +379,18 @@ Files can be absolute paths or paths relative to `storage/app/imports/` (admin u
 
 Tasks imported with `citsci:import-tasks` retain their source IDs and can be matched automatically. For tasks imported previously or by another method, supply a task mapping; explicit mappings take precedence, must point to tasks in the target project, and every run must resolve to a task. The import fails atomically if a task cannot be resolved: import the corresponding source task first or add its source-to-local ID mapping, then retry. Only explicitly mapped users that still exist are associated with runs; unmapped, anonymous, or deleted users are imported anonymously. IP addresses are never imported.
 
-Task and task run source IDs are unique **per target project**. Import only one source project's ID namespace into each target project. Retrying a task-run import skips previously imported run IDs rather than updating them. After import, tasks referenced by the file are closed when their run count meets their individual redundancy target, including on retries of earlier imports. Project completion counts reflect those changes; consensus/results and QA are not changed, and submission side effects such as badges are not run. Rolling back the identifier migration discards the stored source IDs and prevents safe retry detection.
+Task and task run source IDs are unique **per target project**. Import only
+one source project's ID namespace into each target project. Retrying a
+task-run import skips previously imported run IDs rather than duplicating them,
+while backfilling any missing presenter-template and badge-category snapshot
+from the target project's current presenter configuration. Imported and
+retry-reconciled runs participate in the same Open Badge evaluation as live
+submissions. After import, referenced tasks that meet their redundancy target
+dispatch `EvaluateTaskConsensusJob`, which runs consensus, retires the task,
+creates the next configured QA stage when present, broadcasts progress, and syncs
+the search index. Project statistics are refreshed after imports and backfills.
+Rolling back the identifier migration discards the stored source IDs and
+prevents safe retry detection.
 
 ---
 
@@ -454,14 +530,16 @@ retention policies.
 
 | Endpoint | Format | Purpose |
 | :--- | :--- | :--- |
-| `GET /api/v1/templates` | JSON | Machine-readable catalogue of built-in presenter templates and schemas. |
+| `GET /api/v1/templates` | JSON | Machine-readable catalogue of enabled built-in presenter templates and supported field types. An authenticated request additionally includes reusable adaptive templates created by that user; those private templates are excluded for guests and other users. |
 | `GET /api/v1/discover` | JSON | Meilisearch-powered project discovery (`q`, `template`, `license`). |
 | `GET /api/v1/lookups/geonames` | JSON | Cached proxy to GeoNames `searchJSON` (`q`, `country`, `featureClass`, `maxRows`) using `GEONAMES_USERNAME`. |
 | `GET /api/v1/lookups/nhle` | JSON | Historic England NHLE lookup by List Entry # or name (uses local `public/data/nhle` shards when present, with ArcGIS FeatureServer fallback). |
 | `GET /api/v1/lookups/places` | JSON | Cached, rate-limited Nominatim-compatible place search, with optional GeoJSON boundaries. |
 | `GET /api/v1/projects/{slug}/newtask` | JSON | Assigns next available task with atomic Redis lease. |
+| `GET /api/v1/projects/{slug}/task-search?q=...&page=1` | JSON | Searches eligible incomplete tasks in an opted-in project; `q` is 2–100 characters, with 12 results per page. |
+| `POST /api/v1/projects/{slug}/task-search/{taskId}` | JSON | Claims and opens a selected task; returns HTTP 409 if no longer eligible or available. |
 | `GET /api/v1/projects/{slug}/userprogress` | JSON | Returns contributor `done` / `total` task counts. |
-| `POST /api/v1/taskruns` | JSON | Submits a task run (rate limited, sanitised, validated against required fields / option allowlists / geo bounds) and dispatches `ReduceTaskConsensus` on the `critical` queue. |
+| `POST /api/v1/taskruns` | JSON | Submits a task run (rate limited, sanitised, validated against required fields / option allowlists / geo bounds) and dispatches `EvaluateTaskConsensusJob` when redundancy is reached. The job runs consensus and configured QA-stage side effects. |
 | `GET /api/v1/projects/{slug}/annotations.jsonld` | W3C JSON-LD | Pure W3C Web Annotation `AnnotationCollection` (privacy-safe, `user_ip` stripped). |
 | `GET /api/v1/projects/{slug}/consensus-geojson` | GeoJSON | PostGIS spatial consensus clusters and georeferenced points. |
 | `GET /api/v1/projects/{slug}/citation.json` | JSON | DataCite-ready citable dataset metadata with contributor attribution. |
@@ -472,6 +550,8 @@ retention policies.
 ## Jobs, Queues & Scheduling (Laravel Horizon)
 
 Background work is routed across **three isolated Horizon supervisors** (`config/horizon.php`) backed by a dedicated non-evicting AOF Redis connection (`queue`), while scheduler `withoutOverlapping()` locks live on the separate `cache` Redis DB:
+
+The admin navigation links to Horizon when the `viewHorizon` gate allows access.
 
 - **Guardrails**: Redis `retry_after` is configured at `660s` (`config/queue.php`) — safely above the longest `low` queue job timeout (`600s`). All ingestion, consensus, and snapshot jobs implement `ShouldBeUnique`, and every scheduled command in `routes/console.php` chains `->withoutOverlapping()->onOneServer()`.
 
@@ -562,6 +642,13 @@ stack, reload Horizon so its long-running workers use the new code:
 `docker compose exec horizon php artisan horizon:terminate`. In-flight jobs
 finish before Horizon exits, and Docker restarts the service. Check
 `docker compose exec horizon php artisan horizon:status` afterward.
+
+When updating an existing installation for reusable adaptive templates, back up
+the database and run `docker compose exec app php artisan migrate --no-interaction`
+before using the new code. Do not regenerate the application key. Task search is
+disabled until a project manager enables it and uses PostgreSQL directly; it
+does not require a separate Meilisearch task index. Museum preview approvals
+require a non-cookie session driver and shared cache with atomic locks.
 
 Pages include semantic titles and descriptions, with server-rendered Open Graph
 and Twitter card metadata also updated during Inertia navigation. Project
@@ -687,15 +774,15 @@ Run `npm run test:install-guide` for the static guide generator tests.
 Run `npm run test:api-docs` to validate the OpenAPI specification, route
 coverage, and generated Postman collection.
 
-To type-check the admin users page and both theme layouts (the repository does
-not currently have a project-wide TypeScript configuration):
+Run the project-wide TypeScript check with:
 
 ```bash
-./node_modules/.bin/tsc --noEmit --jsx react-jsx --moduleResolution bundler \
-  --module esnext --target es2022 --esModuleInterop --allowSyntheticDefaultImports \
-  --skipLibCheck --types vite/client resources/js/Pages/Admin/Users.tsx \
-  resources/js/Themes/micropasts/Layout.tsx resources/js/Themes/heritage/Layout.tsx
+npm run typecheck
 ```
+
+`npm run build` runs this typecheck before generating documentation and
+building Vite assets. The project configuration is in `tsconfig.json`, and its
+`include` covers the full `resources/js` TypeScript/React source tree.
 
 #### Browser End-to-End Suite (Playwright)
 
@@ -751,22 +838,24 @@ VITE_REVERB_SCHEME="${REVERB_SCHEME}"
 
 ## Production Deployment
 
-1. Copy [`.env.production.example`](.env.production.example) to `.env` and fill in strong DB / Meilisearch / Reverb secrets, S3 or R2 credentials for `AVATAR_DISK` and `BACKUP_DISK`, a transactional mailer (e.g. `RESEND_API_KEY`), and any OAuth / Gemini / Flickr keys. Keep `FILESYSTEM_DISK=local` for queued CSV imports, which require a local file path.
+1. Copy [`.env.production.example`](.env.production.example) to `.env` and fill in strong DB / Meilisearch / Reverb secrets, S3 or R2 credentials for `IMPORTS_DISK`, `AVATAR_DISK` and `BACKUP_DISK`, a transactional mailer (e.g. `RESEND_API_KEY`), and any OAuth / Gemini / Flickr keys. Set `IMPORTS_DISK` to shared object storage for stateless multi-node deployments; queued CSV, JSON and Linked Art uploads are read directly from that disk by any worker.
 2. Build and boot: `docker compose -f docker-compose.prod.yml up -d --build`
 3. Migrate and index: `docker compose -f docker-compose.prod.yml exec app php artisan migrate --force` then `scout:sync-index-settings` and `scout:import "App\Models\Project"`.
 4. Terminate TLS in front (Caddy / Nginx / Cloudflare), proxying HTTPS and WSS to port 80. The included Nginx config proxies `/app` and `/apps` to Reverb. Configure `VITE_REVERB_*` for the browser-facing host, port and scheme; these values are read at runtime from Laravel's configuration.
 5. The `scheduler` service runs Laravel's cron schedule (`routes/console.php`), covering task-lease reclamation, Horizon snapshots, IIIF/museum delta syncs, citable outbox snapshots, orphaned artifact pruning, and daily `citsci:backup-db` backups.
 
-Production Compose stores `storage/app` and `storage/logs` in named volumes shared
-by the application, Horizon, Reverb, and scheduler. Nginx mounts application
-storage read-only and serves only `storage/app/public` at `/storage/`; private
-files and imports are not publicly served. Framework caches remain local to each
-container. Back up these volumes separately from PostgreSQL and any object
-storage, and do not use `docker compose down -v` unless you intend to delete
-all named volumes. The volumes are local to one Docker host; multi-host
-deployments need appropriately shared storage. If changing an existing
-`FILESYSTEM_DISK` to `local`, preserve and migrate any pending imports from the
-old disk before restarting workers.
+Production Compose stores `storage/app` and `storage/logs` in named volumes
+shared by the application, Horizon, Reverb, and scheduler. Nginx mounts
+application storage read-only and serves only `storage/app/public` at
+`/storage/`; private files and imports are not publicly served. Framework caches
+remain local to each container. Back up these volumes separately from
+PostgreSQL and any object storage, and do not use `docker compose down -v`
+unless you intend to delete all named volumes. The volumes are local to one
+Docker host. For multi-host deployments, set `IMPORTS_DISK=s3` (or another
+shared disk) so every worker reads the same staged uploads; keep local
+`storage/app` only for node-local framework/stateful artifacts. If changing
+an existing `IMPORTS_DISK`, migrate pending uploads from the old disk before
+restarting workers.
 
 ### Migrating an existing production installation to persistent storage
 
@@ -896,7 +985,7 @@ up**.
    against a source whose version was deliberately not selected will still show
    that difference; record the decision before continuing.
 
-   If switching `FILESYSTEM_DISK` from S3 to `local`, also merge any pending
+   If switching `FILESYSTEM_DISK` or `IMPORTS_DISK` from S3 to `local`, also merge any pending
    `imports/` from the bucket backup into `$STAGE/app/private/imports/` and
    review differences. For example, when that directory exists in the S3 backup:
 
@@ -977,7 +1066,7 @@ MicroPasts CitSci ships with Azure-ready configuration for **Azure Blob Storage*
 | **Web (`app` + `nginx`), `horizon`, `scheduler`, `reverb`** | **Azure Container Apps** (or App Service / AKS) | Build once from `Dockerfile.prod`, push to **Azure Container Registry (ACR)**, and run 4 Container Apps with different commands (`php-fpm`+nginx, `php artisan horizon`, `php artisan schedule:work`, `php artisan reverb:start`). |
 | **PostgreSQL 17 + PostGIS 3.5** | **Azure Database for PostgreSQL – Flexible Server** | Enable the `postgis` extension in *Server Parameters → `azure.extensions`* and set `DB_SSLMODE=require`. |
 | **Redis (Cache & Horizon Queues)** | **Azure Cache for Redis** | Connect over TLS (`REDIS_SCHEME=tls`, port `6380`). Use two instances (or separate DBs) to isolate cache LRU from non-evicting Horizon queues. |
-| **Avatars, Logos & DB Backups** | **Azure Blob Storage** | Install `azure-oss/storage-blob-laravel`, set `FILESYSTEM_DISK=azure`, `AVATAR_DISK=azure`, `BACKUP_DISK=azure`, and provide `AZURE_STORAGE_CONNECTION_STRING` + `AZURE_STORAGE_CONTAINER`. |
+| **Avatars, Logos, Imports & DB Backups** | **Azure Blob Storage** | Install `azure-oss/storage-blob-laravel`, set `FILESYSTEM_DISK=azure`, `IMPORTS_DISK=azure`, `AVATAR_DISK=azure`, `BACKUP_DISK=azure`, and provide `AZURE_STORAGE_CONNECTION_STRING` + `AZURE_STORAGE_CONTAINER`. |
 | **Search** | **Meilisearch** | Run as an internal Container App backed by an Azure Files volume, or connect to Meilisearch Cloud. |
 | **Transactional Email** | **Azure Communication Services (SMTP)** | Configure `MAIL_HOST=smtp.azurecomm.net` (`587`, TLS) for password resets and project invitations. |
 | **Institutional SSO (Optional)** | **Microsoft Entra ID (Azure AD)** | Install `socialiteproviders/microsoft-azure`, register an App Registration with redirect URI `https://<your-domain>/auth/azure/callback`, and set `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, and `AZURE_TENANT_ID`. |
@@ -1082,6 +1171,9 @@ Back up and verify PostgreSQL, the application and log volumes, and any object
 storage first. If upgrading from the old container-local storage setup, follow
 the migration instructions in [Production Deployment](#production-deployment)
 before recreating containers. Block traffic during the migration and deployment.
+The owner-template migration is required for reusable adaptive templates; its
+rollback deletes saved templates. Task search does not need a Meilisearch task
+index.
 
 ```bash
 COMPOSE="docker compose -f docker-compose.prod.yml"

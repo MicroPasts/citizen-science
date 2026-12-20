@@ -4,12 +4,16 @@ namespace App\Jobs;
 
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use League\Csv\Reader;
 
-class ImportTasksFromGoogle implements ShouldQueue
+class ImportTasksFromGoogle implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
@@ -23,6 +27,7 @@ class ImportTasksFromGoogle implements ShouldQueue
         public ?string $accessToken = null,
         public ?string $gid = null,
         public ?int $nAnswers = null,
+        public ?int $maxRecords = null,
     ) {}
 
     public function handle(): void
@@ -38,7 +43,11 @@ class ImportTasksFromGoogle implements ShouldQueue
 
         $now = now();
 
-        foreach (array_chunk($records, 500) as $chunk) {
+        $maxRecords = min(
+            (int) config('imports.hard_max_records'),
+            $this->maxRecords ?? (int) config('imports.default_max_records')
+        );
+        foreach (array_chunk(array_slice($records, 0, $maxRecords), 500) as $chunk) {
             $batch = array_map(fn (array $info) => [
                 'project_id' => $project->id,
                 'state' => 'ongoing',
@@ -66,12 +75,7 @@ class ImportTasksFromGoogle implements ShouldQueue
             $url .= '&gid='.urlencode($this->gid);
         }
 
-        $request = Http::timeout(30);
-        if ($this->accessToken) {
-            $request = $request->withToken($this->accessToken);
-        }
-
-        $response = $request->get($url)->throw();
+        $response = $this->fetch($url);
 
         $csv = Reader::createFromString($response->body());
         $csv->setHeaderOffset(0);
@@ -88,12 +92,7 @@ class ImportTasksFromGoogle implements ShouldQueue
     {
         $url = "https://docs.google.com/document/d/{$this->documentId}/export?format=txt";
 
-        $request = Http::timeout(30);
-        if ($this->accessToken) {
-            $request = $request->withToken($this->accessToken);
-        }
-
-        $response = $request->get($url)->throw();
+        $response = $this->fetch($url);
 
         $paragraphs = preg_split('/\R{2,}/', trim($response->body())) ?: [];
         $records = [];
@@ -111,5 +110,21 @@ class ImportTasksFromGoogle implements ShouldQueue
         }
 
         return $records;
+    }
+
+    private function fetch(string $url): Response
+    {
+        $request = Http::timeout(30);
+        if ($this->accessToken) {
+            $request = $request->withToken($this->accessToken);
+        }
+
+        try {
+            return $request->get($url)->throw();
+        } catch (RequestException $exception) {
+            throw new \RuntimeException("Google import failed (HTTP {$exception->response->status()}).");
+        } catch (ConnectionException) {
+            throw new \RuntimeException('Google import connection failed.');
+        }
     }
 }

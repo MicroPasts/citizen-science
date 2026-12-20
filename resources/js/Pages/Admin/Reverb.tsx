@@ -20,7 +20,7 @@ interface ReverbStatus {
 
 export default function AdminReverb({ reverb }: { reverb: ReverbStatus }) {
     return (
-        <AppLayout title="Reverb Status">
+        <AppLayout>
             <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
                 <AdminSubNav />
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4">

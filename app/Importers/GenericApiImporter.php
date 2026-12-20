@@ -2,11 +2,13 @@
 
 namespace App\Importers;
 
+use App\Services\PublicHttpClient;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 
 class GenericApiImporter implements TaskImporter
 {
+    public function __construct(private PublicHttpClient $http) {}
+
     public function extract(array $config): iterable
     {
         $url = (string) ($config['url'] ?? '');
@@ -18,12 +20,8 @@ class GenericApiImporter implements TaskImporter
             return [];
         }
 
-        $request = Http::timeout(30)->acceptJson();
-        if ($authHeader !== '') {
-            $request = $request->withHeaders(['Authorization' => $authHeader]);
-        }
-
-        $payload = $request->get($url)->throw()->json();
+        $headers = $authHeader !== '' ? ['Authorization' => $authHeader] : [];
+        $payload = $this->http->request('GET', $url, headers: $headers)->json();
         if (! is_array($payload)) {
             return [];
         }

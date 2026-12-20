@@ -2,7 +2,7 @@
 
 namespace App\Importers;
 
-use Illuminate\Support\Facades\Http;
+use App\Services\PublicHttpClient;
 
 /**
  * Ingests IIIF Change Discovery API streams (OrderedCollection / OrderedCollectionPage)
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
  */
 class IiifChangeDiscoveryImporter implements TaskImporter
 {
-    public function __construct(private IiifManifestImporter $manifestImporter) {}
+    public function __construct(private IiifManifestImporter $manifestImporter, private PublicHttpClient $http) {}
 
     public function extract(array $config): iterable
     {
@@ -23,7 +23,7 @@ class IiifChangeDiscoveryImporter implements TaskImporter
             return [];
         }
 
-        $doc = Http::timeout(30)->acceptJson()->get($streamUrl)->throw()->json();
+        $doc = $this->http->request('GET', $streamUrl)->json();
         if (! is_array($doc)) {
             return [];
         }
@@ -34,7 +34,7 @@ class IiifChangeDiscoveryImporter implements TaskImporter
             if (! $pageUrl) {
                 return [];
             }
-            $doc = Http::timeout(30)->acceptJson()->get($pageUrl)->throw()->json();
+            $doc = $this->http->request('GET', $pageUrl)->json();
         }
 
         $seen = 0;

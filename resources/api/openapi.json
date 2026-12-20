@@ -21,6 +21,8 @@
     "/api/v1/templates": {
       "get": {
         "tags": ["Discovery"], "operationId": "listTemplates", "summary": "List enabled presenter templates and supported field types",
+        "description": "Returns enabled built-in templates for every caller. Authenticated requests additionally include reusable adaptive templates owned by that user. Private owner templates are omitted for guests and other users.",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
         "responses": { "200": { "description": "Templates and supported field types", "content": { "application/json": { "schema": { "type": "object", "properties": { "templates": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "supported_field_types": { "type": "array", "items": { "type": "string" } } } } } } }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
     },
@@ -95,6 +97,45 @@
         "responses": { "200": { "description": "Task or null", "content": { "application/json": { "schema": { "type": "object", "nullable": true, "additionalProperties": true } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
     },
+    "/api/v1/projects/{project}/task-search": {
+      "parameters": [{ "$ref": "#/components/parameters/Project" }],
+      "get": {
+        "tags": ["Contributions"], "operationId": "searchTasks", "summary": "Search eligible incomplete tasks",
+        "description": "Available only when task search is enabled for the project. Searches title, description, place, and text metadata. Excludes completed tasks and those already answered by the contributor. Project access and anonymous-contributor rules apply. Results are returned in pages of 12.",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 2, "maxLength": 100 }, "description": "Search text" },
+          { "$ref": "#/components/parameters/Page" }
+        ],
+        "responses": {
+          "200": { "description": "Paginated matching tasks, with only searchable metadata", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "integer" }, "title": {}, "description": {}, "place": {}, "text": {} } } }, "current_page": { "type": "integer" }, "last_page": { "type": "integer" }, "per_page": { "type": "integer" }, "total": { "type": "integer" } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Project not found or task search disabled" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/projects/{project}/task-search/{taskId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/Project" },
+        { "name": "taskId", "in": "path", "required": true, "description": "Task ID", "schema": { "type": "integer", "minimum": 0 } }
+      ],
+      "post": {
+        "tags": ["Contributions"], "operationId": "selectTask", "summary": "Claim a selected task",
+        "description": "Rechecks access, eligibility and the task claim. The project must have task search enabled. Session-based requests require a CSRF token.",
+        "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "responses": {
+          "200": { "description": "Selected task", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Project not found or task search disabled" },
+          "409": { "description": "Task is no longer eligible or available" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/v1/projects/{project}/userprogress": {
       "parameters": [{ "$ref": "#/components/parameters/Project" }],
       "get": {
@@ -124,7 +165,7 @@
     "/api/v1/taskruns": {
       "post": {
         "tags": ["Contributions"], "operationId": "submitTaskRun", "summary": "Submit a task answer",
-        "description": "The project can require an authenticated contributor. The answer is validated against its presenter schema. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "description": "The project can require an authenticated contributor. The answer is validated against its presenter schema and snapshots the presenter slug and badge category. Reaching the redundancy target dispatches consensus, task retirement, configured QA-stage creation, progress broadcasting, and search sync. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
         "requestBody": { "$ref": "#/components/requestBodies/TaskRun" },
         "responses": { "201": { "$ref": "#/components/responses/CreatedTaskRun" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
@@ -132,7 +173,7 @@
     "/api/v1/taskrun": {
       "post": {
         "tags": ["Contributions"], "operationId": "submitTaskRunLegacy", "summary": "Submit a task answer (singular alias)",
-        "description": "Alias of POST /api/v1/taskruns. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
+        "description": "Alias of POST /api/v1/taskruns with the same validation, snapshots, and consensus/QA side effects. An additional 60 requests per minute limit applies.", "security": [{}, { "bearerAuth": [] }, { "sessionAuth": [] }],
         "requestBody": { "$ref": "#/components/requestBodies/TaskRun" },
         "responses": { "201": { "$ref": "#/components/responses/CreatedTaskRun" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
@@ -213,7 +254,9 @@
     "/api/v1/projects/{project}/import/csv": {
       "parameters": [{ "$ref": "#/components/parameters/Project" }],
       "post": {
-        "tags": ["Imports"], "operationId": "importCsv", "summary": "Queue a CSV task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
+        "tags": ["Imports"], "operationId": "importCsv", "summary": "Queue a CSV task import",
+        "description": "The upload is staged on IMPORTS_DISK and the queued worker streams it from that shared disk, so application and Horizon nodes need no shared local filesystem.",
+        "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
         "requestBody": { "$ref": "#/components/requestBodies/ImportFile" },
         "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
@@ -221,7 +264,9 @@
     "/api/v1/projects/{project}/import/json": {
       "parameters": [{ "$ref": "#/components/parameters/Project" }],
       "post": {
-        "tags": ["Imports"], "operationId": "importJson", "summary": "Queue a JSON task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
+        "tags": ["Imports"], "operationId": "importJson", "summary": "Queue a JSON task import",
+        "description": "The upload is staged on the shared IMPORTS_DISK and read by the queued worker. The disk can be local for a single host or S3/R2/Blob-compatible storage for stateless multi-node deployments.",
+        "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
         "requestBody": { "$ref": "#/components/requestBodies/ImportFile" },
         "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
@@ -230,7 +275,7 @@
       "parameters": [{ "$ref": "#/components/parameters/Project" }],
       "post": {
         "tags": ["Imports"], "operationId": "importGoogle", "summary": "Queue a Google Sheet or Doc task import", "security": [{ "bearerAuth": [] }, { "sessionAuth": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["source_type", "document_id"], "properties": { "source_type": { "type": "string", "enum": ["sheet", "doc"] }, "document_id": { "type": "string", "maxLength": 255 }, "access_token": { "type": "string", "nullable": true, "description": "Optional Google access token; handle as a secret." }, "gid": { "type": "string", "maxLength": 64, "nullable": true }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["source_type", "document_id"], "properties": { "source_type": { "type": "string", "enum": ["sheet", "doc"] }, "document_id": { "type": "string", "maxLength": 255 }, "access_token": { "type": "string", "nullable": true, "description": "Optional Google access token; handle as a secret." }, "gid": { "type": "string", "maxLength": 64, "nullable": true }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true }, "max_records": { "type": "integer", "minimum": 1, "maximum": 100000, "nullable": true } } } } } },
         "responses": { "202": { "$ref": "#/components/responses/ImportQueued" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/ValidationError" }, "429": { "$ref": "#/components/responses/RateLimited" } }
       }
     }
@@ -256,7 +301,7 @@
     },
     "requestBodies": {
       "TaskRun": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["project_id", "task_id", "info"], "properties": { "project_id": { "type": "integer" }, "task_id": { "type": "integer" }, "info": { "type": "object", "description": "Answer fields are validated against the project's presenter schema.", "additionalProperties": true } } }, "example": { "project_id": 1, "task_id": 1, "info": { "imageLabel": "Example" } } } } },
-      "ImportFile": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "format": "binary", "description": "CSV or JSON file as appropriate for the endpoint; maximum 50 MiB." }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true } } } } } }
+      "ImportFile": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "format": "binary", "description": "CSV or JSON file as appropriate for the endpoint; maximum 50 MiB." }, "n_answers": { "type": "integer", "minimum": 1, "nullable": true }, "max_records": { "type": "integer", "minimum": 1, "maximum": 100000, "nullable": true }, "field_map": { "type": "object", "description": "Task info key to source dot path map.", "additionalProperties": { "type": "string" } }, "image_path": { "type": "string", "nullable": true, "description": "Source dot path for a custom image URL." } } } } } }
     },
     "responses": {
       "Lookup": { "description": "Results and optional error details", "content": { "application/json": { "schema": { "type": "object", "properties": { "results": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "source": { "type": "string" }, "error": { "type": "string" }, "error_code": { "type": "string" } } } } } },

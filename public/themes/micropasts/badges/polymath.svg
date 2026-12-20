@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="polymath-title polymath-desc">
+  <title id="polymath-title">Polymath Citizen Science Badge</title>
+  <desc id="polymath-desc">Blue-violet shield badge featuring intersecting orbits and a central star.</desc>
+  <defs>
+    <linearGradient id="polymath-grad" x1="24" y1="12" x2="116" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3730A3" />
+      <stop offset="100%" stop-color="#6D28D9" />
+    </linearGradient>
+  </defs>
+  <path d="M70 12 L116 30 V68 C116 99 96 119 70 130 C44 119 24 99 24 68 V30 Z" fill="url(#polymath-grad)" stroke="#1E1B4B" stroke-width="3" stroke-linejoin="round" />
+  <path d="M70 19 L109 34 V67 C109 94 92 111 70 121 C48 111 31 94 31 67 V34 Z" fill="none" stroke="#DDD6FE" stroke-width="1.5" stroke-opacity="0.65" stroke-linejoin="round" />
+  <g transform="translate(70 70)" fill="none" stroke="#F5F3FF" stroke-width="2.4">
+    <ellipse rx="28" ry="11" transform="rotate(-32)" />
+    <ellipse rx="28" ry="11" transform="rotate(32)" />
+    <path d="M0 -13 L3.6 -3.6 L13 0 L3.6 3.6 L0 13 L-3.6 3.6 L-13 0 L-3.6 -3.6 Z" fill="#DDD6FE" stroke="none" />
+  </g>
+</svg>

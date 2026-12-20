@@ -1,10 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ProjectMediaModal from '../../Components/ProjectMediaModal';
 import ProjectSurveyModal from '../../Components/ProjectSurveyModal';
 import PresenterRenderer, { PresenterConfig } from '../../Presenters/PresenterRenderer';
 import ProjectHelpTour, { CustomHelpStep } from '../../Presenters/ProjectHelpTour';
+import TaskSearch from '../../Components/Projects/TaskSearch';
+import { CitSciTask } from '../../sdk/citsci';
+import { SelectedTaskContext } from '../../sdk/useTaskPresenter';
 
 interface ContributeProject {
     id: number;
@@ -25,6 +28,7 @@ interface ContributeProject {
     presenter_type: 'react' | 'custom_html';
     presenter_config?: PresenterConfig | null;
     info?: {
+        task_search_enabled?: boolean;
         theme_tokens?: { bg?: string; fg?: string; accent?: string; surface?: string } | null;
     } | null;
 }
@@ -58,6 +62,7 @@ function RecordFields({ fields }: { fields: Record<string, unknown> | null }) {
 
 export default function Contribute({ project, projectCompleted, completedSamples }: { project: ContributeProject; projectCompleted: boolean; completedSamples: CompletedSample[] }) {
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
+    const [selection, setSelection] = useState<{ task: CitSciTask; revision: number } | null>(null);
 
     useEffect(() => {
         const handleSubmission = (event: Event) => {
@@ -212,6 +217,15 @@ export default function Contribute({ project, projectCompleted, completedSamples
 
                 {/* Main Presenter Stage */}
                 <div id="tour-presenter-stage">
+                    {!projectCompleted && project.info?.task_search_enabled && (
+                        <TaskSearch
+                            projectShortName={project.short_name}
+                            onSelect={(task) => setSelection((previous) => ({
+                                task,
+                                revision: (previous?.revision ?? 0) + 1,
+                            }))}
+                        />
+                    )}
                     {projectCompleted ? (
                         <>
                         <section aria-labelledby="project-complete-heading" className="overflow-hidden border border-indigo-200 bg-white shadow-sm">
@@ -302,11 +316,14 @@ export default function Contribute({ project, projectCompleted, completedSamples
                         </section>
                         </>
                     ) : (
-                        <PresenterRenderer
-                            projectShortName={project.short_name}
-                            presenterType={project.presenter_type || 'react'}
-                            presenterConfig={project.presenter_config}
-                        />
+                        <SelectedTaskContext.Provider value={selection?.task ?? null}>
+                            <PresenterRenderer
+                                key={selection?.revision ?? 0}
+                                projectShortName={project.short_name}
+                                presenterType={project.presenter_type || 'react'}
+                                presenterConfig={project.presenter_config}
+                            />
+                        </SelectedTaskContext.Provider>
                     )}
                 </div>
                 {/* Opt-in Milestone Survey Modal */}

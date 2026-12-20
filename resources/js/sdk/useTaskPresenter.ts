@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { citsci, CitSciProgress, CitSciTask } from './citsci';
 
 export interface UseTaskPresenterResult<TInfo, TAnswer> {
@@ -12,6 +12,8 @@ export interface UseTaskPresenterResult<TInfo, TAnswer> {
     skipTask: () => Promise<void>;
 }
 
+export const SelectedTaskContext = createContext<CitSciTask | null>(null);
+
 /**
  * Modern React hook replacing legacy pybossa.js taskLoaded/presentTask callbacks.
  */
@@ -19,7 +21,10 @@ export function useTaskPresenter<
     TInfo = Record<string, unknown>,
     TAnswer = Record<string, unknown>
 >(projectShortName: string): UseTaskPresenterResult<TInfo, TAnswer> {
-    const [task, setTask] = useState<CitSciTask<TInfo> | null>(null);
+    const selectedTask = useContext(SelectedTaskContext);
+    const [task, setTask] = useState<CitSciTask<TInfo> | null>(
+        selectedTask as CitSciTask<TInfo> | null
+    );
     const [progress, setProgress] = useState<CitSciProgress>({ done: 0, total: 0 });
     const [offset, setOffset] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -50,8 +55,23 @@ export function useTaskPresenter<
     );
 
     useEffect(() => {
-        loadNext(0);
-    }, [loadNext]);
+        if (!selectedTask) {
+            loadNext(0);
+            return;
+        }
+        let cancelled = false;
+        citsci.userProgress(projectShortName)
+            .then((nextProgress) => {
+                if (!cancelled) setProgress(nextProgress);
+            })
+            .catch((err) => {
+                if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load progress');
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => { cancelled = true; };
+    }, [loadNext, projectShortName, selectedTask]);
 
     const submitAnswer = useCallback(
         async (answer: TAnswer) => {

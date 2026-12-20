@@ -85,10 +85,14 @@ export default function Docs() {
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
                                         {[
-                                            ['GET', '/api/v1/templates', 'List built-in presenter templates and supported field types'],
+                                            ['GET', '/api/v1/templates', 'List enabled templates; authenticated creators also receive their reusable templates'],
                                             ['GET', '/api/v1/projects', 'List published projects'],
                                             ['GET', '/api/v1/projects/{slug}/newtask', 'Claim and fetch the next available task (atomic Redis lease)'],
+                                            ['GET', '/api/v1/projects/{slug}/task-search?q=...&page=1', 'Search eligible incomplete tasks in an opted-in project'],
+                                            ['POST', '/api/v1/projects/{slug}/task-search/{taskId}', 'Claim a selected task; returns 409 if unavailable'],
                                             ['GET', '/api/v1/projects/{slug}/userprogress', 'Return { done, total } progress for current contributor'],
+                                            ['POST', '/api/v1/projects/{slug}/import/csv', 'Stage and queue a CSV import on the shared IMPORTS_DISK'],
+                                            ['POST', '/api/v1/projects/{slug}/import/json', 'Stage and queue a JSON import on the shared IMPORTS_DISK'],
                                             ['POST', '/api/v1/taskruns', 'Submit a TaskRun answer (/taskrun is also accepted)'],
                                             ['GET', '/api/v1/projects/{slug}/tasks.json', 'Cursor-paginated task records'],
                                             ['GET', '/api/v1/projects/{slug}/task_runs.json', 'Cursor-paginated task runs (user_ip stripped)'],
@@ -108,6 +112,9 @@ export default function Docs() {
                                     </tbody>
                                 </table>
                             </div>
+                            <p className="text-sm text-slate-600">
+                                Task search requires project opt-in and follows project access and anonymous-contributor rules. The query must be 2–100 characters; results contain up to 12 items per page and exclude tasks already answered by the contributor. Selecting a result rechecks availability. Search reads the database directly, not the Meilisearch project index.
+                            </p>
                         </section>
 
                         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
@@ -141,6 +148,18 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                             <h2 className="text-xl font-bold">Schema-Driven React Templates</h2>
                             <p className="text-sm text-slate-600">
                                 Every form-based React template (Bronze Age Index, Middle East Postcards, Horsfield Archive, Text Transcription) is driven by a JSON array in <code className="px-1.5 py-0.5 rounded bg-slate-100">project.presenter_config.schema</code>. Project managers can edit fields visually or switch to <strong>Edit Raw JSON</strong> in Presenter Studio.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                In <strong>Manage → Presenter Studio</strong>, choose <strong>Start a new adaptive template</strong>, add fields by type, and save the fields and question with a name and existing badge category. Select the saved template and choose <strong>Save Presenter</strong> to apply it. Its creator can reuse it in other projects they manage and receive it from an authenticated <code>/api/v1/templates</code> request; guest and other-user requests do not receive it. Project-specific edits do not change the saved template, and badge categories are recorded at submission time.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Importers accept a maximum record count. Museum imports additionally support a custom public JSON endpoint with <code>{'{query}'}</code>, <code>{'{page}'}</code>, and <code>{'{limit}'}</code> placeholders, dot-path item and total locations, and a JSON field map that controls which source values enter <code>task.info</code>. Custom endpoints are use-at-your-own-risk and remain subject to public-address SSRF protection.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Linked Art, CSV, and JSON imports also support task-info field maps and an explicit image URL dot path. IIIF imports retain manifest and canvas metadata so presenters can use catalogue fields beyond the image URL.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Every production frontend build runs the project-wide <code>npm run typecheck</code> gate before Vite. Run it independently while developing to validate the full React/TypeScript tree.
                             </p>
                             <CodeBlock
                                 code={`[
@@ -189,6 +208,9 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                                 <li><code>window.citsciSave(answerObj)</code> (alias: <code>window.pybossaSave</code>) — submits the answer and loads the next task.</li>
                                 <li><code>window.citsciSkip()</code> (alias: <code>window.pybossaSkip</code>) — skips to the next available task.</li>
                             </ul>
+                            <p className="text-sm text-slate-600">
+                                The presenter can read task data and make browser network requests. Only trusted project managers should author custom scripts. Server-side enrichment and URL importers reject private and reserved destinations; use a trusted public HTTPS service.
+                            </p>
                         </section>
                     </div>
                 )}
@@ -200,6 +222,9 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                             <h2 className="text-xl font-bold">Canonical <code>task.info</code> Contract</h2>
                             <p className="text-sm text-slate-600">
                                 Every ingestion engine writes a JSON object into PostgreSQL <code>tasks.info</code> (<code>jsonb</code>). Presenters read these standard keys automatically:
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Project managers can enable <strong>Allow contributors to search incomplete tasks</strong> in Project Settings. Contributors can then search <code>title</code>, <code>description</code>, <code>place</code>, and <code>text</code> on the contribution page. Enable this only when those fields are suitable to share. Opening another result discards unsaved answers after confirmation.
                             </p>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
@@ -236,6 +261,7 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                         <section className="p-6 sm:p-8 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                             <h2 className="text-xl font-bold">Importer Engine → <code>task.info</code> Matrix</h2>
                             <p className="text-sm text-slate-600">Museum searches show pages of results for review. Approve selected records to queue them and advance, or import all matches in the background. Unchecked records remain excluded, and the configured maximum of up to 500 records applies across the search. Provider totals include records that may not be importable.</p>
+                            <p className="text-sm text-slate-600">For NHLE, choose a layer or all layers. Draw a bounding box or enter coordinates to preview up to 2,000 features directly from Historic England; the queued import pages through all matches without that preview cap. Polygon dots show centroids and may lie outside the selected area.</p>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                                     <thead>
@@ -355,6 +381,9 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                             <h2 className="text-xl font-bold">Running Horizon Queues &amp; Scheduler</h2>
                             <p className="text-sm text-slate-600">
                                 Background jobs run across three isolated Laravel Horizon supervisors (<code className="px-1.5 py-0.5 rounded bg-slate-100">critical</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">default</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100">low</code>) on a dedicated non-evicting AOF Redis connection (<code className="px-1.5 py-0.5 rounded bg-slate-100">queue</code>), with Redis <code className="px-1.5 py-0.5 rounded bg-slate-100">retry_after = 660s</code> exceeding the longest <code className="px-1.5 py-0.5 rounded bg-slate-100">low</code> queue timeout (<code className="px-1.5 py-0.5 rounded bg-slate-100">600s</code>).
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Admin navigation links to Horizon when the Horizon gate permits access. Pulse is available separately at <code>/pulse</code> using an application-owned Blade layout. After changing PHP jobs in the bind-mounted Docker stack, use <code>docker compose exec horizon php artisan horizon:terminate</code> to let active jobs finish and reload workers.
                             </p>
                             <CodeBlock
                                 code={`# Start or restart Horizon workers (after config or Job changes)

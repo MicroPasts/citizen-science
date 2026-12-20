@@ -9,12 +9,13 @@ use App\Importers\MuseumApiImporter;
 use App\Importers\TaskImporter;
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\RateLimited;
 
-class RunTaskImporter implements ShouldBeUnique, ShouldQueue
+class RunTaskImporter implements ShouldBeEncrypted, ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -91,8 +92,16 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
             || ! empty($preEnrich['webhook_url']);
 
         $unannouncedTasks = 0;
+        $imported = 0;
+        $maxRecords = max(1, min(
+            (int) config('imports.hard_max_records'),
+            (int) ($this->config['max_records'] ?? config('imports.default_max_records'))
+        ));
         try {
             foreach ($importer->extract($this->config) as $rawInfo) {
+                if ($imported >= $maxRecords) {
+                    break;
+                }
                 $sourceUri = isset($rawInfo['source_uri']) ? (string) $rawInfo['source_uri'] : (
                     isset($rawInfo['canvas_id']) ? (string) $rawInfo['canvas_id'] : null
                 );
@@ -112,6 +121,7 @@ class RunTaskImporter implements ShouldBeUnique, ShouldQueue
                     'info' => $rawInfo,
                 ]);
                 $unannouncedTasks++;
+                $imported++;
 
                 if ($unannouncedTasks >= 500) {
                     $project->broadcastTaskCountsChanged();

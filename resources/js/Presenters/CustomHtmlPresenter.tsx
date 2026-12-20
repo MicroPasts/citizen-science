@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskAttribution from './TaskAttribution';
+import { presenterCommand } from './presenterCommand';
 
 interface Props {
     projectShortName: string;
@@ -14,6 +15,7 @@ interface Props {
  * inside an isolated iframe via postMessage.
  */
 export default function CustomHtmlPresenter({ projectShortName, html }: Props) {
+    const iframeRef = useRef<HTMLIFrameElement>(null);
     const {
         task,
         progress,
@@ -22,14 +24,14 @@ export default function CustomHtmlPresenter({ projectShortName, html }: Props) {
         error,
         submitAnswer,
         skipTask,
-    } = useTaskPresenter(projectShortName);
+    } = useTaskPresenter<Record<string, unknown>, Record<string, unknown> | unknown[]>(projectShortName);
 
     useEffect(() => {
         const onMessage = (event: MessageEvent) => {
-            if (!event.data || typeof event.data !== 'object') return;
-            if (event.data.type === 'citsci:save' || event.data.type === 'pybossa:save') {
-                submitAnswer(event.data.answer ?? {});
-            } else if (event.data.type === 'citsci:skip' || event.data.type === 'pybossa:skip') {
+            const command = presenterCommand(event, iframeRef.current?.contentWindow ?? null);
+            if (command?.type === 'save') {
+                submitAnswer(command.answer);
+            } else if (command?.type === 'skip') {
                 skipTask();
             }
         };
@@ -100,6 +102,7 @@ ${html}
             </div>
             <iframe
                 key={task.id}
+                ref={iframeRef}
                 title={`Task ${task.id}`}
                 sandbox="allow-scripts"
                 srcDoc={srcDoc}

@@ -37,7 +37,17 @@ class ImportNhlePage implements ShouldBeUnique, ShouldQueue
 
     public function handle(NhleImporter $importer): void
     {
-        $page = $importer->page($this->config, $this->layer, $this->offset);
+        $maxRecords = min(
+            (int) config('imports.hard_max_records'),
+            (int) ($this->config['max_records'] ?? config('imports.default_max_records'))
+        );
+        $previouslyCreated = (int) ($this->config['imported_records'] ?? 0);
+        $remaining = $maxRecords - $previouslyCreated;
+        if ($remaining <= 0) {
+            return;
+        }
+        $page = $importer->page($this->config, $this->layer, $this->offset, min(100, $remaining));
+        $page['records'] = array_slice($page['records'], 0, $remaining);
 
         $created = DB::transaction(function () use ($page): int {
             $project = Project::whereKey($this->projectId)->lockForUpdate()->firstOrFail();
@@ -82,13 +92,15 @@ class ImportNhlePage implements ShouldBeUnique, ShouldQueue
             Project::findOrFail($this->projectId)->broadcastTaskCountsChanged();
         }
 
-        if ($page['more']) {
-            self::dispatch($this->projectId, $this->config, $this->layer, $this->offset + $page['count']);
+        $importedRecords = $previouslyCreated + $created;
+        $nextConfig = [...$this->config, 'imported_records' => $importedRecords];
+        if ($page['more'] && $importedRecords < $maxRecords) {
+            self::dispatch($this->projectId, $nextConfig, $this->layer, $this->offset + $page['count']);
         } elseif (($this->config['layer'] ?? 'all') === 'all') {
             $layers = array_keys(NhleImporter::LAYERS);
             $index = array_search($this->layer, $layers, true);
-            if ($index !== false && isset($layers[$index + 1])) {
-                self::dispatch($this->projectId, $this->config, $layers[$index + 1]);
+            if ($importedRecords < $maxRecords && $index !== false && isset($layers[$index + 1])) {
+                self::dispatch($this->projectId, $nextConfig, $layers[$index + 1]);
             }
         }
     }

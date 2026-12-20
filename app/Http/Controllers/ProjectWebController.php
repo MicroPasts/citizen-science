@@ -17,6 +17,7 @@ use App\Jobs\ImportTasksFromGoogle;
 use App\Jobs\ImportTasksFromJson;
 use App\Jobs\RunTaskImporter;
 use App\Models\AuditLog;
+use App\Models\PresenterTemplate;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\Task;
@@ -62,6 +63,7 @@ class ProjectWebController extends Controller
             'default_locale' => ['nullable', 'string', 'max:12'],
             'translations' => ['nullable', 'array'],
         ]);
+        $this->validateOwnedTemplate($validated['presenter_config'] ?? null, $request->user());
 
         $shortName = ($validated['short_name'] ?? null) ?: Str::slug($validated['name']);
         if (Project::where('short_name', $shortName)->exists()) {
@@ -130,7 +132,8 @@ class ProjectWebController extends Controller
             'project' => $project,
             'tasks' => $tasks,
             'taskSearch' => $taskSearch,
-            'availableTemplates' => app(PresenterTemplateRegistry::class)->enabled(),
+            'availableTemplates' => app(PresenterTemplateRegistry::class)->availableForOwner($request->user()->id),
+            'templateCategories' => array_values(array_unique(array_column(app(PresenterTemplateRegistry::class)->all(), 'category'))),
         ]);
     }
 
@@ -184,10 +187,12 @@ class ProjectWebController extends Controller
             'presenter_config' => ['nullable', 'array'],
             'n_answers_default' => ['required', 'integer', 'min:1', 'max:1000'],
             'allow_anonymous_contributors' => ['boolean'],
+            'task_search_enabled' => ['boolean'],
             'published' => ['boolean'],
             'default_locale' => ['nullable', 'string', 'max:12'],
             'translations' => ['nullable', 'array'],
         ]);
+        $this->validateOwnedTemplate($validated['presenter_config'] ?? null, $request->user(), $project);
 
         if (isset($validated['visibility'])) {
             $validated['published'] = $validated['visibility'] === 'public';
@@ -204,12 +209,29 @@ class ProjectWebController extends Controller
         if (array_key_exists('pre_enrichment', $validated)) {
             $info['pre_enrichment'] = $validated['pre_enrichment'];
         }
-        unset($validated['theme_tokens'], $validated['pre_enrichment']);
+        if (array_key_exists('task_search_enabled', $validated)) {
+            $info['task_search_enabled'] = (bool) $validated['task_search_enabled'];
+        }
+        unset($validated['theme_tokens'], $validated['pre_enrichment'], $validated['task_search_enabled']);
         $validated['info'] = $info;
 
         $project->update($validated);
 
         return back()->with('success', 'Project settings updated.');
+    }
+
+    private function validateOwnedTemplate(?array $config, User $user, ?Project $project = null): void
+    {
+        $slug = $config['template'] ?? null;
+        if (! is_string($slug) || ! str_starts_with($slug, 'owned_')) {
+            return;
+        }
+        if ($project && ($project->presenter_config['template'] ?? null) === $slug) {
+            return;
+        }
+        if (! PresenterTemplate::where('slug', $slug)->where('is_custom', true)->where('owner_id', $user->id)->exists()) {
+            throw ValidationException::withMessages(['presenter_config.template' => 'This template is not available to you.']);
+        }
     }
 
     public function uploadFeatureImage(Request $request, Project $project): RedirectResponse
@@ -392,10 +414,18 @@ class ProjectWebController extends Controller
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:51200'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
-        $path = $validated['file']->store('imports');
-        ImportTasksFromCsv::dispatch($project->id, $path, $validated['n_answers'] ?? null);
+        $path = $validated['file']->store('imports', config('filesystems.imports'));
+        ImportTasksFromCsv::dispatch(
+            $project->id,
+            $path,
+            $validated['n_answers'] ?? null,
+            $validated['max_records'] ?? null,
+            $validated['field_map'] ?? [],
+            $validated['image_path'] ?? null,
+        );
 
         return back()->with('success', 'CSV import queued! Tasks will appear shortly.');
     }
@@ -407,10 +437,18 @@ class ProjectWebController extends Controller
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:json,txt', 'max:51200'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
-        $path = $validated['file']->store('imports');
-        ImportTasksFromJson::dispatch($project->id, $path, $validated['n_answers'] ?? null);
+        $path = $validated['file']->store('imports', config('filesystems.imports'));
+        ImportTasksFromJson::dispatch(
+            $project->id,
+            $path,
+            $validated['n_answers'] ?? null,
+            $validated['max_records'] ?? null,
+            $validated['field_map'] ?? [],
+            $validated['image_path'] ?? null,
+        );
 
         return back()->with('success', 'JSON import queued! Tasks will appear shortly.');
     }
@@ -425,6 +463,7 @@ class ProjectWebController extends Controller
             'gid' => ['nullable', 'string', 'max:64'],
             'access_token' => ['nullable', 'string'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         ImportTasksFromGoogle::dispatch(
@@ -434,6 +473,7 @@ class ProjectWebController extends Controller
             $validated['access_token'] ?? null,
             $validated['gid'] ?? null,
             $validated['n_answers'] ?? null,
+            $validated['max_records'] ?? null,
         );
 
         return back()->with('success', 'Google '.ucfirst($validated['source_type']).' import queued!');
@@ -447,6 +487,7 @@ class ProjectWebController extends Controller
             'manifest_url' => ['required', 'url', 'max:2048'],
             'question' => ['nullable', 'string', 'max:500'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         RunTaskImporter::dispatch(
@@ -470,21 +511,28 @@ class ProjectWebController extends Controller
             'files.*' => ['file', 'mimes:json,txt', 'max:51200'],
             'question' => ['nullable', 'string', 'max:500'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'field_map' => ['nullable', 'array', 'max:100'],
+            'field_map.*' => ['string', 'max:255'],
+            'image_path' => ['nullable', 'string', 'max:255'],
         ]);
 
         $config = [
             'url' => $validated['url'] ?? null,
             'question' => $validated['question'] ?? null,
+            'max_records' => $validated['max_records'] ?? config('imports.default_max_records'),
+            'field_map' => $validated['field_map'] ?? [],
+            'image_path' => $validated['image_path'] ?? null,
         ];
 
         if ($request->hasFile('files')) {
             $paths = [];
             foreach ($request->file('files') as $uploaded) {
-                $paths[] = $uploaded->store('imports');
+                $paths[] = $uploaded->store('imports', config('filesystems.imports'));
             }
             $config['storage_paths'] = $paths;
         } elseif ($request->hasFile('file')) {
-            $config['storage_path'] = $request->file('file')->store('imports');
+            $config['storage_path'] = $request->file('file')->store('imports', config('filesystems.imports'));
         }
 
         RunTaskImporter::dispatch(
@@ -507,6 +555,7 @@ class ProjectWebController extends Controller
             'auth_header' => ['nullable', 'string', 'max:512'],
             'question' => ['nullable', 'string', 'max:500'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         RunTaskImporter::dispatch(
@@ -524,11 +573,17 @@ class ProjectWebController extends Controller
         abort_unless($project->owner_id === $request->user()->id, 403);
 
         $validated = $request->validate([
-            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana'],
+            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana,custom'],
             'query' => ['required', 'string', 'max:255'],
             'limit' => ['required', 'integer', 'min:1', 'max:500'],
             'api_key' => ['nullable', 'string', 'max:255'],
             'question' => ['nullable', 'string', 'max:500'],
+            'custom_api_url' => ['required_if:provider,custom', 'nullable', 'string', 'max:2048'],
+            'items_path' => ['nullable', 'string', 'max:255'],
+            'total_path' => ['nullable', 'string', 'max:255'],
+            'auth_header' => ['nullable', 'string', 'max:512'],
+            'field_map' => ['nullable', 'array', 'max:100'],
+            'field_map.*' => ['string', 'max:255'],
             'page' => ['required', 'integer', 'min:0', 'max:10000'],
             'new_search' => ['required', 'boolean'],
             'selection_token' => ['sometimes', 'string', 'size:40'],
@@ -628,11 +683,17 @@ class ProjectWebController extends Controller
         abort_unless($project->owner_id === $request->user()->id, 403);
 
         $validated = $request->validate([
-            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana'],
+            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana,custom'],
             'query' => ['required', 'string', 'max:255'],
             'limit' => ['required', 'integer', 'min:1', 'max:500'],
             'api_key' => ['nullable', 'string', 'max:255'],
             'question' => ['nullable', 'string', 'max:500'],
+            'custom_api_url' => ['required_if:provider,custom', 'nullable', 'string', 'max:2048'],
+            'items_path' => ['nullable', 'string', 'max:255'],
+            'total_path' => ['nullable', 'string', 'max:255'],
+            'auth_header' => ['nullable', 'string', 'max:512'],
+            'field_map' => ['nullable', 'array', 'max:100'],
+            'field_map.*' => ['string', 'max:255'],
             'token' => ['required', 'string', 'size:40'],
             'selected' => ['present', 'array', 'list', 'max:10'],
             'selected.*' => ['required', 'integer', 'min:0', 'max:9', 'distinct'],
@@ -701,6 +762,7 @@ class ProjectWebController extends Controller
             'boundary' => ['exclude_unless:mode,area', 'nullable', 'string', 'max:5000000'],
             'layer' => ['nullable', Rule::in(array_merge(['all'], array_map('strval', array_keys(NhleImporter::LAYERS))))],
             'question' => ['nullable', 'string', 'max:500'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
         if (! empty($validated['boundary'])) {
             try {
@@ -726,6 +788,7 @@ class ProjectWebController extends Controller
             'max_manifests' => ['nullable', 'integer', 'min:1', 'max:50'],
             'question' => ['nullable', 'string', 'max:500'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         RunTaskImporter::dispatch(
@@ -746,6 +809,7 @@ class ProjectWebController extends Controller
             'urls' => ['required', 'string'],
             'question' => ['nullable', 'string', 'max:500'],
             'n_answers' => ['nullable', 'integer', 'min:1'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         RunTaskImporter::dispatch(
@@ -768,6 +832,7 @@ class ProjectWebController extends Controller
             'commons_query' => ['nullable', 'string', 'max:255'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:250'],
             'question' => ['nullable', 'string', 'max:500'],
+            'max_records' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         if (empty($validated['api_key']) && empty(config('services.flickr.api_key'))) {
@@ -786,7 +851,8 @@ class ProjectWebController extends Controller
             'api_key' => $validated['api_key'] ?? null,
             'album_url' => $validated['album_url'] ?? '',
             'commons_query' => $validated['commons_query'] ?? '',
-            'limit' => $validated['limit'] ?? 50,
+            'limit' => min($validated['limit'] ?? 50, $validated['max_records'] ?? 100000),
+            'max_records' => $validated['max_records'] ?? $validated['limit'] ?? 50,
             'question' => $validated['question'] ?? '',
         ]);
 

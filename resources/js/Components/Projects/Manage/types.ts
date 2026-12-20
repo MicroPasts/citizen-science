@@ -1,6 +1,7 @@
 import type { ProjectTranslationsMap } from '../../../Components/ProjectTranslationsEditor';
 import type { PresenterConfig } from '../../../Presenters/PresenterRenderer';
 import type { CustomHelpStep } from '../../../Presenters/ProjectHelpTour';
+import type { PresenterField } from '../../../Presenters/templatePresets';
 
 export interface ProjectCollaborator {
     id: number;
@@ -60,6 +61,7 @@ export interface ManagedProject {
     survey?: ProjectSurveyConfig | null;
     survey_responses_count?: number;
     info?: {
+        task_search_enabled?: boolean;
         pre_enrichment?: {
             gemini_htr?: boolean;
             gemini_vision_tags?: boolean;
@@ -94,6 +96,9 @@ export interface AvailableTemplateOption {
     slug: string;
     name: string;
     category?: string;
+    is_custom?: boolean;
+    schema?: PresenterField[] | null;
+    question?: string | null;
 }
 
 export const STARTER_HTML = `<div style="max-width:600px;margin:0 auto;">

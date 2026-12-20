@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Cache;
  */
 class TaskClaimService
 {
-    public function acquire(Task $task, string $claimerId, ?int $ttlSeconds = null): bool
+    public function acquire(Task $task, string $claimerId, ?int $ttlSeconds = null, bool $allowExistingOwner = false): bool
     {
         $ttl = $ttlSeconds ?? max(60, (int) ($task->timeout_seconds ?: 900));
         $lock = Cache::lock($this->lockKey($task->id), $ttl, $claimerId);
 
         if (! $lock->get()) {
-            return false;
+            return $allowExistingOwner && $lock->isOwnedByCurrentProcess();
         }
 
         $task->update([

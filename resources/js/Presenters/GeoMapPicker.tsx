@@ -35,10 +35,14 @@ declare global {
             };
             tileLayer: (url: string, opts: Record<string, unknown>) => { addTo: (map: unknown) => void };
             rectangle: (bounds: LeafletCoordinates, opts: Record<string, unknown>) => {
-                addTo: (map: unknown) => { setBounds: (bounds: LeafletCoordinates) => void };
+                addTo: (map: unknown) => { setBounds: (bounds: LeafletCoordinates) => void; remove: () => void };
             };
             marker: (pos: [number, number]) => {
                 addTo: (map: unknown) => { setLatLng: (pos: [number, number]) => void };
+            };
+            layerGroup: () => { addTo: (map: unknown) => { clearLayers: () => void } };
+            circleMarker: (pos: [number, number], opts: Record<string, unknown>) => {
+                addTo: (layer: unknown) => unknown;
             };
         };
     }

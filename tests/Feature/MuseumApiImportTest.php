@@ -51,6 +51,56 @@ class MuseumApiImportTest extends TestCase
         Http::assertSent(fn (Request $request): bool => (int) $request['page']['number'] === 2);
     }
 
+    public function test_custom_museum_api_maps_configured_fields_into_task_info(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://8.8.8.8/search*' => Http::response([
+            'meta' => ['total' => 1],
+            'data' => [['name' => 'Custom object', 'media' => ['primary' => 'https://example.org/image.jpg'], 'id' => 42]],
+        ])]);
+
+        $result = (new MuseumApiImporter)->previewPage([
+            'provider' => 'custom',
+            'query' => 'bronze axe',
+            'custom_api_url' => 'https://8.8.8.8/search?q={query}&page={page}&limit={limit}',
+            'items_path' => 'data',
+            'total_path' => 'meta.total',
+            'field_map' => [
+                'title' => 'name',
+                'image_url' => 'media.primary',
+                'source_uri' => 'id',
+            ],
+        ], 3, 10);
+
+        $this->assertSame([[
+            'title' => 'Custom object',
+            'image_url' => 'https://example.org/image.jpg',
+            'source_uri' => 42,
+        ]], $result['records']);
+        $this->assertSame(1, $result['total']);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'q=bronze%20axe')
+            && str_contains($request->url(), 'page=3')
+            && str_contains($request->url(), 'limit=10'));
+    }
+
+    public function test_task_importer_enforces_the_configured_maximum_records(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::create(['owner_id' => $owner->id, 'name' => 'Limit', 'short_name' => 'museum-limit-test']);
+
+        (new RunTaskImporter($project->id, MuseumApiImporter::class, [
+            'approved_records' => [
+                ['title' => 'One', 'source_uri' => 'one'],
+                ['title' => 'Two', 'source_uri' => 'two'],
+                ['title' => 'Three', 'source_uri' => 'three'],
+            ],
+            'max_records' => 2,
+        ]))->handle(app(TaskPreEnricher::class));
+
+        $this->assertSame(['One', 'Two'], $project->tasks()->orderBy('id')->get()
+            ->map(fn ($task): string => $task->info['title'])->all());
+    }
+
     public function test_previewed_pages_require_approval_and_respect_the_search_limit(): void
     {
         $owner = User::factory()->create();

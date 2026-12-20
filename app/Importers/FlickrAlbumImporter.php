@@ -2,6 +2,7 @@
 
 namespace App\Importers;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -48,15 +49,18 @@ class FlickrAlbumImporter implements TaskImporter
             }
         }
 
-        $response = Http::timeout(25)->get('https://api.flickr.com/services/rest/', $params);
+        try {
+            $response = Http::timeout(25)->withoutRedirecting()->get('https://api.flickr.com/services/rest/', $params);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Flickr API connection failed.');
+        }
         if (! $response->successful()) {
             throw new RuntimeException("Flickr API request failed ({$response->status()}).");
         }
 
         $data = $response->json();
         if (($data['stat'] ?? '') !== 'ok') {
-            $msg = $data['message'] ?? 'Unknown Flickr API error';
-            throw new RuntimeException("Flickr API error: {$msg}");
+            throw new RuntimeException('Flickr API returned an error.');
         }
 
         $photos = $data['photoset']['photo'] ?? $data['photos']['photo'] ?? [];

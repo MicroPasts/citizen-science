@@ -38,7 +38,15 @@ class PruneOrphanedArtifactsCommand extends Command
             }
         }
 
-        $this->info("Pruned {$deleted} orphaned artifact(s) older than {$days} day(s).");
+        $importDisk = Storage::disk(config('filesystems.imports'));
+        foreach ($importDisk->allFiles('imports') as $file) {
+            if ($importDisk->lastModified($file) < $cutoff) {
+                $importDisk->delete($file);
+                $deleted++;
+            }
+        }
+
+        $this->info("Pruned {$deleted} orphaned artifact(s) and abandoned import(s) older than {$days} day(s).");
 
         return self::SUCCESS;
     }

@@ -22,6 +22,8 @@ Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{project:short_name}', [ProjectController::class, 'show']);
     Route::get('/projects/{project:short_name}/newtask', [ProjectController::class, 'newTask']);
+    Route::get('/projects/{project:short_name}/task-search', [ProjectController::class, 'searchTasks']);
+    Route::post('/projects/{project:short_name}/task-search/{taskId}', [ProjectController::class, 'selectTask'])->whereNumber('taskId');
     Route::get('/projects/{project:short_name}/userprogress', [ProjectController::class, 'userProgress']);
     Route::get('/projects/{project:short_name}/survey/check', [ProjectSurveyController::class, 'check']);
     Route::post('/projects/{project:short_name}/survey/responses', [ProjectSurveyController::class, 'storeResponse'])->middleware('throttle:30,1');

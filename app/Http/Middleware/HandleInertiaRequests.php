@@ -7,6 +7,7 @@ use App\Services\PageMetadata;
 use App\Services\SiteSettingsService;
 use App\Services\ThemeManager;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,6 +38,11 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
                 'impersonating' => $request->session()->has('impersonator_id'),
                 'impersonator_name' => $request->session()->get('impersonator_name'),
+            ],
+            'monitoring' => [
+                'horizon_url' => fn () => $request->user()?->can('viewHorizon') && Route::has('horizon.index')
+                    ? route('horizon.index')
+                    : null,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

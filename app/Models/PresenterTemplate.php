@@ -16,6 +16,9 @@ class PresenterTemplate extends Model
         'question',
         'expected_task_fields',
         'is_enabled',
+        'owner_id',
+        'is_custom',
+        'schema',
     ];
 
     protected function casts(): array
@@ -23,6 +26,8 @@ class PresenterTemplate extends Model
         return [
             'expected_task_fields' => 'array',
             'is_enabled' => 'boolean',
+            'is_custom' => 'boolean',
+            'schema' => 'array',
         ];
     }
 }

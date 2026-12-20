@@ -85,11 +85,16 @@ export default function ImportSection({ shortName }: { shortName: string }) {
 
 function MuseumImportForm({ shortName }: { shortName: string }) {
     const museumForm = useForm({
-        provider: 'vna' as 'vna' | 'aic' | 'cleveland' | 'met' | 'science_museum' | 'rijksmuseum' | 'smithsonian' | 'europeana',
+        provider: 'vna' as 'vna' | 'aic' | 'cleveland' | 'met' | 'science_museum' | 'rijksmuseum' | 'smithsonian' | 'europeana' | 'custom',
         query: '',
         limit: 25,
         api_key: '',
         question: '',
+        custom_api_url: '',
+        items_path: '',
+        total_path: '',
+        auth_header: '',
+        field_map_text: '',
     });
     const [preview, setPreview] = useState<{
         records: Array<{ title?: string; image_url?: string; source_uri?: string; license?: string }>;
@@ -118,13 +123,28 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
         return result;
     };
 
+    const museumPayload = () => {
+        let field_map = {};
+        if (museumForm.data.field_map_text.trim()) {
+            try {
+                field_map = JSON.parse(museumForm.data.field_map_text);
+                if (!field_map || typeof field_map !== 'object' || Array.isArray(field_map)) throw new Error();
+                if (Object.values(field_map).some((value) => typeof value !== 'string')) throw new Error();
+            } catch {
+                throw new Error('Field map must be a JSON object of task info key to source dot path.');
+            }
+        }
+        const { field_map_text, ...data } = museumForm.data;
+        return { ...data, field_map };
+    };
+
     const search = async (page: number, newSearch: boolean) => {
         setBusy(true);
         setError('');
         setMessage('');
         try {
             const selection = !newSearch && preview?.token ? { selection_token: preview.token, selected } : {};
-            const result = await post('/preview', { ...museumForm.data, page, new_search: newSearch, ...selection });
+            const result = await post('/preview', { ...museumPayload(), page, new_search: newSearch, ...selection });
             setPreview(result);
             setSelected(result.selected);
             setBulkStarted(false);
@@ -146,7 +166,7 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
             setSelected([]);
             if (preview.has_more && result.remaining > 0) {
                 try {
-                    const next = await post('/preview', { ...museumForm.data, page: preview.page + 1, new_search: false });
+                    const next = await post('/preview', { ...museumPayload(), page: preview.page + 1, new_search: false });
                     setPreview(next);
                     setSelected(next.selected);
                 } catch (reason) {
@@ -165,7 +185,7 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
         setBusy(true);
         setError('');
         try {
-            const result = await post('/all', { ...museumForm.data, token: preview.token, selected });
+            const result = await post('/all', { ...museumPayload(), token: preview.token, selected });
             setMessage(`Import all queued: up to ${result.remaining} more records, within the limit of ${result.limit}. Unchecked records remain excluded.`);
             setPreview({ ...preview, token: '' });
             setBulkStarted(true);
@@ -215,6 +235,7 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
                         <option value="rijksmuseum">Rijksmuseum (API key)</option>
                         <option value="smithsonian">Smithsonian Open Access (API key)</option>
                         <option value="europeana">Europeana (API key)</option>
+                        <option value="custom">Custom public JSON API (use at your own risk)</option>
                     </select>
                 </div>
                 <div>
@@ -232,6 +253,30 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
             {museumForm.data.provider === 'science_museum' && (
                 <p className="text-xs text-slate-600">Includes non-commercial and share-alike images. Ensure your project and reuse comply with each image’s licence.</p>
             )}
+            {museumForm.data.provider === 'custom' && (
+                <div className="space-y-3 border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs text-amber-900">Use only APIs you are authorised to query. Public-address SSRF protection still applies.</p>
+                    <div>
+                        <label className="block text-sm font-semibold mb-1.5">Custom API URL Template</label>
+                        <input type="text" value={museumForm.data.custom_api_url} onChange={(e) => museumForm.setData('custom_api_url', e.target.value)}
+                            placeholder="https://api.example.org/search?q={query}&page={page}&limit={limit}" className={inputClass} required />
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div><label className="block text-sm font-semibold mb-1.5">Items Path</label><input type="text" value={museumForm.data.items_path}
+                            onChange={(e) => museumForm.setData('items_path', e.target.value)} placeholder="data.results" className={inputClass} /></div>
+                        <div><label className="block text-sm font-semibold mb-1.5">Total Path</label><input type="text" value={museumForm.data.total_path}
+                            onChange={(e) => museumForm.setData('total_path', e.target.value)} placeholder="pagination.total" className={inputClass} /></div>
+                    </div>
+                    <div><label className="block text-sm font-semibold mb-1.5">Authorization Header</label><input type="password" value={museumForm.data.auth_header}
+                        onChange={(e) => museumForm.setData('auth_header', e.target.value)} placeholder="Bearer …" className={inputClass} /></div>
+                </div>
+            )}
+            <div>
+                <label className="block text-sm font-semibold mb-1.5">Task Info Field Map (optional JSON)</label>
+                <textarea rows={4} value={museumForm.data.field_map_text} onChange={(e) => museumForm.setData('field_map_text', e.target.value)}
+                    placeholder={'{"title":"title","image_url":"images.0.url","source_uri":"links.self"}'} className={`${inputClass} font-mono text-xs`} />
+                <p className="mt-1 text-xs text-slate-500">Keys become fields in task.info; values are source dot paths. Leave blank to retain the provider’s normal fields.</p>
+            </div>
             <div>
                 <label className="block text-sm font-semibold mb-1.5">Search Query</label>
                 <input
@@ -311,6 +356,7 @@ function ChangeDiscoveryImportForm({ shortName }: { shortName: string }) {
         stream_url: '',
         max_manifests: 10,
         question: '',
+        max_records: 500,
     });
 
     return (
@@ -345,6 +391,7 @@ function ChangeDiscoveryImportForm({ shortName }: { shortName: string }) {
                     className={inputClass}
                 />
             </div>
+            <MaxRecordsInput value={discoveryForm.data.max_records} onChange={(value) => discoveryForm.setData('max_records', value)} />
             <button type="submit" disabled={discoveryForm.processing} className={primaryBtnClass}>
                 {discoveryForm.processing ? 'Queuing…' : 'Queue Discovery Sync'}
             </button>
@@ -445,12 +492,13 @@ function FlickrImportForm({ shortName }: { shortName: string }) {
 }
 
 function CsvImportForm({ shortName }: { shortName: string }) {
-    const csvForm = useForm<{ file: File | null; n_answers: string }>({ file: null, n_answers: '' });
+    const csvForm = useForm<{ file: File | null; n_answers: string; max_records: number; field_map_text: string; image_path: string }>({ file: null, n_answers: '', max_records: 500, field_map_text: '', image_path: '' });
 
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                csvForm.transform((data) => ({ ...data, field_map: parseFieldMap(data.field_map_text) }));
                 csvForm.post(`/projects/${shortName}/import/csv`, { forceFormData: true });
             }}
             className="space-y-4 max-w-xl"
@@ -470,6 +518,9 @@ function CsvImportForm({ shortName }: { shortName: string }) {
                     required
                 />
             </label>
+            <MaxRecordsInput value={csvForm.data.max_records} onChange={(value) => csvForm.setData('max_records', value)} />
+            <FieldMappingInputs fieldMap={csvForm.data.field_map_text} imagePath={csvForm.data.image_path}
+                onFieldMap={(value) => csvForm.setData('field_map_text', value)} onImagePath={(value) => csvForm.setData('image_path', value)} />
             <button type="submit" disabled={csvForm.processing} className={primaryBtnClass}>
                 {csvForm.processing ? 'Uploading…' : 'Queue CSV Import'}
             </button>
@@ -478,12 +529,13 @@ function CsvImportForm({ shortName }: { shortName: string }) {
 }
 
 function JsonImportForm({ shortName }: { shortName: string }) {
-    const jsonForm = useForm<{ file: File | null; n_answers: string }>({ file: null, n_answers: '' });
+    const jsonForm = useForm<{ file: File | null; n_answers: string; max_records: number; field_map_text: string; image_path: string }>({ file: null, n_answers: '', max_records: 500, field_map_text: '', image_path: '' });
 
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                jsonForm.transform((data) => ({ ...data, field_map: parseFieldMap(data.field_map_text) }));
                 jsonForm.post(`/projects/${shortName}/import/json`, { forceFormData: true });
             }}
             className="space-y-4 max-w-xl"
@@ -501,6 +553,9 @@ function JsonImportForm({ shortName }: { shortName: string }) {
                     required
                 />
             </label>
+            <MaxRecordsInput value={jsonForm.data.max_records} onChange={(value) => jsonForm.setData('max_records', value)} />
+            <FieldMappingInputs fieldMap={jsonForm.data.field_map_text} imagePath={jsonForm.data.image_path}
+                onFieldMap={(value) => jsonForm.setData('field_map_text', value)} onImagePath={(value) => jsonForm.setData('image_path', value)} />
             <button type="submit" disabled={jsonForm.processing} className={primaryBtnClass}>
                 {jsonForm.processing ? 'Uploading…' : 'Queue JSON Import'}
             </button>
@@ -515,6 +570,7 @@ function GoogleImportForm({ shortName }: { shortName: string }) {
         gid: '',
         access_token: '',
         n_answers: '',
+        max_records: 500,
     });
 
     return (
@@ -565,6 +621,7 @@ function GoogleImportForm({ shortName }: { shortName: string }) {
                     />
                 </div>
             )}
+            <MaxRecordsInput value={googleForm.data.max_records} onChange={(value) => googleForm.setData('max_records', value)} />
             <button type="submit" disabled={googleForm.processing} className={primaryBtnClass}>
                 {googleForm.processing ? 'Queuing…' : 'Queue Google Import'}
             </button>
@@ -573,7 +630,7 @@ function GoogleImportForm({ shortName }: { shortName: string }) {
 }
 
 function IiifImportForm({ shortName }: { shortName: string }) {
-    const iiifForm = useForm({ manifest_url: '', question: '' });
+    const iiifForm = useForm({ manifest_url: '', question: '', max_records: 500 });
 
     return (
         <form
@@ -596,6 +653,7 @@ function IiifImportForm({ shortName }: { shortName: string }) {
                     required
                 />
             </div>
+            <MaxRecordsInput value={iiifForm.data.max_records} onChange={(value) => iiifForm.setData('max_records', value)} />
             <div>
                 <label className="block text-sm font-semibold mb-1.5">
                     Default Question (optional)
@@ -616,16 +674,20 @@ function IiifImportForm({ shortName }: { shortName: string }) {
 }
 
 function LinkedArtImportForm({ shortName }: { shortName: string }) {
-    const linkedArtForm = useForm<{ url: string; files: File[]; question: string }>({
+    const linkedArtForm = useForm<{ url: string; files: File[]; question: string; max_records: number; field_map_text: string; image_path: string }>({
         url: '',
         files: [],
         question: '',
+        max_records: 500,
+        field_map_text: '',
+        image_path: '',
     });
 
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                linkedArtForm.transform((data) => ({ ...data, field_map: parseFieldMap(data.field_map_text) }));
                 linkedArtForm.post(`/projects/${shortName}/import/linked-art`, {
                     forceFormData: true,
                 });
@@ -636,6 +698,10 @@ function LinkedArtImportForm({ shortName }: { shortName: string }) {
                 <label className="block text-sm font-semibold mb-1.5">
                     Linked Art JSON-LD URL (Set or Object)
                 </label>
+                <MaxRecordsInput value={linkedArtForm.data.max_records} onChange={(value) => linkedArtForm.setData('max_records', value)} />
+                <FieldMappingInputs fieldMap={linkedArtForm.data.field_map_text} imagePath={linkedArtForm.data.image_path}
+                    onFieldMap={(value) => linkedArtForm.setData('field_map_text', value)} onImagePath={(value) => linkedArtForm.setData('image_path', value)}
+                    imagePlaceholder="representation.0.digitally_shown_by.0.access_point.0.id" />
                 <input
                     type="url"
                     value={linkedArtForm.data.url}
@@ -671,7 +737,7 @@ function LinkedArtImportForm({ shortName }: { shortName: string }) {
 }
 
 function UrlListImportForm({ shortName }: { shortName: string }) {
-    const urlListForm = useForm({ urls: '', question: '' });
+    const urlListForm = useForm({ urls: '', question: '', max_records: 500 });
 
     return (
         <form
@@ -694,6 +760,7 @@ function UrlListImportForm({ shortName }: { shortName: string }) {
                     required
                 />
             </div>
+            <MaxRecordsInput value={urlListForm.data.max_records} onChange={(value) => urlListForm.setData('max_records', value)} />
             <div>
                 <label className="block text-sm font-semibold mb-1.5">
                     Default Question (optional)
@@ -713,7 +780,7 @@ function UrlListImportForm({ shortName }: { shortName: string }) {
 }
 
 function ApiImportForm({ shortName }: { shortName: string }) {
-    const apiForm = useForm({ url: '', items_path: '', auth_header: '', question: '' });
+    const apiForm = useForm({ url: '', items_path: '', auth_header: '', question: '', max_records: 500 });
 
     return (
         <form
@@ -747,6 +814,7 @@ function ApiImportForm({ shortName }: { shortName: string }) {
                         className={inputClass}
                     />
                 </div>
+                <MaxRecordsInput value={apiForm.data.max_records} onChange={(value) => apiForm.setData('max_records', value)} />
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">Authorization Header</label>
                     <input
@@ -762,5 +830,48 @@ function ApiImportForm({ shortName }: { shortName: string }) {
                 {apiForm.processing ? 'Queuing…' : 'Queue REST API Import'}
             </button>
         </form>
+    );
+}
+
+function MaxRecordsInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+    return (
+        <div>
+            <label className="block text-sm font-semibold mb-1.5">Maximum Records to Import</label>
+            <input type="number" min={1} max={100000} value={value} onChange={(event) => onChange(Number(event.target.value))} className={inputClass} />
+            <p className="mt-1 text-xs text-slate-500">The import stops after this many newly created tasks.</p>
+        </div>
+    );
+}
+
+function parseFieldMap(value: string): Record<string, string> {
+    if (!value.trim()) return {};
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.values(parsed).some((item) => typeof item !== 'string')) {
+        throw new Error('Field map must be a JSON object of task field to source path.');
+    }
+    return parsed as Record<string, string>;
+}
+
+function FieldMappingInputs({ fieldMap, imagePath, onFieldMap, onImagePath, imagePlaceholder = 'media.primary.url' }: {
+    fieldMap: string;
+    imagePath: string;
+    onFieldMap: (value: string) => void;
+    onImagePath: (value: string) => void;
+    imagePlaceholder?: string;
+}) {
+    return (
+        <div className="space-y-3 border border-slate-200 p-3">
+            <div>
+                <label className="block text-sm font-semibold mb-1.5">Task Info Field Map (optional JSON)</label>
+                <textarea rows={4} value={fieldMap} onChange={(event) => onFieldMap(event.target.value)}
+                    placeholder={'{"title":"name","description":"notes","source_uri":"id"}'} className={`${inputClass} font-mono text-xs`} />
+                <p className="mt-1 text-xs text-slate-500">Keys become task.info fields; values are source dot paths.</p>
+            </div>
+            <div>
+                <label className="block text-sm font-semibold mb-1.5">Custom Image URL Path</label>
+                <input type="text" value={imagePath} onChange={(event) => onImagePath(event.target.value)}
+                    placeholder={imagePlaceholder} className={inputClass} />
+            </div>
+        </div>
     );
 }

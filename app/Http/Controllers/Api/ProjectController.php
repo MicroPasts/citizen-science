@@ -58,4 +58,50 @@ class ProjectController extends Controller
             $scheduler->userProgress($project, $user, $request->ip())
         );
     }
+
+    public function searchTasks(Request $request, Project $project, TaskScheduler $scheduler): JsonResponse
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        abort_unless($project->canBeContributedToBy($user), 403);
+        abort_if(! $project->allow_anonymous_contributors && ! $user, 401);
+        abort_unless(data_get($project->info, 'task_search_enabled') === true, 404);
+
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+        $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($validated['q'])).'%';
+
+        $results = $scheduler->availableTasks($project, $user, $request->ip())
+            ->where(function ($query) use ($term) {
+                foreach (['title', 'description', 'place', 'text'] as $field) {
+                    $query->orWhereLike("info->{$field}", $term);
+                }
+            })
+            ->orderBy('id')
+            ->paginate(12, ['id', 'info'])
+            ->through(fn ($task) => [
+                'id' => $task->id,
+                'title' => data_get($task->info, 'title'),
+                'place' => data_get($task->info, 'place'),
+                'description' => data_get($task->info, 'description'),
+                'text' => data_get($task->info, 'text'),
+            ]);
+
+        return response()->json($results);
+    }
+
+    public function selectTask(Request $request, Project $project, int $taskId, TaskScheduler $scheduler): JsonResponse
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        abort_unless($project->canBeContributedToBy($user), 403);
+        abort_if(! $project->allow_anonymous_contributors && ! $user, 401);
+        abort_unless(data_get($project->info, 'task_search_enabled') === true, 404);
+
+        $task = $scheduler->claimSelectedTask($project, $taskId, $user, $request->ip());
+
+        return $task
+            ? response()->json($task)
+            : response()->json(['message' => 'This task is no longer available. Please choose another task.'], 409);
+    }
 }

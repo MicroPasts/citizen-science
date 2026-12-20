@@ -2,7 +2,11 @@
 
 namespace App\Importers;
 
+use App\Services\PublicHttpClient;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +29,13 @@ use Throwable;
  */
 class MuseumApiImporter implements TaskImporter
 {
+    private PublicHttpClient $http;
+
+    public function __construct(?PublicHttpClient $http = null)
+    {
+        $this->http = $http ?? app(PublicHttpClient::class);
+    }
+
     public static function recordKey(array $record): string
     {
         return is_string($record['source_uri'] ?? null) && $record['source_uri'] !== ''
@@ -71,7 +82,7 @@ class MuseumApiImporter implements TaskImporter
             return [];
         }
 
-        return match ($provider) {
+        $records = match ($provider) {
             'vna' => $this->fetchVna($query, $limit, $question, $page, $count, $metadata),
             'aic' => $this->fetchAic($query, $limit, $question, $page, $count, $metadata),
             'cleveland' => $this->fetchCleveland($query, $limit, $question, $page, $count, $metadata),
@@ -80,8 +91,86 @@ class MuseumApiImporter implements TaskImporter
             'rijksmuseum' => $this->fetchRijksmuseum($query, $limit, $apiKey, $question, $page, $count, $metadata),
             'smithsonian' => $this->fetchSmithsonian($query, $limit, $apiKey, $question, $page, $count, $metadata),
             'europeana' => $this->fetchEuropeana($query, $limit, $apiKey, $question, $page, $count, $metadata),
+            'custom' => $this->fetchCustom($config, $limit, $question, $page, $count, $metadata),
             default => [],
         };
+
+        $records = in_array($provider, ['rijksmuseum', 'smithsonian', 'europeana'], true)
+            ? $this->protectCredentialedRequest($records)
+            : $records;
+
+        $fieldMap = $config['field_map'] ?? null;
+
+        return is_array($fieldMap) && $fieldMap !== []
+            ? $this->mapFields($records, $fieldMap, $question)
+            : $records;
+    }
+
+    private function fetchCustom(array $config, int $limit, ?string $question, int $page, ?int &$count, ?array &$metadata): iterable
+    {
+        $template = (string) ($config['custom_api_url'] ?? '');
+        if ($template === '') {
+            throw new RuntimeException('A custom museum API URL is required.');
+        }
+        $url = strtr($template, [
+            '{query}' => rawurlencode((string) ($config['query'] ?? '')),
+            '{page}' => (string) $page,
+            '{limit}' => (string) $limit,
+        ]);
+        $authHeader = trim((string) ($config['auth_header'] ?? ''));
+        $payload = $this->http->request('GET', $url, headers: $authHeader !== '' ? ['Authorization' => $authHeader] : [])->json();
+        if (! is_array($payload)) {
+            throw new RuntimeException('Custom museum API returned an invalid response.');
+        }
+        $itemsPath = trim((string) ($config['items_path'] ?? ''));
+        $items = $itemsPath !== '' ? Arr::get($payload, $itemsPath, []) : $payload;
+        if (! is_array($items)) {
+            throw new RuntimeException('Custom museum API items path did not contain an array.');
+        }
+        if (! array_is_list($items)) {
+            $items = [$items];
+        }
+        $count = count($items);
+        $totalPath = trim((string) ($config['total_path'] ?? ''));
+        $total = $totalPath !== '' ? Arr::get($payload, $totalPath) : null;
+        $this->setTotal($metadata, is_numeric($total) ? (int) $total : null);
+
+        foreach (array_slice($items, 0, $limit) as $item) {
+            if (is_array($item)) {
+                yield $item;
+            }
+        }
+    }
+
+    /** @param array<string, string> $fieldMap */
+    private function mapFields(iterable $records, array $fieldMap, ?string $question): iterable
+    {
+        foreach ($records as $record) {
+            $mapped = [];
+            foreach ($fieldMap as $target => $source) {
+                $value = Arr::get($record, $source);
+                if ($value !== null) {
+                    Arr::set($mapped, $target, $value);
+                }
+            }
+            if ($question && ! isset($mapped['question'])) {
+                $mapped['question'] = $question;
+            }
+            if ($mapped !== []) {
+                yield $mapped;
+            }
+        }
+    }
+
+    private function protectCredentialedRequest(iterable $records): iterable
+    {
+        try {
+            yield from $records;
+        } catch (RequestException $exception) {
+            throw new RuntimeException("Museum API request failed (HTTP {$exception->response->status()}).");
+        } catch (ConnectionException) {
+            throw new RuntimeException('Museum API connection failed.');
+        }
     }
 
     private function fetchVna(string $query, int $limit, ?string $question, int $page, ?int &$count, ?array &$metadata): iterable

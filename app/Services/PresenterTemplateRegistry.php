@@ -19,6 +19,12 @@ class PresenterTemplateRegistry
             return null;
         }
 
+        if (str_starts_with($slug, 'owned_')) {
+            $template = PresenterTemplate::where('is_custom', true)->where('slug', $slug)->first();
+
+            return $template ? ['slug' => $template->slug, 'category' => $template->category] : null;
+        }
+
         $preferredPath = preg_match('/\A[a-zA-Z0-9_-]+\z/', $slug)
             ? resource_path("js/Presenters/templates/{$slug}.json")
             : null;
@@ -118,7 +124,7 @@ class PresenterTemplateRegistry
             return array_values(array_map(fn ($item) => [...$item, 'is_enabled' => true], $discovered));
         }
 
-        $existingBySlug = PresenterTemplate::all()->keyBy('slug');
+        $existingBySlug = PresenterTemplate::where('is_custom', false)->get()->keyBy('slug');
         $autoEnable = $this->autoEnableNewTemplates();
         $isInitialSeed = $existingBySlug->isEmpty();
 
@@ -142,7 +148,7 @@ class PresenterTemplateRegistry
             }
         }
 
-        return PresenterTemplate::orderBy('category')
+        return PresenterTemplate::where('is_custom', false)->orderBy('category')
             ->orderBy('name')
             ->get()
             ->map(fn (PresenterTemplate $t) => $t->toArray())
@@ -170,5 +176,17 @@ class PresenterTemplateRegistry
             $this->syncFromDisk(),
             fn (array $t) => (bool) ($t['is_enabled'] ?? true)
         ));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function availableForOwner(int $userId): array
+    {
+        return [
+            ...$this->enabled(),
+            ...PresenterTemplate::where('is_custom', true)->where('owner_id', $userId)
+                ->orderBy('name')->get()->toArray(),
+        ];
     }
 }

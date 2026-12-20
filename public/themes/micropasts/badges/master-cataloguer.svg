@@ -16,6 +16,4 @@
   <!-- Thunderbolt / wreath beneath talons -->
   <path d="M46 90H94" stroke="#451a03" stroke-width="3.5" stroke-linecap="round"/>
   <circle cx="70" cy="27" r="3" fill="#451a03"/>
-  <!-- Legend -->
-  <text x="70" y="114" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="8.5" letter-spacing="2" fill="#451a03">AUREUS · CCL</text>
 </svg>

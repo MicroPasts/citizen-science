@@ -12,6 +12,7 @@ export type PresenterTemplateName = string;
 
 export interface PresenterConfig {
     template?: PresenterTemplateName;
+    template_name?: string;
     question?: string;
     choices?: string[];
     fields?: string[];
@@ -85,7 +86,7 @@ export default function PresenterRenderer({
     return (
         <AdaptiveFormPresenter
             projectShortName={projectShortName}
-            title={preset?.label ?? manifest?.label ?? 'Task'}
+            title={presenterConfig?.template_name || preset?.label || manifest?.label || 'Task'}
             defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
             schema={schema}
             i18nKey={template}

@@ -4,9 +4,10 @@ namespace App\Console\Commands;
 
 use App\Jobs\IngestIiifResourceJob;
 use App\Models\Project;
+use App\Services\PublicHttpClient;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 class HarvestIiifChangeDiscoveryCommand extends Command
 {
@@ -14,12 +15,13 @@ class HarvestIiifChangeDiscoveryCommand extends Command
 
     protected $description = 'Poll subscribed IIIF Change Discovery OrderedCollection endpoints and dispatch incremental ingestion jobs.';
 
-    public function handle(): int
+    public function handle(PublicHttpClient $http): int
     {
         $dispatched = 0;
+        $failed = false;
 
         Project::where('published', true)
-            ->chunkById(50, function ($projects) use (&$dispatched) {
+            ->chunkById(50, function ($projects) use (&$dispatched, &$failed, $http) {
                 foreach ($projects as $project) {
                     $info = is_array($project->info) ? $project->info : [];
                     $streamUrl = $info['iiif_change_discovery_url'] ?? null;
@@ -31,8 +33,12 @@ class HarvestIiifChangeDiscoveryCommand extends Command
                     $cursorKey = "iiif:discovery:cursor:{$project->id}";
                     $lastProcessed = Cache::get($cursorKey);
 
-                    $response = Http::timeout(20)->get($streamUrl);
-                    if (! $response->successful()) {
+                    try {
+                        $response = $http->request('GET', $streamUrl, 20);
+                    } catch (RuntimeException $exception) {
+                        $this->error("IIIF discovery failed for project {$project->id}: {$exception->getMessage()}");
+                        $failed = true;
+
                         continue;
                     }
 
@@ -66,6 +72,6 @@ class HarvestIiifChangeDiscoveryCommand extends Command
 
         $this->info("Dispatched {$dispatched} IIIF Change Discovery resource job(s).");
 
-        return self::SUCCESS;
+        return $failed ? self::FAILURE : self::SUCCESS;
     }
 }

@@ -1,26 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import { loadLeaflet, type LeafletCoordinates } from '../../../Presenters/GeoMapPicker';
+import { fetchNhlePreview, parseBounds, type Bounds } from './nhlePreview';
 import { inputClass, primaryBtnClass } from './types';
 
-type Bounds = { west: string; south: string; east: string; north: string };
 type Place = {
     display_name: string;
     boundingbox: [string, string, string, string];
     geojson?: { type: string; coordinates: unknown };
 };
 
-function AreaMap({ bounds, onChange }: { bounds: Bounds; onChange: (bounds: Bounds) => void }) {
+function AreaMap({ bounds, layer, allowDraw, onChange }: { bounds: Bounds; layer: string; allowDraw: boolean; onChange: (bounds: Bounds) => void }) {
     const container = useRef<HTMLDivElement>(null);
     const onChangeRef = useRef(onChange);
+    const allowDrawRef = useRef(allowDraw);
+    const mapRef = useRef<ReturnType<NonNullable<Window['L']>['map']> | null>(null);
+    const rectangleRef = useRef<{ setBounds: (bounds: LeafletCoordinates) => void; remove: () => void } | null>(null);
+    const markersRef = useRef<{ clearLayers: () => void } | null>(null);
+    const [ready, setReady] = useState(false);
     const [error, setError] = useState('');
+    const [previewError, setPreviewError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [preview, setPreview] = useState<{ count: number; truncated: boolean; unavailable: number } | null>(null);
     onChangeRef.current = onChange;
+    allowDrawRef.current = allowDraw;
 
     useEffect(() => {
         let cancelled = false;
         let map: ReturnType<NonNullable<Window['L']>['map']> | undefined;
         let first: [number, number] | null = null;
-        let rectangle: { setBounds: (bounds: LeafletCoordinates) => void } | undefined;
 
         loadLeaflet().then(() => {
             if (cancelled || !window.L || !container.current) return;
@@ -31,10 +39,10 @@ function AreaMap({ bounds, onChange }: { bounds: Bounds; onChange: (bounds: Boun
                 attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19,
             }).addTo(map);
+            mapRef.current = map;
+            markersRef.current = leaflet.layerGroup().addTo(map);
+            setReady(true);
             const setBounds = (south: number, west: number, north: number, east: number) => {
-                const coordinates: LeafletCoordinates = [[south, west], [north, east]];
-                if (rectangle) rectangle.setBounds(coordinates);
-                else rectangle = leaflet.rectangle(coordinates, { color: '#2c1f6d', weight: 2 }).addTo(map);
                 onChangeRef.current({
                     south: south.toFixed(6), west: west.toFixed(6),
                     north: north.toFixed(6), east: east.toFixed(6),
@@ -42,9 +50,11 @@ function AreaMap({ bounds, onChange }: { bounds: Bounds; onChange: (bounds: Boun
             };
             map.on('boxzoomend', ({ boxZoomBounds }) => {
                 first = null;
+                if (!allowDrawRef.current) return;
                 setBounds(boxZoomBounds.getSouth(), boxZoomBounds.getWest(), boxZoomBounds.getNorth(), boxZoomBounds.getEast());
             });
             map.on('click', ({ latlng }) => {
+                if (!allowDrawRef.current) return;
                 if (!first) {
                     first = [latlng.lat, latlng.lng];
                     return;
@@ -54,15 +64,68 @@ function AreaMap({ bounds, onChange }: { bounds: Bounds; onChange: (bounds: Boun
             });
         }).catch(() => setError('Could not load the map. Enter coordinates instead.'));
 
-        return () => { cancelled = true; map?.remove(); };
+        return () => {
+            cancelled = true;
+            map?.remove();
+            mapRef.current = null;
+            rectangleRef.current = null;
+            markersRef.current = null;
+        };
     }, []);
+
+    useEffect(() => {
+        if (!ready || !mapRef.current || !window.L) return;
+        const area = parseBounds(bounds);
+        const markers = markersRef.current;
+        markers?.clearLayers();
+        setPreview(null);
+        setPreviewError('');
+        setLoading(false);
+        if (!area) {
+            rectangleRef.current?.remove();
+            rectangleRef.current = null;
+            return;
+        }
+
+        const coordinates: LeafletCoordinates = [[area.south, area.west], [area.north, area.east]];
+        if (rectangleRef.current) rectangleRef.current.setBounds(coordinates);
+        else rectangleRef.current = window.L.rectangle(coordinates, { color: '#2c1f6d', weight: 2 }).addTo(mapRef.current);
+        mapRef.current.fitBounds(coordinates);
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            setLoading(true);
+            try {
+                const result = await fetchNhlePreview(area, layer, controller.signal);
+                if (controller.signal.aborted || !markers || !window.L) return;
+                for (const point of result.points) {
+                    window.L.circleMarker(point, { radius: 4, color: '#b45309', weight: 1, fillColor: '#f59e0b', fillOpacity: 0.8 }).addTo(markers);
+                }
+                setPreview({ count: result.points.length, truncated: result.truncated, unavailable: result.unavailable });
+            } catch (reason) {
+                if (!controller.signal.aborted) setPreviewError(reason instanceof Error ? reason.message : 'Could not load the NHLE map preview.');
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }, 600);
+        return () => { window.clearTimeout(timer); controller.abort(); };
+    }, [ready, bounds.west, bounds.south, bounds.east, bounds.north, layer]);
 
     return (
         <div className="space-y-2">
-            <p className="text-xs text-slate-600">Shift-drag a rectangle, or click two opposite corners.</p>
+            {allowDraw && <p className="text-xs text-slate-600">Shift-drag a rectangle, or click two opposite corners.</p>}
             <div ref={container} className="h-72 w-full border border-slate-200 z-0" />
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-            {bounds.west && <p className="text-xs text-slate-600">Selected: {bounds.south}, {bounds.west} to {bounds.north}, {bounds.east}</p>}
+            {previewError && <p role="alert" className="text-xs text-red-600">{previewError}</p>}
+            {[bounds.west, bounds.south, bounds.east, bounds.north].every((value) => value !== '') && !parseBounds(bounds)
+                && <p role="alert" className="text-xs text-red-600">Enter valid coordinates with west less than east and south less than north.</p>}
+            {loading && <p role="status" className="text-xs text-slate-600">Loading NHLE locations…</p>}
+            {preview && <p role="status" className="text-xs text-slate-600">
+                {preview.count} locations shown.{preview.truncated ? ' Preview limited to 2,000 features; select a smaller area. The import is not limited.' : ''}
+                {preview.unavailable > 0 ? ` ${preview.unavailable} features have no usable list entry number or location.` : ''}
+                {' '}Polygon dots are centroids and may lie outside the selected area.
+            </p>}
+            <p className="text-xs text-slate-500">NHLE data © Crown copyright, Historic England. Contains Ordnance Survey data © Crown copyright and database right.</p>
         </div>
     );
 }
@@ -77,7 +140,7 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
     const [boundaryMode, setBoundaryMode] = useState<'rectangle' | 'exact'>('rectangle');
     const form = useForm({
         mode: 'search' as 'search' | 'area', query: '', west: '', south: '', east: '', north: '',
-        boundary: '', layer: 'all', question: '',
+        boundary: '', layer: 'all', question: '', max_records: 500,
     });
 
     const setBounds = (bounds: Bounds, boundary = '') => form.setData((data) => ({ ...data, ...bounds, boundary }));
@@ -153,7 +216,7 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
                 <input className={inputClass} value={form.data.query} onChange={(e) => form.setData('query', e.target.value)} required minLength={2} placeholder="e.g. Stonehenge or 1010140" />
                 {form.errors.query && <span className="text-xs text-red-600">{form.errors.query}</span>}
             </label>}
-            {selection === 'map' && <AreaMap bounds={form.data} onChange={(bounds) => setBounds(bounds)} />}
+            {(selection === 'map' || selection === 'coordinates') && <AreaMap bounds={form.data} layer={form.data.layer} allowDraw={selection === 'map'} onChange={(bounds) => setBounds(bounds)} />}
             {selection === 'place' && <>
                 <div className="flex gap-2">
                     <label className="flex-1 text-sm font-semibold">Find a place
@@ -203,6 +266,11 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
             {form.errors.boundary && <p role="alert" className="text-xs text-red-600">{form.errors.boundary}</p>}
             <label className="block text-sm font-semibold">Optional question
                 <input className={inputClass} maxLength={500} value={form.data.question} onChange={(e) => form.setData('question', e.target.value)} />
+            </label>
+            <label className="block text-sm font-semibold">Maximum records
+                <input type="number" min={1} max={100000} className={inputClass} value={form.data.max_records}
+                    onChange={(e) => form.setData('max_records', Number(e.target.value))} />
+                <span className="text-xs text-slate-500">Stops after this many newly created tasks.</span>
             </label>
             <button type="submit" className={primaryBtnClass} disabled={form.processing || (selection === 'place' && (placeIndex === '' || (boundaryMode === 'exact' && !hasPolygon)))}>
                 {form.processing ? 'Queuing…' : 'Queue NHLE Import'}

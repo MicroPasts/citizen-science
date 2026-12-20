@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="naturalist-title naturalist-desc">
+  <title id="naturalist-title">Naturalist Citizen Science Badge</title>
+  <desc id="naturalist-desc">Blue-periwinkle shield badge featuring a botanical leaf and veins.</desc>
+  <defs>
+    <linearGradient id="naturalist-grad" x1="24" y1="12" x2="116" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E40AF" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+  </defs>
+  <path d="M70 12 L116 30 V68 C116 99 96 119 70 130 C44 119 24 99 24 68 V30 Z" fill="url(#naturalist-grad)" stroke="#1E3A8A" stroke-width="3" stroke-linejoin="round" />
+  <path d="M70 19 L109 34 V67 C109 94 92 111 70 121 C48 111 31 94 31 67 V34 Z" fill="none" stroke="#E0E7FF" stroke-width="1.5" stroke-opacity="0.7" stroke-linejoin="round" />
+  <g transform="translate(70 72)">
+    <path d="M0 -28 C21 -21 28 2 14 20 C6 26 -6 26 -14 20 C-28 2 -21 -21 0 -28 Z" fill="#E0E7FF" fill-opacity="0.22" stroke="#EEF2FF" stroke-width="2.5" stroke-linejoin="round" />
+    <path d="M0 -24 V31" fill="none" stroke="#EEF2FF" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M0 -6 L11 -15 M0 5 L12 -3 M0 -6 L-11 -15 M0 5 L-12 -3" fill="none" stroke="#E0E7FF" stroke-width="1.8" stroke-linecap="round" />
+  </g>
+</svg>

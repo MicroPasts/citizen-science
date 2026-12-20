@@ -27,13 +27,17 @@ export default function AdminSubNav() {
     const { t } = useTranslation();
     const { url, props } = usePage<{
         auth?: { user?: { role?: string; is_admin?: boolean } | null };
+        monitoring?: { horizon_url?: string | null };
     }>();
 
     const user = props.auth?.user;
     if (!user) return null;
 
     const effectiveRole = user.is_admin ? 'admin' : (user.role ?? 'volunteer');
-    const visibleItems = ADMIN_ITEMS.filter((item) => item.roles.includes(effectiveRole));
+    const horizonItems: AdminNavItem[] = props.monitoring?.horizon_url
+        ? [{ href: props.monitoring.horizon_url, label: 'admin.nav.horizon', fallback: 'Horizon', roles: ['admin'], external: true }]
+        : [];
+    const visibleItems = [...ADMIN_ITEMS, ...horizonItems].filter((item) => item.roles.includes(effectiveRole));
 
     if (visibleItems.length === 0) return null;
 

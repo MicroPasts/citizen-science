@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="b-archivist-title b-archivist-desc">
+  <title id="b-archivist-title">Archivist Citizen Science Badge</title>
+  <desc id="b-archivist-desc">Indigo-violet shield badge featuring an archival ledger and bookmark.</desc>
+  <defs>
+    <linearGradient id="b-archivist-grad" x1="24" y1="12" x2="116" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#312E81" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <path d="M70 12 L116 30 V68 C116 99 96 119 70 130 C44 119 24 99 24 68 V30 Z" fill="url(#b-archivist-grad)" stroke="#1E1B4B" stroke-width="3" stroke-linejoin="round" />
+  <path d="M70 19 L109 34 V67 C109 94 92 111 70 121 C48 111 31 94 31 67 V34 Z" fill="none" stroke="#E9D5FF" stroke-width="1.5" stroke-opacity="0.7" stroke-linejoin="round" />
+  <g transform="translate(70 70)" fill="none" stroke="#FAF5FF" stroke-width="2.3" stroke-linejoin="round">
+    <rect x="-18" y="-22" width="36" height="44" rx="3" fill="#DDD6FE" fill-opacity="0.2" />
+    <line x1="-11" y1="-22" x2="-11" y2="22" stroke="#E9D5FF" stroke-width="2.2" />
+    <path d="M2 -22 V-7 L7 -11 L12 -7 V-22 Z" fill="#E9D5FF" stroke="none" />
+    <line x1="-4" y1="2" x2="11" y2="2" stroke-width="1.8" stroke-linecap="round" />
+    <line x1="-4" y1="10" x2="9" y2="10" stroke-width="1.8" stroke-linecap="round" />
+  </g>
+</svg>

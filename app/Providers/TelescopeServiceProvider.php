@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Jobs\ImportMuseumSearchPage;
+use App\Jobs\ImportTasksFromGoogle;
+use App\Jobs\RunTaskImporter;
+use App\Jobs\SyncMuseumConnectorDeltaJob;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
@@ -22,6 +26,16 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $isLocal = $this->app->environment('local');
 
         Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
+            if ($entry->type === 'client_request'
+                || ($entry->type === 'job' && in_array($entry->content['name'] ?? null, [
+                    ImportMuseumSearchPage::class,
+                    ImportTasksFromGoogle::class,
+                    RunTaskImporter::class,
+                    SyncMuseumConnectorDeltaJob::class,
+                ], true))) {
+                return false;
+            }
+
             return $isLocal ||
                    $entry->isReportableException() ||
                    $entry->isFailedRequest() ||
@@ -36,7 +50,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
-        Telescope::hideRequestParameters(['_token']);
+        Telescope::hideRequestParameters(['_token', 'api_key', 'auth_header', 'access_token']);
 
         Telescope::hideRequestHeaders([
             'authorization',

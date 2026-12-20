@@ -33,11 +33,13 @@ export default function ManageProject({
     tasks,
     taskSearch: initialTaskSearch = '',
     availableTemplates = [],
+    templateCategories = [],
 }: {
     project: ManagedProject;
     tasks?: PaginatedProjectTasks;
     taskSearch?: string;
     availableTemplates?: AvailableTemplateOption[];
+    templateCategories?: string[];
 }) {
     useProjectListUpdates(`project-tasks.${project.id}`, true, 'project,tasks');
     const hasTaskQuery =
@@ -160,6 +162,7 @@ export default function ManageProject({
                         <PresenterStudioSection
                             project={project}
                             availableTemplates={availableTemplates}
+                            templateCategories={templateCategories}
                         />
                     )}
                     {section === 'tasks' && (

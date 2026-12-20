@@ -37,6 +37,7 @@ export default function SettingsSection({ project }: { project: ManagedProject }
         featured: Boolean((project as { featured?: boolean }).featured),
         n_answers_default: project.n_answers_default,
         allow_anonymous_contributors: project.allow_anonymous_contributors,
+        task_search_enabled: Boolean(project.info?.task_search_enabled),
         published: project.published,
     });
 
@@ -455,7 +456,18 @@ export default function SettingsSection({ project }: { project: ManagedProject }
                         />
                         Allow anonymous contributors
                     </label>
+                    <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={settingsForm.data.task_search_enabled}
+                            onChange={(e) => settingsForm.setData('task_search_enabled', e.target.checked)}
+                        />
+                        Allow contributors to search incomplete tasks
+                    </label>
                 </div>
+                <p className="text-xs text-slate-500">
+                    Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.
+                </p>
 
                 {/* Opt-In Pre-Enrichment (Gemini Vision HTR / AI Tagging / Webhook) */}
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">

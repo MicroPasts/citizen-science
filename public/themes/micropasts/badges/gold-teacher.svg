@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="g-teacher-title g-teacher-desc">
+  <title id="g-teacher-title">Gold Teacher Badge</title>
+  <desc id="g-teacher-desc">Gold shield badge featuring an open book and flame with purple accents.</desc>
+  <defs>
+    <linearGradient id="g-teacher-grad" x1="24" y1="12" x2="116" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="25%" stop-color="#EAB308" />
+      <stop offset="65%" stop-color="#CA8A04" />
+      <stop offset="100%" stop-color="#854D0E" />
+    </linearGradient>
+    <linearGradient id="g-teacher-ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCD34D" />
+      <stop offset="40%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+  </defs>
+  <path d="M70 12 L116 30 V68 C116 99 96 119 70 130 C44 119 24 99 24 68 V30 Z" fill="url(#g-teacher-grad)" stroke="#713F12" stroke-width="3" stroke-linejoin="round" />
+  <path d="M70 19 L109 34 V67 C109 94 92 111 70 121 C48 111 31 94 31 67 V34 Z" fill="none" stroke="#FEF08A" stroke-width="1.5" stroke-opacity="0.85" stroke-linejoin="round" />
+  <g transform="translate(70 65)" fill="none" stroke="#4C1D95" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 -24 C5 -19 5 -14 0 -10 C-5 -14 -5 -19 0 -24 Z" fill="#7C3AED" stroke="none" />
+    <path d="M0 18 C-8 13 -16 13 -22 16 V-3 C-16 -7 -8 -7 0 -1 C8 -7 16 -7 22 -3 V16 C16 13 8 13 0 18 Z" fill="#F3E8FF" fill-opacity="0.32" />
+    <line x1="0" y1="-1" x2="0" y2="18" />
+  </g>
+  <path d="M34 102 L42 94 H98 L106 102 L101 114 H39 Z" fill="url(#g-teacher-ribbon)" stroke="#713F12" stroke-width="1.5" />
+  <text x="70" y="107" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="900" text-anchor="middle" fill="#451A03" letter-spacing="1">GOLD</text>
+  <g fill="#F59E0B" transform="translate(70 121)">
+    <polygon points="0,-4 1.2,-1.2 4,0 1.2,1.2 0,4 -1.2,1.2 -4,0 -1.2,-1.2" />
+    <polygon points="-12,-2 -11,0 -9,1 -11,2 -12,4 -13,2 -15,1 -13,0" fill="#EAB308" />
+    <polygon points="12,-2 13,0 15,1 13,2 12,4 11,2 9,1 11,0" fill="#EAB308" />
+  </g>
+</svg>

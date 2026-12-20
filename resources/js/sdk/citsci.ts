@@ -22,6 +22,21 @@ export interface CitSciProgress {
     total: number;
 }
 
+export interface TaskSearchResult {
+    id: number;
+    title: string | null;
+    description: string | null;
+    place: string | null;
+    text: string | null;
+}
+
+export interface TaskSearchPage {
+    data: TaskSearchResult[];
+    current_page: number;
+    last_page: number;
+    total: number;
+}
+
 export class CitSciClient {
     private baseUrl: string;
 
@@ -73,6 +88,17 @@ export class CitSciClient {
         return this.request<CitSciProgress>(
             `/projects/${encodeURIComponent(shortName)}/userprogress`
         );
+    }
+
+    searchTasks(shortName: string, query: string, page = 1): Promise<TaskSearchPage> {
+        const params = new URLSearchParams({ q: query, page: String(page) });
+        return this.request(`/projects/${encodeURIComponent(shortName)}/task-search?${params}`);
+    }
+
+    selectTask(shortName: string, taskId: number): Promise<CitSciTask> {
+        return this.request(`/projects/${encodeURIComponent(shortName)}/task-search/${taskId}`, {
+            method: 'POST',
+        });
     }
 
     saveTask<TAnswer = Record<string, unknown>>(

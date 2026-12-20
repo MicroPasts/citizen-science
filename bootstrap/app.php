@@ -4,6 +4,7 @@ use App\Http\Middleware\CheckInviteOnlyMode;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureInstanceInstalled;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleApiV1;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(SecurityHeaders::class);
         $middleware->trustProxies(at: '*');
         $middleware->statefulApi();
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ThrottleApiV1::class);
@@ -33,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['api_key', 'auth_header', 'access_token']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

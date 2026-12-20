@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use App\Contracts\TaskPreEnricher;
-use Illuminate\Support\Facades\Http;
 
 class WebhookPreEnricher implements TaskPreEnricher
 {
+    public function __construct(private PublicHttpClient $http) {}
+
     public function enrich(array $taskInfo, array $options = []): array
     {
         $url = trim((string) ($options['pre_enricher_url'] ?? ''));
@@ -14,21 +15,13 @@ class WebhookPreEnricher implements TaskPreEnricher
             return $taskInfo;
         }
 
-        try {
-            $response = Http::timeout(15)->acceptJson()->post($url, [
-                'task_info' => $taskInfo,
-            ]);
-
-            if ($response->successful()) {
-                $enriched = $response->json();
-                if (is_array($enriched)) {
-                    return array_merge($taskInfo, ['pre_enrichment' => $enriched]);
-                }
-            }
-        } catch (\Throwable) {
-            // Non-fatal: fall back to un-enriched payload
+        $enriched = $this->http->request('POST', $url, 15, body: [
+            'task_info' => $taskInfo,
+        ])->json();
+        if (! is_array($enriched)) {
+            throw new \RuntimeException('External enrichment returned an invalid response.');
         }
 
-        return $taskInfo;
+        return array_merge($taskInfo, ['pre_enrichment' => $enriched]);
     }
 }

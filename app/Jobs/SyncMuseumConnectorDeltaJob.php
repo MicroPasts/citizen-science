@@ -2,12 +2,13 @@
 
 namespace App\Jobs;
 
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\RateLimited;
 
-class SyncMuseumConnectorDeltaJob implements ShouldBeUnique, ShouldQueue
+class SyncMuseumConnectorDeltaJob implements ShouldBeEncrypted, ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 

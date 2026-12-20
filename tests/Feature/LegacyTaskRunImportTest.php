@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Events\ProjectListChanged;
-use App\Jobs\ReduceTaskConsensus;
+use App\Jobs\EvaluateTaskConsensusJob;
 use App\Jobs\RefreshProjectStatistics;
 use App\Models\Project;
 use App\Models\Task;
@@ -46,6 +46,7 @@ class LegacyTaskRunImportTest extends TestCase
         $task = $project->tasks()->firstOrFail();
         $this->assertSame('101', $task->legacy_source_id);
         Event::fake([ProjectListChanged::class]);
+        Queue::fake([EvaluateTaskConsensusJob::class, RefreshProjectStatistics::class]);
 
         $args = ['project' => $project->id, 'file' => $runs, '--user-map' => $users];
         $this->artisan('citsci:import-task-runs', $args)->expectsOutputToContain('Imported 3 task runs; skipped 0')->assertSuccessful();
@@ -61,7 +62,11 @@ class LegacyTaskRunImportTest extends TestCase
         $this->assertSame('2020-01-02 03:04:05', $imported[0]->created_at->format('Y-m-d H:i:s'));
         $this->assertSame('2020-01-02 03:05:05', $imported[0]->finish_time->format('Y-m-d H:i:s'));
         $this->assertSame('completed', $task->fresh()->state);
+        $this->assertSame('image_classification', $imported[0]->template_slug);
+        $this->assertNotNull($imported[0]->template_category);
         $this->assertSame(0, $project->results()->count());
+        Queue::assertPushed(EvaluateTaskConsensusJob::class);
+        Queue::assertPushed(RefreshProjectStatistics::class);
         Event::assertDispatchedTimes(ProjectListChanged::class, 1);
     }
 
@@ -234,7 +239,7 @@ class LegacyTaskRunImportTest extends TestCase
             ['id' => 4, 'task_id' => 102, 'info' => []],
         ]);
         Event::fake([ProjectListChanged::class]);
-        Queue::fake([ReduceTaskConsensus::class]);
+        Queue::fake([EvaluateTaskConsensusJob::class, RefreshProjectStatistics::class]);
 
         $this->artisan('citsci:import-task-runs', ['project' => $project->id, 'file' => $runs])
             ->expectsOutputToContain('Completed 1 tasks')->assertSuccessful();
@@ -243,7 +248,8 @@ class LegacyTaskRunImportTest extends TestCase
         $this->assertSame('ongoing', $ongoing->fresh()->state);
         $this->assertSame($ongoing->id, app(TaskScheduler::class)->nextTask($project, null, '192.0.2.1')->id);
         $this->assertSame(0, $project->results()->count());
-        Queue::assertNotPushed(ReduceTaskConsensus::class);
+        Queue::assertPushed(EvaluateTaskConsensusJob::class, fn (EvaluateTaskConsensusJob $job) => $job->taskId === $complete->id);
+        Queue::assertPushed(RefreshProjectStatistics::class);
         Event::assertDispatchedTimes(ProjectListChanged::class, 1);
         $stats = $this->actingAs($project->owner)->get("/projects/{$project->short_name}/dashboard")
             ->assertOk()->viewData('page')['props']['stats'];
@@ -272,11 +278,36 @@ class LegacyTaskRunImportTest extends TestCase
         Event::assertDispatchedTimes(ProjectListChanged::class, 1);
     }
 
+    public function test_retry_backfills_missing_template_snapshots_without_duplicate_runs(): void
+    {
+        $project = $this->project();
+        $project->update(['presenter_config' => ['template' => 'historic_map_feature_recording']]);
+        $task = Task::create(['project_id' => $project->id, 'legacy_source_id' => '101', 'info' => [], 'n_answers' => 1, 'state' => 'completed']);
+        $runs = $this->file([['id' => 1, 'task_id' => 101, 'info' => ['features' => ['Settlement']]]]);
+        Queue::fake([EvaluateTaskConsensusJob::class, RefreshProjectStatistics::class]);
+
+        $this->artisan('citsci:import-task-runs', ['project' => $project->id, 'file' => $runs])->assertSuccessful();
+        $run = $project->taskRuns()->firstOrFail();
+        $run->update(['template_slug' => null, 'template_category' => null]);
+
+        $this->artisan('citsci:import-task-runs', ['project' => $project->id, 'file' => $runs])
+            ->expectsOutputToContain('skipped 1 already imported; backfilled 1 template snapshots')
+            ->assertSuccessful();
+
+        $run->refresh();
+        $this->assertSame(1, $project->taskRuns()->count());
+        $this->assertSame('historic_map_feature_recording', $run->template_slug);
+        $this->assertSame('Geography & Maps', $run->template_category);
+        $this->assertTrue($task->fresh()->is($run->task));
+        Queue::assertPushed(EvaluateTaskConsensusJob::class);
+        Queue::assertPushed(RefreshProjectStatistics::class);
+    }
+
     public function test_live_submission_schedules_project_refresh_even_before_redundancy_is_met(): void
     {
         $project = $this->project();
         $task = Task::create(['project_id' => $project->id, 'info' => [], 'n_answers' => 2, 'state' => 'ongoing']);
-        Queue::fake([ReduceTaskConsensus::class, RefreshProjectStatistics::class]);
+        Queue::fake([EvaluateTaskConsensusJob::class, RefreshProjectStatistics::class]);
         Event::fake([ProjectListChanged::class]);
         $scheduler = app(TaskScheduler::class);
 
@@ -288,7 +319,7 @@ class LegacyTaskRunImportTest extends TestCase
         $scheduler->submitRun($project, $task, ['answer' => 'second'], null, '192.0.2.2');
         $this->assertSame('completed', $task->fresh()->state);
         Queue::assertPushed(RefreshProjectStatistics::class, 1);
-        Queue::assertPushed(ReduceTaskConsensus::class);
+        Queue::assertPushed(EvaluateTaskConsensusJob::class);
     }
 
     private function upload(string $type, mixed $contents): string

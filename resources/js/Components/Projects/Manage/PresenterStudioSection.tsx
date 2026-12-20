@@ -64,9 +64,11 @@ function getExtraConfigSummary(field: PresenterField): string {
 export default function PresenterStudioSection({
     project,
     availableTemplates,
+    templateCategories,
 }: {
     project: ManagedProject;
     availableTemplates: AvailableTemplateOption[];
+    templateCategories: string[];
 }) {
     const { t } = useTranslation();
     const initialConfig = project.presenter_config ?? {};
@@ -118,6 +120,7 @@ export default function PresenterStudioSection({
         presenter_type: project.presenter_type || 'react',
         presenter_config: {
             template: initialConfig.template ?? 'image_classification',
+            template_name: initialConfig.template_name ?? '',
             question: initialConfig.question ?? '',
             choices: initialConfig.choices ?? ['Yes', 'No', 'Not sure'],
             fields: initialConfig.fields ?? ['transcription'],
@@ -127,6 +130,12 @@ export default function PresenterStudioSection({
                 [],
             html: initialConfig.html ?? STARTER_HTML,
         } as PresenterConfig,
+    });
+    const templateForm = useForm({
+        name: '',
+        category: templateCategories[0] ?? '',
+        question: '',
+        schema: [] as PresenterField[],
     });
 
     const savePresenter = (e: React.FormEvent) => {
@@ -212,10 +221,15 @@ export default function PresenterStudioSection({
                             value={form.data.presenter_config.template}
                             onChange={(e) => {
                                 const nextTemplate = e.target.value as PresenterTemplateName;
-                                const preset = TEMPLATE_PRESETS[nextTemplate];
+                                const custom = availableTemplates.find((tpl) => tpl.slug === nextTemplate && tpl.is_custom);
+                                const preset = TEMPLATE_PRESETS[nextTemplate] ?? (custom ? {
+                                    question: custom.question ?? '',
+                                    fields: custom.schema ?? [],
+                                } : undefined);
                                 form.setData('presenter_config', {
                                     ...form.data.presenter_config,
                                     template: nextTemplate,
+                                    template_name: custom?.name ?? '',
                                     question: preset?.question ?? form.data.presenter_config.question,
                                     schema: preset ? preset.fields.map((f) => ({ ...f })) : [],
                                 });
@@ -236,6 +250,19 @@ export default function PresenterStudioSection({
                                     </option>
                                 )}
                         </select>
+                        <button
+                            type="button"
+                            onClick={() => form.setData('presenter_config', {
+                                ...form.data.presenter_config,
+                                template: 'text_transcription',
+                                template_name: '',
+                                question: '',
+                                schema: [],
+                            })}
+                            className="block mt-1.5 text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
+                        >
+                            Start a new adaptive template
+                        </button>
                         {form.data.presenter_config.template && (
                             <button
                                 type="button"
@@ -314,7 +341,8 @@ export default function PresenterStudioSection({
                                         onClick={() => {
                                             const tpl =
                                                 form.data.presenter_config.template || 'text_transcription';
-                                            const preset = TEMPLATE_PRESETS[tpl];
+                                            const custom = availableTemplates.find((item) => item.slug === tpl && item.is_custom);
+                                            const preset = TEMPLATE_PRESETS[tpl] ?? (custom?.schema ? { fields: custom.schema } : undefined);
                                             if (preset) {
                                                 const next = preset.fields.map((f) => ({ ...f }));
                                                 form.setData('presenter_config', {
@@ -334,9 +362,11 @@ export default function PresenterStudioSection({
                                     <button
                                         type="button"
                                         onClick={() => {
+                                            let number = schema.length + 1;
+                                            while (schema.some((field) => field.key === `field_${number}`)) number++;
                                             const nextField: PresenterField = {
-                                                key: `field_${schema.length + 1}`,
-                                                label: `Custom Field ${schema.length + 1}`,
+                                                key: `field_${number}`,
+                                                label: `Custom Field ${number}`,
                                                 type: 'text',
                                                 width: 'full',
                                             };
@@ -631,6 +661,48 @@ export default function PresenterStudioSection({
                         }
                         className="w-full p-4 rounded-xl border border-slate-200 bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/40"
                     />
+                </div>
+            )}
+
+            {form.data.presenter_type === 'react' && form.data.presenter_config.template !== 'image_classification' && (
+                <div className="p-4 border border-slate-200 bg-slate-50 space-y-3">
+                    <div>
+                        <h3 className="text-sm font-bold">Save as a reusable adaptive template</h3>
+                        <p className="text-xs text-slate-500">Save the current fields and question for projects you manage. Its category is used for Open Badges.</p>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <label className="text-sm">
+                            Template name
+                            <input className={inputClass} value={templateForm.data.name} onChange={(e) => templateForm.setData('name', e.target.value)} />
+                        </label>
+                        <label className="text-sm">
+                            Badge category
+                            <select className={inputClass} value={templateForm.data.category} onChange={(e) => templateForm.setData('category', e.target.value)}>
+                                {templateCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                    {Object.entries(templateForm.errors).map(([key, message]) => (
+                        <p key={key} className="text-xs text-red-700">{key}: {message}</p>
+                    ))}
+                    <button
+                        type="button"
+                        disabled={templateForm.processing || !templateForm.data.name.trim() || Boolean(rawError)}
+                        onClick={() => {
+                            templateForm.transform((data) => ({
+                                ...data,
+                                schema,
+                                question: form.data.presenter_config.question ?? '',
+                            }));
+                            templateForm.post(`/projects/${project.short_name}/presenter-templates`, {
+                                preserveScroll: true,
+                                onSuccess: () => templateForm.reset('name'),
+                            });
+                        }}
+                        className={primaryBtnClass}
+                    >
+                        {templateForm.processing ? 'Saving…' : 'Save new template'}
+                    </button>
                 </div>
             )}
 

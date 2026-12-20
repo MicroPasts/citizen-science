@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Contracts\TaskPreEnricher;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class CompositePreEnricher implements TaskPreEnricher
 {
-    public function __construct(private readonly WebhookPreEnricher $webhookEnricher) {}
+    public function __construct(private readonly WebhookPreEnricher $webhookEnricher, private readonly PublicHttpClient $http) {}
 
     public function enrich(array $taskInfo, array $options = []): array
     {
@@ -42,7 +44,7 @@ class CompositePreEnricher implements TaskPreEnricher
         // 3. Opt-in External Webhook Pre-Enricher (e.g. Transkribus / eScriptorium / Python CV)
         if (! empty($options['webhook_url'])) {
             $taskInfo = $this->webhookEnricher->enrich($taskInfo, [
-                'pre_enrich_url' => $options['webhook_url'],
+                'pre_enricher_url' => $options['webhook_url'],
             ]);
         }
 
@@ -78,10 +80,7 @@ class CompositePreEnricher implements TaskPreEnricher
         ])));
 
         try {
-            $imgRes = Http::timeout(20)->get($imageUrl);
-            if (! $imgRes->successful()) {
-                return null;
-            }
+            $imgRes = $this->http->request('GET', $imageUrl, 20);
 
             $mime = explode(';', (string) ($imgRes->header('Content-Type') ?: 'image/jpeg'))[0];
             $base64 = base64_encode($imgRes->body());
@@ -89,16 +88,15 @@ class CompositePreEnricher implements TaskPreEnricher
             foreach ($fallbackModels as $model) {
                 Log::info('Gemini Vision pre-enrichment request', [
                     'model' => $model,
-                    'image_url' => $imageUrl,
                     'mime_type' => $mime,
                     'bytes' => strlen($imgRes->body()),
                 ]);
 
-                $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+                $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
                 $res = Http::timeout(60)
-                    ->withOptions(['force_ip_resolve' => 'v4', 'version' => '1.1'])
-                    ->withHeaders(['Expect' => ''])
+                    ->withOptions(['force_ip_resolve' => 'v4', 'version' => '1.1', 'allow_redirects' => false])
+                    ->withHeaders(['Expect' => '', 'x-goog-api-key' => $apiKey])
                     ->post($endpoint, [
                         'contents' => [[
                             'parts' => [
@@ -122,23 +120,16 @@ class CompositePreEnricher implements TaskPreEnricher
                 Log::warning('Gemini Vision pre-enrichment failed', [
                     'status' => $res->status(),
                     'model' => $model,
-                    'image_url' => $imageUrl,
-                    'body' => substr($res->body(), 0, 500),
                 ]);
 
                 if (! in_array($res->status(), [429, 503], true)) {
-                    return null;
+                    throw new RuntimeException("Gemini Vision request failed (HTTP {$res->status()}).");
                 }
             }
 
-            return null;
-        } catch (\Throwable $e) {
-            Log::warning('Gemini Vision pre-enrichment exception', [
-                'error' => $e->getMessage(),
-                'image_url' => $imageUrl,
-            ]);
-
-            return null;
+            throw new RuntimeException('Gemini Vision request failed after trying available models.');
+        } catch (ConnectionException) {
+            throw new RuntimeException('Gemini Vision request connection failed.');
         }
     }
 }

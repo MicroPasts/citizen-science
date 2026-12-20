@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "node resources/js/generate-install-guide.mjs && node resources/js/generate-api-docs.mjs && vite build",
+        "build": "npm run typecheck && node resources/js/generate-install-guide.mjs && node resources/js/generate-api-docs.mjs && vite build",
+        "typecheck": "tsc --noEmit",
         "dev": "node resources/js/generate-install-guide.mjs && node resources/js/generate-api-docs.mjs && vite",
         "docs:api": "node resources/js/generate-api-docs.mjs",
         "test:api-docs": "npm run docs:api && node --test tests/api-docs.test.mjs",

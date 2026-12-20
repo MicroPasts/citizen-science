@@ -2,10 +2,12 @@
 
 namespace App\Importers;
 
-use Illuminate\Support\Facades\Http;
+use App\Services\PublicHttpClient;
 
 class IiifManifestImporter implements TaskImporter
 {
+    public function __construct(private PublicHttpClient $http) {}
+
     public function extract(array $config): iterable
     {
         $manifestUrl = (string) ($config['manifest_url'] ?? '');
@@ -15,11 +17,7 @@ class IiifManifestImporter implements TaskImporter
             return [];
         }
 
-        $manifest = Http::timeout(30)
-            ->acceptJson()
-            ->get($manifestUrl)
-            ->throw()
-            ->json();
+        $manifest = $this->http->request('GET', $manifestUrl)->json();
 
         if (! is_array($manifest)) {
             return [];
@@ -50,6 +48,14 @@ class IiifManifestImporter implements TaskImporter
                     'canvas_id' => $canvas['id'] ?? null,
                     'canvas_index' => $index + 1,
                     'label' => $this->extractLabel($canvas['label'] ?? null),
+                    'metadata' => $this->metadata($canvas['metadata'] ?? []),
+                    'manifest_metadata' => $this->metadata($manifest['metadata'] ?? []),
+                    'summary' => $this->extractLabel($canvas['summary'] ?? null),
+                    'required_statement' => $canvas['requiredStatement'] ?? null,
+                    'rights' => $canvas['rights'] ?? $manifest['rights'] ?? null,
+                    'provider' => $canvas['provider'] ?? $manifest['provider'] ?? null,
+                    'homepage' => $canvas['homepage'] ?? $manifest['homepage'] ?? null,
+                    'see_also' => $canvas['seeAlso'] ?? $manifest['seeAlso'] ?? null,
                     'image_url' => $imageUrl ?? ($serviceId ? rtrim($serviceId, '/').'/full/max/0/default.jpg' : null),
                     'iiif_service' => $serviceId,
                     'iiif_info_json' => $serviceId ? rtrim($serviceId, '/').'/info.json' : null,
@@ -81,6 +87,13 @@ class IiifManifestImporter implements TaskImporter
                 'canvas_id' => $canvas['@id'] ?? null,
                 'canvas_index' => $index + 1,
                 'label' => $this->extractLabel($canvas['label'] ?? null),
+                'metadata' => $this->metadata($canvas['metadata'] ?? []),
+                'manifest_metadata' => $this->metadata($manifest['metadata'] ?? []),
+                'description' => $this->extractLabel($canvas['description'] ?? null),
+                'attribution' => $canvas['attribution'] ?? $manifest['attribution'] ?? null,
+                'license' => $canvas['license'] ?? $manifest['license'] ?? null,
+                'within' => $canvas['within'] ?? $manifest['within'] ?? null,
+                'related' => $canvas['related'] ?? $manifest['related'] ?? null,
                 'image_url' => $imageUrl ?? ($serviceId ? rtrim($serviceId, '/').'/full/full/0/default.jpg' : null),
                 'iiif_service' => $serviceId,
                 'iiif_info_json' => $serviceId ? rtrim($serviceId, '/').'/info.json' : null,
@@ -110,5 +123,17 @@ class IiifManifestImporter implements TaskImporter
         }
 
         return null;
+    }
+
+    private function metadata(mixed $metadata): ?array
+    {
+        if (! is_array($metadata) || $metadata === []) {
+            return null;
+        }
+
+        return array_values(array_map(fn (array $entry): array => [
+            'label' => $this->extractLabel($entry['label'] ?? null),
+            'value' => $this->extractLabel($entry['value'] ?? null),
+        ], array_filter($metadata, 'is_array')));
     }
 }

@@ -14,6 +14,7 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+    'imports' => env('IMPORTS_DISK') ?: env('FILESYSTEM_DISK', 'local'),
 
     /*
     |--------------------------------------------------------------------------

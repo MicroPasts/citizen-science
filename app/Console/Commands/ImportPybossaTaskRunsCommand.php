@@ -2,10 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\EvaluateTaskConsensusJob;
+use App\Jobs\RefreshProjectStatistics;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Services\OpenBadgesService;
+use App\Services\PresenterTemplateRegistry;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Console\Command;
@@ -24,7 +28,7 @@ class ImportPybossaTaskRunsCommand extends Command
 
     protected $description = 'Import legacy task runs into an existing project';
 
-    public function handle(): int
+    public function handle(OpenBadgesService $badges, PresenterTemplateRegistry $templates): int
     {
         $projectArg = (string) $this->argument('project');
         $project = is_numeric($projectArg)
@@ -60,6 +64,11 @@ class ImportPybossaTaskRunsCommand extends Command
             $rows = [];
             $anonymous = 0;
             $now = now()->utc();
+            $templateSnapshot = null;
+            if ($project->presenter_type !== 'custom_html') {
+                $slug = $project->presenter_config['template'] ?? 'image_classification';
+                $templateSnapshot = is_string($slug) ? $templates->badgeSnapshot($slug) : null;
+            }
 
             foreach ($runs as $index => $run) {
                 if (! $run instanceof stdClass || ! property_exists($run, 'info')) {
@@ -97,6 +106,8 @@ class ImportPybossaTaskRunsCommand extends Command
                     'stage_id' => $task->stage_id,
                     'user_id' => $userId,
                     'legacy_source_id' => $sourceId,
+                    'template_slug' => $templateSnapshot['slug'] ?? null,
+                    'template_category' => $templateSnapshot['category'] ?? null,
                     'info' => json_encode($run['info'], JSON_THROW_ON_ERROR),
                     'finish_time' => $this->date($run['finish_time'] ?? null, 'finish_time'),
                     'created_at' => $this->date($run['created_at'] ?? $run['created'] ?? null, 'created_at') ?? $now,
@@ -104,7 +115,7 @@ class ImportPybossaTaskRunsCommand extends Command
                 ];
             }
 
-            $result = DB::transaction(function () use ($project, $rows): array {
+            $result = DB::transaction(function () use ($project, $rows, $templateSnapshot): array {
                 $taskIds = array_values(array_unique(array_column($rows, 'task_id')));
                 sort($taskIds, SORT_NUMERIC);
                 foreach (array_chunk($taskIds, 500) as $ids) {
@@ -121,6 +132,22 @@ class ImportPybossaTaskRunsCommand extends Command
                         $existing[$id] = true;
                     }
                 }
+                $existingTaskRunIds = [];
+                if ($templateSnapshot !== null) {
+                    foreach (array_chunk(array_column($rows, 'legacy_source_id'), 500) as $ids) {
+                        $runsToBackfill = $project->taskRuns()
+                            ->whereIn('legacy_source_id', $ids)
+                            ->whereNull('template_slug')
+                            ->get(['id', 'task_id']);
+                        foreach ($runsToBackfill as $run) {
+                            $run->update([
+                                'template_slug' => $templateSnapshot['slug'],
+                                'template_category' => $templateSnapshot['category'],
+                            ]);
+                            $existingTaskRunIds[] = $run->id;
+                        }
+                    }
+                }
                 $newRows = array_values(array_filter($rows, fn ($row) => ! isset($existing[$row['legacy_source_id']])));
                 foreach (array_chunk($newRows, 500) as $chunk) {
                     TaskRun::insert($chunk);
@@ -135,7 +162,12 @@ class ImportPybossaTaskRunsCommand extends Command
                         ->update(['state' => 'completed', 'claimed_until' => null]);
                 }
 
-                return ['imported' => count($newRows), 'skipped' => count($rows) - count($newRows), 'completed' => $completed];
+                return [
+                    'imported' => count($newRows),
+                    'skipped' => count($rows) - count($newRows),
+                    'completed' => $completed,
+                    'backfilled' => count($existingTaskRunIds),
+                ];
             });
         } catch (InvalidArgumentException|JsonException $exception) {
             $this->error($exception->getMessage());
@@ -146,7 +178,19 @@ class ImportPybossaTaskRunsCommand extends Command
         if ($result['imported'] > 0 || $result['completed'] > 0) {
             $project->broadcastTaskCountsChanged();
         }
-        $this->info("Imported {$result['imported']} task runs; skipped {$result['skipped']} already imported. {$anonymous} source runs have no mapped existing user.");
+        $touchedTaskIds = array_values(array_unique(array_column($rows, 'task_id')));
+        foreach ($touchedTaskIds as $taskId) {
+            EvaluateTaskConsensusJob::dispatch($taskId);
+        }
+        if ($result['imported'] > 0 || $result['backfilled'] > 0) {
+            foreach (array_values(array_unique(array_filter(array_column($rows, 'user_id')))) as $userId) {
+                if ($user = User::find($userId)) {
+                    $badges->evaluateForUser($user, $project);
+                }
+            }
+            RefreshProjectStatistics::dispatch($project->id);
+        }
+        $this->info("Imported {$result['imported']} task runs; skipped {$result['skipped']} already imported; backfilled {$result['backfilled']} template snapshots. {$anonymous} source runs have no mapped existing user.");
         $this->info("Completed {$result['completed']} tasks that reached their redundancy targets.");
 
         return self::SUCCESS;

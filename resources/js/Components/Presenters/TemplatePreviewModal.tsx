@@ -74,13 +74,6 @@ function renderMockField(field: PresenterField) {
                     </div>
                 </div>
             );
-        case 'boolean':
-            return (
-                <label className="inline-flex items-center gap-2 text-xs text-slate-600">
-                    <input type="checkbox" checked readOnly className="rounded border-slate-300" />
-                    <span>Yes (sample)</span>
-                </label>
-            );
         case 'rating':
             return (
                 <div className="flex gap-1 text-amber-400 text-sm">
@@ -94,9 +87,7 @@ function renderMockField(field: PresenterField) {
                     <span className="text-[11px] font-mono text-slate-500">65</span>
                 </div>
             );
-        case 'map':
         case 'geopoint':
-        case 'geomap':
             return (
                 <div className="rounded border border-slate-300 overflow-hidden bg-white">
                     <div className="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5">
