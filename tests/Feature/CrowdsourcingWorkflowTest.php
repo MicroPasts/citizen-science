@@ -128,4 +128,53 @@ class CrowdsourcingWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['body' => 'Could this be a Middle Bronze Age palstave?']);
     }
+
+    public function test_georeference_submission_preserves_allmaps_map_and_control_points(): void
+    {
+        $owner = User::factory()->create();
+        $volunteer = User::factory()->create();
+        $project = Project::create([
+            'owner_id' => $owner->id,
+            'name' => 'Map Test',
+            'short_name' => 'georeference-'.uniqid(),
+            'published' => true,
+            'visibility' => 'public',
+            'n_answers_default' => 1,
+            'presenter_type' => 'react',
+            'presenter_config' => ['template' => 'georeference'],
+        ]);
+        $task = Task::create([
+            'project_id' => $project->id,
+            'info' => ['iiif_service' => 'https://example.org/iiif/map'],
+            'n_answers' => 1,
+            'state' => 'ongoing',
+        ]);
+        $resource = ['id' => 'https://example.org/iiif/map', 'type' => 'ImageService2', 'width' => 1000, 'height' => 800];
+        $points = [
+            ['resource' => [0, 0], 'geo' => [-1, 51]],
+            ['resource' => [1000, 0], 'geo' => [0, 51]],
+            ['resource' => [0, 800], 'geo' => [-1, 50]],
+        ];
+        $map = [
+            'type' => 'GeoreferencedMap',
+            'resource' => $resource,
+            'gcps' => $points,
+            'resourceMask' => [[0, 0], [1000, 0], [1000, 800], [0, 800]],
+            'transformation' => ['type' => 'polynomial', 'options' => ['order' => 1]],
+        ];
+        $answer = ['image' => $resource, 'control_points' => $points, 'georeferenced_map' => $map];
+
+        $this->actingAs($volunteer)->postJson('/api/v1/taskruns', [
+            'project_id' => $project->id,
+            'task_id' => $task->id,
+            'info' => $answer,
+        ])->assertCreated()->assertJsonPath('info.georeferenced_map', $map);
+
+        $saved = $task->taskRuns()->firstOrFail()->info;
+        $this->assertSame($points[0]['resource'], $saved['control_points'][0]['resource']);
+        $this->assertSame($points[1]['geo'], $saved['control_points'][1]['geo']);
+        $this->assertSame($points[2]['geo'], $saved['georeferenced_map']['gcps'][2]['geo']);
+        $this->assertSame($map['resourceMask'], $saved['georeferenced_map']['resourceMask']);
+        $this->assertSame($resource['id'], $saved['georeferenced_map']['resource']['id']);
+    }
 }

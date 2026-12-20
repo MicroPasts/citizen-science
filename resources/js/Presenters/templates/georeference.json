@@ -1,0 +1,11 @@
+{
+  "slug": "georeference",
+  "label": "Map Georeferencing",
+  "shortLabel": "Georeferencing",
+  "category": "Heritage & Archives",
+  "kind": "component",
+  "component": "GeoreferencePresenter",
+  "description": "Match control points on a historic map image to a modern map, with Allmaps overlays for IIIF images.",
+  "question": "Match locations on the historic map to the modern reference map",
+  "expectedTaskFields": ["iiif_service", "iiif_info_json", "image_url", "manifest_url", "canvas_id", "canvas_index", "question", "label"]
+}

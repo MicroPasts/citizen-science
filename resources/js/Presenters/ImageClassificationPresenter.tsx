@@ -2,6 +2,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import React from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import TaskAttribution from './TaskAttribution';
 
 interface ImageTaskInfo {
     question?: string;
@@ -62,6 +63,7 @@ export default function ImageClassificationPresenter({
                 done={progress.done}
                 total={progress.total}
             />
+            <TaskAttribution info={task.info} />
 
             <h2 className="text-xl font-semibold">
                 {info.question ?? 'Classify this image'}

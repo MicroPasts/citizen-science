@@ -1,6 +1,7 @@
 import { useTranslation } from '../hooks/useTranslation';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import TaskAttribution from './TaskAttribution';
 
 interface PostcardTaskInfo {
     image_url?: string;
@@ -57,6 +58,7 @@ export default function MiddleEastPostcardsPresenter({
 
     return (
         <div className="space-y-4">
+            <TaskAttribution info={task.info} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
                 <span className="font-semibold">Middle East Postcards · Task #{task.id}</span>
                 <span>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import { inputClass, primaryBtnClass } from './types';
 import NhleImportForm from './NhleImportForm';
+import TaskAttribution from '../../../Presenters/TaskAttribution';
 
 type ImportTab =
     | 'museum'
@@ -84,37 +85,133 @@ export default function ImportSection({ shortName }: { shortName: string }) {
 
 function MuseumImportForm({ shortName }: { shortName: string }) {
     const museumForm = useForm({
-        provider: 'vna' as 'vna' | 'aic' | 'cleveland' | 'rijksmuseum' | 'smithsonian' | 'europeana',
+        provider: 'vna' as 'vna' | 'aic' | 'cleveland' | 'met' | 'science_museum' | 'rijksmuseum' | 'smithsonian' | 'europeana',
         query: '',
         limit: 25,
         api_key: '',
         question: '',
     });
+    const [preview, setPreview] = useState<{
+        records: Array<{ title?: string; image_url?: string; source_uri?: string; license?: string }>;
+        page: number;
+        has_more: boolean;
+        total: number | null;
+        total_is_exact: boolean | null;
+        remaining: number;
+        token: string;
+    } | null>(null);
+    const [selected, setSelected] = useState<number[]>([]);
+    const [busy, setBusy] = useState(false);
+    const [bulkStarted, setBulkStarted] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+
+    const post = async (path: string, data: object) => {
+        const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+        const response = await fetch(`/projects/${shortName}/import/museum-api${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf ?? '' },
+            body: JSON.stringify(data),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Museum request failed.');
+        return result;
+    };
+
+    const search = async (page: number, newSearch: boolean) => {
+        setBusy(true);
+        setError('');
+        setMessage('');
+        try {
+            const selection = !newSearch && preview?.token ? { selection_token: preview.token, selected } : {};
+            const result = await post('/preview', { ...museumForm.data, page, new_search: newSearch, ...selection });
+            setPreview(result);
+            setSelected(result.selected);
+            setBulkStarted(false);
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : 'Museum search failed.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const approve = async () => {
+        if (!preview) return;
+        setBusy(true);
+        setError('');
+        try {
+            const result = await post('', { token: preview.token, selected });
+            setMessage(`${result.queued} ${result.queued === 1 ? 'record' : 'records'} queued for import.`);
+            setPreview({ ...preview, records: result.records, token: result.token ?? '', remaining: result.remaining });
+            setSelected([]);
+            if (preview.has_more && result.remaining > 0) {
+                try {
+                    const next = await post('/preview', { ...museumForm.data, page: preview.page + 1, new_search: false });
+                    setPreview(next);
+                    setSelected(next.selected);
+                } catch (reason) {
+                    setError(reason instanceof Error ? `Import queued, but the next page could not be loaded: ${reason.message}` : 'Import queued, but the next page could not be loaded.');
+                }
+            }
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : 'Could not queue this page.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const importAll = async () => {
+        if (!preview) return;
+        setBusy(true);
+        setError('');
+        try {
+            const result = await post('/all', { ...museumForm.data, token: preview.token, selected });
+            setMessage(`Import all queued: up to ${result.remaining} more records, within the limit of ${result.limit}. Unchecked records remain excluded.`);
+            setPreview({ ...preview, token: '' });
+            setBulkStarted(true);
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : 'Could not queue the bulk import.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const clearPreview = () => {
+        setPreview(null);
+        setSelected([]);
+        setBulkStarted(false);
+        setError('');
+        setMessage('');
+    };
 
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                museumForm.post(`/projects/${shortName}/import/museum-api`);
+                void search(0, true);
             }}
             className="space-y-4 max-w-xl"
         >
+            <fieldset disabled={busy} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">Museum Provider</label>
                     <select
                         value={museumForm.data.provider}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                            clearPreview();
                             museumForm.setData(
                                 'provider',
                                 e.target.value as typeof museumForm.data.provider
-                            )
-                        }
+                            );
+                        }}
                         className={inputClass}
                     >
                         <option value="vna">V&amp;A (No key needed)</option>
                         <option value="aic">Art Institute of Chicago (No key)</option>
                         <option value="cleveland">Cleveland Museum of Art (No key)</option>
+                        <option value="met">The Metropolitan Museum of Art (No key)</option>
+                        <option value="science_museum">Science Museum Group (No key)</option>
                         <option value="rijksmuseum">Rijksmuseum (API key)</option>
                         <option value="smithsonian">Smithsonian Open Access (API key)</option>
                         <option value="europeana">Europeana (API key)</option>
@@ -125,19 +222,22 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
                     <input
                         type="number"
                         min={1}
-                        max={100}
+                        max={500}
                         value={museumForm.data.limit}
-                        onChange={(e) => museumForm.setData('limit', Number(e.target.value))}
+                        onChange={(e) => { clearPreview(); museumForm.setData('limit', Number(e.target.value)); }}
                         className={inputClass}
                     />
                 </div>
             </div>
+            {museumForm.data.provider === 'science_museum' && (
+                <p className="text-xs text-slate-600">Includes non-commercial and share-alike images. Ensure your project and reuse comply with each image’s licence.</p>
+            )}
             <div>
                 <label className="block text-sm font-semibold mb-1.5">Search Query</label>
                 <input
                     type="text"
                     value={museumForm.data.query}
-                    onChange={(e) => museumForm.setData('query', e.target.value)}
+                    onChange={(e) => { clearPreview(); museumForm.setData('query', e.target.value); }}
                     placeholder="e.g. Bronze Age axe, Roman coin, Petra"
                     className={inputClass}
                     required
@@ -149,15 +249,59 @@ function MuseumImportForm({ shortName }: { shortName: string }) {
                     <input
                         type="password"
                         value={museumForm.data.api_key}
-                        onChange={(e) => museumForm.setData('api_key', e.target.value)}
+                        onChange={(e) => { clearPreview(); museumForm.setData('api_key', e.target.value); }}
                         placeholder="Optional if set in server .env"
                         className={inputClass}
                     />
                 </div>
             )}
-            <button type="submit" disabled={museumForm.processing} className={primaryBtnClass}>
-                {museumForm.processing ? 'Queuing…' : 'Queue Museum API Sync'}
+            <button type="submit" disabled={busy} className={primaryBtnClass}>
+                {busy ? 'Working…' : 'Search museum'}
             </button>
+            </fieldset>
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            {message && <p role="status" className="text-sm text-green-700">{message}</p>}
+            {preview && <div className="space-y-3 border border-slate-200 p-4">
+                <h3 className="font-semibold">Search results: page {preview.page + 1}{preview.total !== null && preview.total > 0 && preview.total_is_exact === true && ` of ${Math.ceil(preview.total / 10)}`}</h3>
+                <p className="text-xs text-slate-600">
+                    {preview.total === null ? 'Total search matches unavailable.' : `${preview.total_is_exact === false ? 'Approximate: ' : preview.total_is_exact === null ? 'Reported: ' : ''}${preview.total.toLocaleString()} search matches.`}
+                    {' '}{preview.remaining} {preview.remaining === 1 ? 'record' : 'records'} remaining in this search’s import limit. Search matches may include results omitted by the provider’s image or licence filters.
+                </p>
+                <p className="text-xs text-slate-600">Import all searches every page, up to {preview.remaining} more records (hard limit: {museumForm.data.limit} for this search). Unchecked records stay excluded.</p>
+                {preview.records.length === 0 ? <p className="text-sm">No importable records on this page.</p> : (
+                    <>
+                    <label className="flex items-center gap-2 text-sm font-semibold">
+                        <input type="checkbox" disabled={busy || !preview.token} checked={selected.length === preview.records.length}
+                            onChange={(event) => setSelected(event.target.checked ? preview.records.map((_, index) => index) : [])} />
+                        Select all on this page ({selected.length} selected)
+                    </label>
+                    {selected.length > preview.remaining && <p role="alert" className="text-xs text-red-600">Select no more than {preview.remaining} records to stay within the import limit.</p>}
+                    <ul className="space-y-3">
+                        {preview.records.map((record, index) => <li key={`${record.source_uri ?? ''}-${index}`} className="flex gap-3 text-sm">
+                            {record.image_url && /^https?:\/\//i.test(record.image_url) && <img src={record.image_url} alt="" className="h-16 w-16 object-contain" />}
+                            <div>
+                                <label className="flex items-center gap-2 font-semibold">
+                                    <input type="checkbox" disabled={busy || !preview.token} checked={selected.includes(index)}
+                                        onChange={(event) => setSelected(event.target.checked ? [...selected, index] : selected.filter((item) => item !== index))} />
+                                    {record.title || 'Untitled'}
+                                </label>
+                                {record.license && <p>Licence: {record.license}</p>}
+                                <TaskAttribution info={record} />
+                                {record.source_uri && /^https?:\/\//i.test(record.source_uri) && <a className="underline" href={record.source_uri} target="_blank" rel="noreferrer">View source</a>}
+                            </div>
+                        </li>)}
+                    </ul>
+                    </>
+                )}
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" className={primaryBtnClass} disabled={busy || !preview.token || selected.length === 0 || selected.length > preview.remaining} onClick={() => void approve()}>
+                        Approve and import selected ({selected.length})
+                    </button>
+                    <button type="button" className="border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" disabled={busy || bulkStarted || !preview.token || preview.remaining <= 0} onClick={() => void importAll()}>Import all matches</button>
+                    <button type="button" className="border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" disabled={busy || bulkStarted || preview.page === 0} onClick={() => void search(preview.page - 1, false)}>Previous page</button>
+                    <button type="button" className="border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" disabled={busy || bulkStarted || !preview.has_more || preview.remaining <= 0} onClick={() => void search(preview.page + 1, false)}>Next page</button>
+                </div>
+            </div>}
         </form>
     );
 }

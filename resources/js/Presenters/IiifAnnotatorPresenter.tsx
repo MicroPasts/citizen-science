@@ -2,6 +2,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import TaskAttribution from './TaskAttribution';
 import { buildSinglePageIiifManifest } from './buildSinglePageIiifManifest';
 
 interface IiifTaskInfo {
@@ -19,7 +20,7 @@ interface W3CAnnotationRecord {
     id?: string;
     type?: string;
     motivation?: string;
-    body?: Array<{ type?: string; value?: string; purpose?: string }> | { value?: string };
+    body?: Array<{ type?: string; value?: string; purpose?: string }> | { value?: string; purpose?: string };
     target?: string | { source?: string; selector?: { type?: string; value?: string } };
     [key: string]: unknown;
 }
@@ -199,6 +200,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
                 done={progress.done}
                 total={progress.total}
             />
+            <TaskAttribution info={task.info} />
 
             {/* Annotation Tool Bar */}
             <div className="p-3.5 bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
@@ -247,7 +249,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
 
             {/* 800px Native @micropasts/iiif-viewer Stage */}
             <div className="bg-slate-950 border border-slate-200 shadow-xs relative overflow-hidden">
-                {info.manifest_url ? (
+                {info.manifest_url || buildSinglePageIiifManifest(info) ? (
                     <div ref={iiifViewerRef} className="w-full h-[800px] relative overflow-hidden" />
                 ) : (
                     <div className="p-12 text-center text-sm text-slate-400">

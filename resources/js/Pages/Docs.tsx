@@ -169,6 +169,17 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                         </section>
 
                         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                            <h2 className="text-xl font-bold">Map Georeferencing</h2>
+                            <p className="text-sm text-slate-600">
+                                Supply an <code>iiif_service</code>, <code>iiif_info_json</code>, or ordinary <code>image_url</code>. A IIIF <code>manifest_url</code> can also be used with a <code>canvas_id</code> or 1-based <code>canvas_index</code>. IIIF services must allow cross-origin browser requests.
+                                Volunteers match at least three non-collinear image pixels to WGS84 longitude/latitude points. IIIF images can be previewed as an Allmaps overlay and downloaded as a IIIF Georeference Annotation; ordinary images support point capture without an overlay.
+                            </p>
+                            <p className="text-sm text-slate-600">
+                                Submissions store <code>control_points</code> and, for IIIF, <code>georeferenced_map</code>. Generate an annotation from that map with <code>@allmaps/annotation</code>. The work remains in this application rather than being published to Allmaps. The reference map uses OpenStreetMap tiles.
+                            </p>
+                        </section>
+
+                        <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                             <h2 className="text-xl font-bold">Custom HTML / JS Presenters (Sandboxed)</h2>
                             <p className="text-sm text-slate-600">
                                 Switch Presenter Studio to <strong>Custom HTML / JS</strong> to author raw HTML/CSS/JS. Your code runs in a sandboxed iframe with three injected globals:
@@ -224,6 +235,7 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
 
                         <section className="p-6 sm:p-8 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
                             <h2 className="text-xl font-bold">Importer Engine → <code>task.info</code> Matrix</h2>
+                            <p className="text-sm text-slate-600">Museum searches show pages of results for review. Approve selected records to queue them and advance, or import all matches in the background. Unchecked records remain excluded, and the configured maximum of up to 500 records applies across the search. Provider totals include records that may not be importable.</p>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                                     <thead>
@@ -235,7 +247,7 @@ curl -X POST http://localhost:8080/api/v1/taskruns \\
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
                                         {[
-                                            ['Museum APIs (V&A, AIC, Cleveland, Rijksmuseum, Smithsonian, Europeana)', 'title, source_uri, license, image_url, iiif_service, iiif_info_json, date, place', '2D IIIF Annotator, Image Classification, Horsfield'],
+                                            ['Museum APIs (V&A, AIC, Cleveland, The Met, Science Museum Group, Rijksmuseum, Smithsonian, Europeana)', 'title, source_uri, license, image_url, iiif_service, iiif_info_json, date, place', '2D IIIF Annotator, Image Classification, Horsfield'],
                                             ['Historic England NHLE', 'title, text, list_entry, category, grade, ngr, source_uri, license, attribution', 'Adaptive Form'],
                                             ['IIIF Manifest (v2/v3) & Change Discovery', 'manifest_url, canvas_id, label, image_url, iiif_service, iiif_info_json', '2D IIIF Annotator, Bronze Age Index, Postcards'],
                                             ['Linked Art (JSON-LD URL or Batch Files)', 'linked_art_id, type, title, image_url, classifications', 'Image Classification, Horsfield, Adaptive Form'],

@@ -124,7 +124,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:short_name}/import/linked-art', [ProjectWebController::class, 'importLinkedArt'])->name('projects.import.linked_art');
     Route::post('/projects/{project:short_name}/import/url-list', [ProjectWebController::class, 'importUrlList'])->name('projects.import.url_list');
     Route::post('/projects/{project:short_name}/import/api', [ProjectWebController::class, 'importApi'])->name('projects.import.api');
-    Route::post('/projects/{project:short_name}/import/museum-api', [ProjectWebController::class, 'importMuseumApi'])->name('projects.import.museum_api');
+    Route::post('/projects/{project:short_name}/import/museum-api/preview', [ProjectWebController::class, 'previewMuseumApi'])->name('projects.import.museum_api.preview')->block(60, 10);
+    Route::post('/projects/{project:short_name}/import/museum-api/all', [ProjectWebController::class, 'importAllMuseumApi'])->name('projects.import.museum_api.all')->block(60, 10);
+    Route::post('/projects/{project:short_name}/import/museum-api', [ProjectWebController::class, 'importMuseumApi'])->name('projects.import.museum_api')->block(60, 10);
     Route::post('/projects/{project:short_name}/import/nhle', [ProjectWebController::class, 'importNhle'])->name('projects.import.nhle');
     Route::post('/projects/{project:short_name}/import/change-discovery', [ProjectWebController::class, 'importChangeDiscovery'])->name('projects.import.change_discovery');
     Route::post('/projects/{project:short_name}/import/flickr', [ProjectWebController::class, 'importFlickr'])->name('projects.import.flickr');

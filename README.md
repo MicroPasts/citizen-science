@@ -171,8 +171,9 @@ removes the stored rule configuration and contribution snapshots.
   addresses and redirects. The current webhook path has an option-name
   mismatch, so the configured webhook is not invoked through
   `CompositePreEnricher`; verify this integration before relying on it.
-- **API keys:** per-user Flickr and museum API keys are passed in queued job
-  payloads and may persist in Redis or failed-job records. Restrict access to
+- **API keys:** per-user Flickr API keys are passed in queued job
+  payloads and may persist in Redis or failed-job records. Museum bulk-import
+  jobs contain supplied keys in encrypted queue payloads. Restrict access to
   queues, logs, backups and monitoring; use least-privilege keys, redact
   sensitive data, and rotate exposed keys. Keep server-wide secrets in a
   secret manager or protected environment, not source control.
@@ -187,6 +188,7 @@ secret redaction are already enforced by the application.
 | Template Key | Kind | Category | Highlights |
 | :--- | :--- | :--- | :--- |
 | `iiif_annotator` | `component` | Heritage & Archives | `@micropasts/iiif-viewer@1.0.27` 800px stage with native W3C rectangle, polygon & point tools, live captured-regions list, and full `AnnotationPage` submission. |
+| `georeference` | `component` | Heritage & Archives | Match image pixels with geographic control points; preview IIIF image overlays with Allmaps, save Allmaps map data, and download a IIIF Georeference Annotation. Ordinary images support control points without an overlay. |
 | `heritage_3d` | `component` | Heritage & Archives | `@micropasts/glb-model-viewer` with native W3C 3D spatial annotations & `@micropasts/splat-viewer`. |
 | `ocr_transcription` | `component` | Heritage & Archives | Transkribus-style line-numbered editor, HTR draft proofreading (`ocr_draft`), paleography tags; IIIF manifests use the minimal-controls viewer, 2D images get zoom/rotate/Ink Boost. |
 | `audio_transcription` | `component` | Audio & Oral History | Inspired by `BritishMuseumDH/audioTranscribe` — HTML5 player, ±5s skip, variable speed (`0.5×–1.5×`), one-click `[MM:SS]` timecode insertion, speaker tags. |
@@ -215,6 +217,10 @@ secret redaction are already enforced by the application.
 | `fossil_identification` | `schema` | Natural World & Geology | Identify fossils in museum and field photographs and record preservation and find location. |
 | `rock_mineral_description` | `schema` | Natural World & Geology | Describe rock and mineral specimens from geology collections: type, colour, grain size and visible features. |
 | `weather_diary_transcription` | `schema` | Natural World & Geology | Transcribe historic weather observations from diaries and logbooks to support climate research. |
+
+For **Map Georeferencing**, supply `iiif_service` or `iiif_info_json`, an `image_url`, or a IIIF `manifest_url` with `canvas_id` (or 1-based `canvas_index` for multi-page manifests). IIIF resources must permit browser cross-origin access. Volunteers pair at least three non-collinear image pixels with WGS84 longitude/latitude coordinates. IIIF tasks preview an Allmaps overlay with a full-image mask and first-order polynomial transformation; the IIIF Georeference Annotation can be downloaded before submission. Ordinary images support point collection but not the Allmaps overlay or IIIF annotation.
+
+Submissions store `image`, `control_points`, and, for IIIF images, `georeferenced_map` in the Allmaps format. Use `generateAnnotation(georeferenced_map)` from `@allmaps/annotation` to recreate the IIIF annotation. Results are saved in this application, not published to Allmaps. The reference map requests OpenStreetMap tiles, and place searches use the application's place lookup.
 
 ### Configurable Presenter Studio Fields (`AdaptiveFormPresenter`)
 
@@ -276,7 +282,7 @@ Templates are auto-discovered at build time — no registry or PHP changes are n
 
 | Connector | Source Type | Notes |
 | :--- | :--- | :--- |
-| **Museum APIs** | V&A, Art Institute of Chicago, Cleveland Museum of Art, Rijksmuseum, Smithsonian, Europeana | Rate-limited Horizon jobs with `source_uri` deduplication and license preservation. |
+| **Museum APIs** | V&A, Art Institute of Chicago, Cleveland Museum of Art, The Metropolitan Museum of Art, Science Museum Group, Rijksmuseum, Smithsonian, Europeana | Rate-limited Horizon jobs with `source_uri` deduplication and license preservation. |
 | **Historic England NHLE** | Listed buildings, scheduled monuments, parks and gardens, battlefields, protected wrecks and World Heritage sites | Search by name, list-entry number or grid reference, or select an area by coordinates, map rectangle or place name. Place areas can use a bounding rectangle or an available exact boundary. |
 | **IIIF Presentation** | IIIF v2 & v3 Manifests / Collections | Extracts canvas metadata and loads tiles directly from institutional IIIF CDNs. |
 | **IIIF Change Discovery** | Activity Streams `OrderedCollection` | Incremental sync of updated institutional manifests. |
@@ -284,6 +290,12 @@ Templates are auto-discovered at build time — no registry or PHP changes are n
 | **Structured Files & Lists** | CSV, JSON, Google Sheets, Image URL Lists, Generic JSON API | Instant browser upload or URL ingestion with optional `TaskPreEnricher` hook. |
 | **Flickr / Flickr Commons** | Album / photoset URL or Commons search | Per-user API key supplied at import time, or `FLICKR_API_KEY`; queued job payloads can retain supplied keys. |
 | **Legacy Import** | `LegacyMicroPastsProjectAdapter` | Imports legacy PyBossa / MicroPasts `project.json` + `tasks.json` bundles. |
+
+Museum searches show results in pages of up to 10. Select or deselect records and approve the selection to queue only those records and advance to the next page. Alternatively, **Import all matches** searches every page in bounded background jobs, while preserving unchecked exclusions. Both options share the configured hard limit of up to 500 records for the current search; navigation alone does not import anything. The provider's search-match total, when available, includes records that may not be importable; it is not an importable-record count. Re-imports skip existing `source_uri` values, and search results may change between pages. Preview approval requires a non-cookie session driver and a shared cache store that supports atomic locks. Bulk-import failures appear in Horizon and can be retried.
+
+The Met connector needs no API key. It imports public-domain objects with images under CC0, preserving the Met object link and available credit line. Its shared request limiter requires a cache store shared across application instances.
+
+The Science Museum Group connector needs no API key. It imports image-bearing objects with identified Creative Commons licences, including non-commercial and share-alike terms; ensure the project and any reuse comply with the licence displayed on each task. Images without a supported licence, a usable image URL or required credit are skipped, as are no-derivatives images.
 
 The NHLE importer can search one layer or all layers, paging through all matching listings in bounded queue jobs without a fixed import limit. Large searches may take time; failed page jobs appear in Horizon and can be retried. Re-imports skip entries already in the project using their Historic England URL. Each task contains the name, category, list-entry number, grade and grid reference where available, plus the source URL and Open Government Licence attribution; the source does not provide images. Adaptive forms display this information and link to the original listing. Area searches include listings whose mapped geometry intersects the selected area. As with other offset-paginated sources, listings changing during an import can affect its results; re-run the import to pick up changes.
 
@@ -544,6 +556,12 @@ Keep `VITE_REVERB_HOST=localhost` for a browser on the Docker host. Clear cached
 configuration with `docker compose exec app php artisan config:clear`, then
 restart the app, Horizon, and Reverb with `docker compose restart app horizon reverb`.
 Do not regenerate an existing `APP_KEY`.
+
+After changing PHP application code in the bind-mounted Docker development
+stack, reload Horizon so its long-running workers use the new code:
+`docker compose exec horizon php artisan horizon:terminate`. In-flight jobs
+finish before Horizon exits, and Docker restarts the service. Check
+`docker compose exec horizon php artisan horizon:status` afterward.
 
 Pages include semantic titles and descriptions, with server-rendered Open Graph
 and Twitter card metadata also updated during Inertia navigation. Project
@@ -1094,3 +1112,9 @@ php artisan optimize
 php artisan horizon:terminate
 php artisan up
 ```
+
+## AI Assistance & Development
+
+This project was developed using a collaborative workflow combining human software engineering with AI coding assistants — specifically Google Antigravity and GitHub Copilot. Antigravity and Claude prompts are included for when those models were employed.
+
+While these tools assisted with code generation, refactoring, and boilerplate scaffolding, all architectural decisions, data integration, testing, and final code reviews were performed by the human maintainer(s).

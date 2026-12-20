@@ -8,9 +8,12 @@
         "docs:api": "node resources/js/generate-api-docs.mjs",
         "test:api-docs": "npm run docs:api && node --test tests/api-docs.test.mjs",
         "test:install-guide": "node --test tests/install-guide.test.mjs",
+        "test:georeference": "node --experimental-strip-types --test tests/georeferencing.test.mjs",
         "test:e2e": "playwright test"
     },
     "dependencies": {
+        "@allmaps/annotation": "^1.0.0-beta.38",
+        "@allmaps/maplibre": "^1.0.0-beta.44",
         "@inertiajs/react": "^2.0.0",
         "@micropasts/glb-model-viewer": "^1.0.36",
         "@micropasts/iiif-viewer": "^1.0.27",
@@ -18,6 +21,8 @@
         "date-fns": "^4.4.0",
         "driver.js": "^1.14.0",
         "laravel-echo": "^2.6.3",
+        "maplibre-gl": "^6.23.0",
+        "openseadragon": "^6.1.1",
         "pusher-js": "^8.6.0",
         "react": "^19.0.0",
         "react-day-picker": "^10.0.3",

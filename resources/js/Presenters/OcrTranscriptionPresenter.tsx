@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Tooltip from '../Components/Tooltip';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import TaskAttribution from './TaskAttribution';
 import IiifMinimalViewer from './IiifMinimalViewer';
 
 interface OcrTaskInfo {
@@ -119,6 +120,7 @@ export default function OcrTranscriptionPresenter({
                 done={progress.done}
                 total={progress.total}
             />
+            <TaskAttribution info={task.info} />
 
             <div className="grid lg:grid-cols-12 gap-5 items-start">
                 {/* Left: Document Viewer (7 cols) */}

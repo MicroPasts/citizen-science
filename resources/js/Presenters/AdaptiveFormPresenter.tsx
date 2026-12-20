@@ -17,6 +17,7 @@ import {
 } from './fields';
 import type { DateRangeValue, GeoNamesValue, MeasurementValue, NhleValue } from './fields';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import TaskAttribution from './TaskAttribution';
 import IiifMinimalViewer from './IiifMinimalViewer';
 import ZoomableImageViewer from '../Components/ZoomableImageViewer';
 
@@ -157,6 +158,7 @@ export default function AdaptiveFormPresenter({
                 done={progress.done}
                 total={progress.total}
             />
+            <TaskAttribution info={task.info} />
 
             <div className="grid lg:grid-cols-2 gap-6 items-start">
                 {/* Sticky Media Viewer */}

@@ -22,11 +22,13 @@ class TemplateDiscoveryTest extends TestCase
         $this->assertContains('ocr_transcription', $slugs);
         $this->assertContains('nhm_specimen', $slugs);
         $this->assertContains('iiif_annotator', $slugs);
+        $this->assertContains('georeference', $slugs);
         $this->assertGreaterThanOrEqual(13, count($discovered));
 
         $res = $this->getJson('/api/v1/templates')->assertOk();
         $apiIds = collect($res->json('templates'))->pluck('id')->all();
         $this->assertContains('audio_transcription', $apiIds);
+        $this->assertContains('georeference', $apiIds);
         $this->assertContains('custom_html', $apiIds);
     }
 

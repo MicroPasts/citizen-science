@@ -1,6 +1,7 @@
 import { useTranslation } from '../hooks/useTranslation';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import TaskAttribution from './TaskAttribution';
 
 interface TranscriptionTaskInfo {
     question?: string;
@@ -76,6 +77,7 @@ export default function TextTranscriptionPresenter({
             </div>
 
             <h2 className="text-xl font-semibold">{info.question ?? defaultPrompt}</h2>
+            <TaskAttribution info={task.info} />
 
             {info.image_url && (
                 <img

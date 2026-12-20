@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import TaskAttribution from './TaskAttribution';
 
 interface Props {
     projectShortName: string;
@@ -90,6 +91,7 @@ ${html}
 
     return (
         <div className="space-y-3">
+            <TaskAttribution info={task.info} />
             <div className="flex items-center justify-between text-sm opacity-75">
                 <span>Task #{task.id}</span>
                 <span>

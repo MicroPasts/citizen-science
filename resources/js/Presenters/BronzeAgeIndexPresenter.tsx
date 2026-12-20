@@ -2,6 +2,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import ZoomableImageViewer from '../Components/ZoomableImageViewer';
 import React, { useState } from 'react';
 import { useTaskPresenter } from '../sdk/useTaskPresenter';
+import TaskAttribution from './TaskAttribution';
 
 interface BaiTaskInfo {
     image_url?: string;
@@ -73,6 +74,7 @@ export default function BronzeAgeIndexPresenter({ projectShortName }: { projectS
 
     return (
         <div className="space-y-4">
+            <TaskAttribution info={task.info} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
                 <span className="font-semibold">Bronze Age Index · Task #{task.id}</span>
                 <span>

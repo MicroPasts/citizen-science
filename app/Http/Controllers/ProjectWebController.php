@@ -10,6 +10,7 @@ use App\Importers\ImageUrlListImporter;
 use App\Importers\LinkedArtImporter;
 use App\Importers\MuseumApiImporter;
 use App\Importers\NhleImporter;
+use App\Jobs\ImportMuseumSearchPage;
 use App\Jobs\ImportNhlePage;
 use App\Jobs\ImportTasksFromCsv;
 use App\Jobs\ImportTasksFromGoogle;
@@ -22,6 +23,7 @@ use App\Models\Task;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Services\PresenterTemplateRegistry;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -517,28 +519,172 @@ class ProjectWebController extends Controller
         return back()->with('success', 'REST API import queued!');
     }
 
-    public function importMuseumApi(Request $request, Project $project): RedirectResponse
+    public function previewMuseumApi(Request $request, Project $project, MuseumApiImporter $importer): JsonResponse
     {
         abort_unless($project->owner_id === $request->user()->id, 403);
 
         $validated = $request->validate([
-            'provider' => ['required', 'in:vna,aic,cleveland,rijksmuseum,smithsonian,europeana'],
+            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana'],
             'query' => ['required', 'string', 'max:255'],
-            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'limit' => ['required', 'integer', 'min:1', 'max:500'],
             'api_key' => ['nullable', 'string', 'max:255'],
             'question' => ['nullable', 'string', 'max:500'],
-            'pre_enricher_url' => ['nullable', 'url', 'max:2048'],
-            'n_answers' => ['nullable', 'integer', 'min:1'],
+            'page' => ['required', 'integer', 'min:0', 'max:10000'],
+            'new_search' => ['required', 'boolean'],
+            'selection_token' => ['sometimes', 'string', 'size:40'],
+            'selected' => ['sometimes', 'array', 'list', 'max:10'],
+            'selected.*' => ['required', 'integer', 'min:0', 'max:9', 'distinct'],
         ]);
+        $page = (int) $validated['page'];
+        $newSearch = $validated['new_search'];
+        $selectionToken = $validated['selection_token'] ?? null;
+        $selection = $validated['selected'] ?? null;
+        unset($validated['page'], $validated['new_search'], $validated['selection_token'], $validated['selected']);
+        $key = "museum_preview.{$project->id}";
+        $signature = hash('sha256', json_encode($validated, JSON_THROW_ON_ERROR));
+        $state = $request->session()->get($key);
+        if ($newSearch) {
+            $state = ['signature' => $signature, 'approved' => 0, 'approved_keys' => [], 'excluded_keys' => []];
+        } elseif (! is_array($state) || ! hash_equals($state['signature'], $signature)) {
+            throw ValidationException::withMessages(['query' => 'The search changed or expired. Start a new search.']);
+        } elseif (! empty($state['bulk_started'])) {
+            throw ValidationException::withMessages(['query' => 'This search is already being imported.']);
+        } elseif ($selection !== null) {
+            $previous = $state['preview'] ?? null;
+            if (! is_array($previous) || ! is_string($selectionToken) || ! hash_equals($previous['token'], $selectionToken)) {
+                throw ValidationException::withMessages(['selection_token' => 'This preview has expired. Search again.']);
+            }
+            $this->rememberMuseumSelection($state, $previous['records'], $selection);
+            $request->session()->put($key, $state);
+        }
 
+        $remaining = (int) $validated['limit'] - $state['approved'];
+        if ($remaining <= 0) {
+            throw ValidationException::withMessages(['limit' => 'The import limit has been reached. Start a new search to import more.']);
+        }
+        $result = $importer->previewPage($validated, $page, 10);
+        $records = array_values(array_filter($result['records'], fn (array $record): bool => ! isset($state['approved_keys'][MuseumApiImporter::recordKey($record)])));
+        $token = Str::random(40);
+        $state['preview'] = ['token' => $token, 'records' => $records, 'provider' => $validated['provider'], 'remaining' => $remaining];
+        $request->session()->put($key, $state);
+
+        return response()->json([
+            'records' => $records,
+            'page' => $page,
+            'has_more' => $result['has_more'],
+            'total' => $result['total'],
+            'total_is_exact' => $result['total_is_exact'],
+            'remaining' => $remaining,
+            'selected' => array_keys(array_filter($records, fn (array $record): bool => ! isset($state['excluded_keys'][MuseumApiImporter::recordKey($record)]))),
+            'token' => $token,
+        ]);
+    }
+
+    public function importMuseumApi(Request $request, Project $project): JsonResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'size:40'],
+            'selected' => ['sometimes', 'required', 'array', 'list', 'max:10'],
+            'selected.*' => ['required', 'integer', 'min:0', 'max:9', 'distinct'],
+        ]);
+        $key = "museum_preview.{$project->id}";
+        $state = $request->session()->get($key);
+        $preview = $state['preview'] ?? null;
+        if (! is_array($preview) || ! is_int($preview['remaining'] ?? null) || ! hash_equals($preview['token'], $validated['token']) || $preview['records'] === []) {
+            throw ValidationException::withMessages(['token' => 'This preview has expired or has already been imported. Search again.']);
+        }
+        $indices = $validated['selected'] ?? array_keys($preview['records']);
+        if (count($indices) > $preview['remaining']) {
+            throw ValidationException::withMessages(['selected' => 'The selection exceeds the remaining import limit.']);
+        }
+        $records = $this->rememberMuseumSelection($state, $preview['records'], $indices);
         RunTaskImporter::dispatch(
             $project->id,
             MuseumApiImporter::class,
-            $validated,
-            $validated['n_answers'] ?? null,
+            ['provider' => $preview['provider'], 'approved_records' => $records],
         );
+        $state['approved'] += count($records);
+        foreach ($records as $record) {
+            $state['approved_keys'][MuseumApiImporter::recordKey($record)] = true;
+        }
+        $remaining = $preview['remaining'] - count($records);
+        $unselected = array_values(array_diff_key($preview['records'], array_fill_keys($indices, true)));
+        $token = null;
+        if ($remaining > 0 && $unselected !== []) {
+            $token = Str::random(40);
+            $state['preview'] = ['token' => $token, 'records' => $unselected, 'provider' => $preview['provider'], 'remaining' => $remaining];
+        } else {
+            unset($state['preview']);
+        }
+        $request->session()->put($key, $state);
 
-        return back()->with('success', strtoupper($validated['provider']).' Museum API sync queued on Horizon (low priority)!');
+        return response()->json(['queued' => count($records), 'remaining' => $remaining, 'records' => $unselected, 'token' => $token]);
+    }
+
+    public function importAllMuseumApi(Request $request, Project $project): JsonResponse
+    {
+        abort_unless($project->owner_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'provider' => ['required', 'in:vna,aic,cleveland,met,science_museum,rijksmuseum,smithsonian,europeana'],
+            'query' => ['required', 'string', 'max:255'],
+            'limit' => ['required', 'integer', 'min:1', 'max:500'],
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'question' => ['nullable', 'string', 'max:500'],
+            'token' => ['required', 'string', 'size:40'],
+            'selected' => ['present', 'array', 'list', 'max:10'],
+            'selected.*' => ['required', 'integer', 'min:0', 'max:9', 'distinct'],
+        ]);
+        $token = $validated['token'];
+        $indices = $validated['selected'];
+        unset($validated['token'], $validated['selected']);
+        $key = "museum_preview.{$project->id}";
+        $state = $request->session()->get($key);
+        $preview = $state['preview'] ?? null;
+        $signature = hash('sha256', json_encode($validated, JSON_THROW_ON_ERROR));
+        if (! is_array($state) || ! empty($state['bulk_started']) || ! hash_equals($state['signature'], $signature)
+            || ! is_array($preview) || ! is_int($preview['remaining'] ?? null) || $preview['remaining'] <= 0
+            || ! hash_equals($preview['token'], $token)) {
+            throw ValidationException::withMessages(['token' => 'This preview has expired or has already been imported. Search again.']);
+        }
+        $this->rememberMuseumSelection($state, $preview['records'], $indices);
+        $excluded = ($state['approved_keys'] ?? []) + ($state['excluded_keys'] ?? []);
+
+        $config = $validated;
+        if (! in_array($config['provider'], ['rijksmuseum', 'smithsonian', 'europeana'], true)) {
+            unset($config['api_key']);
+        }
+        ImportMuseumSearchPage::dispatch($project->id, (string) Str::uuid(), $config, $preview['remaining'], $excluded);
+        $state['bulk_started'] = true;
+        unset($state['preview']);
+        $request->session()->put($key, $state);
+
+        return response()->json(['limit' => $validated['limit'], 'remaining' => $preview['remaining']]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rememberMuseumSelection(array &$state, array $records, array $indices): array
+    {
+        foreach ($indices as $index) {
+            if (! array_key_exists($index, $records)) {
+                throw ValidationException::withMessages(['selected' => 'The selection contains a record outside this preview.']);
+            }
+        }
+        $selected = array_fill_keys($indices, true);
+        $chosen = [];
+        foreach ($records as $index => $record) {
+            $key = MuseumApiImporter::recordKey($record);
+            if (isset($selected[$index])) {
+                unset($state['excluded_keys'][$key]);
+                $chosen[] = $record;
+            } else {
+                $state['excluded_keys'][$key] = true;
+            }
+        }
+
+        return $chosen;
     }
 
     public function importNhle(Request $request, Project $project): RedirectResponse
