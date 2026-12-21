@@ -6,6 +6,7 @@ RUN npm ci
 COPY resources ./resources
 COPY public ./public
 COPY README.md ./
+COPY tsconfig.json ./
 COPY vite.config.js ./
 RUN npm run build && rm -f public/hot
 
