@@ -168,8 +168,8 @@ class SiteContentTranslationTest extends TestCase
     {
         $entries = collect(app(SiteContentService::class)->translationsForEditor('fr'))->keyBy('key');
 
-        $this->assertArrayHasKey('interface.ui.pages.admin.reverb.online.c3e839', $entries);
-        $this->assertSame('Online', $entries['interface.ui.pages.admin.reverb.online.c3e839']['label']);
+        $this->assertArrayHasKey('interface.ui.pages.admin.reverb.online', $entries);
+        $this->assertSame('Online', $entries['interface.ui.pages.admin.reverb.online']['label']);
     }
 
     public function test_admin_action_override_is_shared_with_the_interface_translation_bundle(): void
