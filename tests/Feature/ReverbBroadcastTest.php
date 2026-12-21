@@ -228,7 +228,7 @@ class ReverbBroadcastTest extends TestCase
         Event::fake([ProjectListChanged::class]);
         Storage::put('tasks.csv', "name\n".str_repeat("task\n", 501));
 
-        app()->call([new ImportTasksFromCsv($project->id, 'tasks.csv'), "handle"]);
+        app()->call([new ImportTasksFromCsv($project->id, 'tasks.csv', null, 501), "handle"]);
 
         $this->assertSame(501, $project->tasks()->count());
         Event::assertDispatchedTimes(ProjectListChanged::class, 2);

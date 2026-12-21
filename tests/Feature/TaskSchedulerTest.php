@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ReduceTaskConsensus;
+use App\Jobs\EvaluateTaskConsensusJob;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskRun;
@@ -101,7 +101,7 @@ class TaskSchedulerTest extends TestCase
 
     public function test_submit_run_completes_task_dispatches_consensus_and_releases_lease(): void
     {
-        Bus::fake([ReduceTaskConsensus::class]);
+        Bus::fake([EvaluateTaskConsensusJob::class]);
         $project = $this->project(1);
         $user = User::factory()->create();
         $task = $this->task($project, ['n_answers' => 1, 'claimed_until' => now()->addMinutes(2)]);
@@ -113,13 +113,13 @@ class TaskSchedulerTest extends TestCase
         $task->refresh();
         $this->assertSame('completed', $task->state);
         $this->assertNull($task->claimed_until);
-        Bus::assertDispatched(ReduceTaskConsensus::class);
+        Bus::assertDispatched(EvaluateTaskConsensusJob::class);
         $this->assertDatabaseHas('annotations', ['task_run_id' => $run->id, 'annotation_type' => 'w3c_2d']);
     }
 
     public function test_submit_run_below_redundancy_keeps_task_ongoing_and_stores_ip_for_anonymous(): void
     {
-        Bus::fake([ReduceTaskConsensus::class]);
+        Bus::fake([EvaluateTaskConsensusJob::class]);
         $project = $this->project(3);
         $task = $this->task($project);
 
@@ -128,12 +128,12 @@ class TaskSchedulerTest extends TestCase
         $this->assertSame('192.0.2.5', $run->user_ip);
         $this->assertNull($run->user_id);
         $this->assertSame('ongoing', $task->fresh()->state);
-        Bus::assertNotDispatched(ReduceTaskConsensus::class);
+        Bus::assertNotDispatched(EvaluateTaskConsensusJob::class);
     }
 
     public function test_submit_run_with_valid_coordinates_creates_georeference_annotation(): void
     {
-        Bus::fake([ReduceTaskConsensus::class]);
+        Bus::fake([EvaluateTaskConsensusJob::class]);
         $project = $this->project(3);
         $task = $this->task($project);
 
@@ -144,7 +144,7 @@ class TaskSchedulerTest extends TestCase
 
     public function test_submit_run_ignores_out_of_range_coordinates(): void
     {
-        Bus::fake([ReduceTaskConsensus::class]);
+        Bus::fake([EvaluateTaskConsensusJob::class]);
         $project = $this->project(3);
         $task = $this->task($project);
 
