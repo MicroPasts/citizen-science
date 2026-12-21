@@ -390,6 +390,8 @@ Schema-based presenters (visually editable in **Manage → Presenter Studio**) s
 
 **Reusable owner templates**: In **Manage → Presenter Studio**, choose **Start a new adaptive template**, add fields and configure the question, then enter a name and an existing badge category under **Save as a reusable adaptive template**. Select the saved template and click **Save Presenter** to apply it. Saved templates remain private to the creator (excluded from the public catalogue), and project-specific edits never mutate the saved template or historical badge snapshots.
 
+**Visual Source Panel editor**: In **Manage → Presenter Studio → Source Panel (visual)**, project owners can map fields from each task's `info` JSON (including nested dotted paths such as `meta.title` or `creators.0.name`) to ordered left-column display blocks: **Image**, **IIIF viewer**, **3D viewer**, **Audio player**, **Video player**, **Title**, **Text block**, **Label + value**, and **Link**, plus a per-task **Question override**, with a full-width live preview below using sample tasks.
+
 ### Creating a New Presenter Template
 
 Templates are auto-discovered at build time under `resources/js/Presenters/`—no registry or PHP changes are required:

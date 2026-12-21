@@ -129,7 +129,28 @@ class ProjectWebController extends Controller
             ->paginate(25, ['id', 'state', 'n_answers', 'source_uri', 'license', 'info', 'created_at'], 'tasks_page')
             ->withQueryString();
 
+        $infoKeys = [];
+        $flatten = function (array $data, string $prefix, int $depth) use (&$flatten, &$infoKeys): void {
+            foreach ($data as $key => $value) {
+                $path = $prefix.$key;
+                if (isset($infoKeys[$path])) {
+                    continue;
+                }
+                if (is_array($value) && $depth < 3 && $value !== []) {
+                    $flatten($value, $path.'.', $depth + 1);
+                } elseif (is_scalar($value) || $value === null) {
+                    $infoKeys[$path] = mb_substr((string) $value, 0, 120);
+                } else {
+                    $infoKeys[$path] = '[list]';
+                }
+            }
+        };
+        foreach ($project->tasks()->latest('id')->limit(50)->pluck('info') as $info) {
+            $flatten((array) $info, '', 0);
+        }
+
         return Inertia::render('Projects/Manage', [
+            'infoKeys' => (object) $infoKeys,
             'project' => $project,
             'tasks' => $tasks,
             'taskSearch' => $taskSearch,

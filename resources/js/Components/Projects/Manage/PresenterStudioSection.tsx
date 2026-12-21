@@ -7,6 +7,7 @@ import { PresenterField, TEMPLATE_PRESETS } from '../../../Presenters/templatePr
 import { useTranslation } from '../../../hooks/useTranslation';
 import FieldConfigPanel, { FieldTranslationsSection } from './FieldConfigPanel';
 import TemplatePreviewModal from '../../Presenters/TemplatePreviewModal';
+import TaskDisplayEditor from './TaskDisplayEditor';
 import OpenHeritageFeeds from './OpenHeritageFeeds';
 import {
     type AvailableTemplateOption,
@@ -65,11 +66,16 @@ export default function PresenterStudioSection({
     project,
     availableTemplates,
     templateCategories,
+    infoKeys = {},
+    sampleInfos = [],
 }: {
     project: ManagedProject;
     availableTemplates: AvailableTemplateOption[];
     templateCategories: string[];
+    infoKeys?: Record<string, string>;
+    sampleInfos?: Record<string, unknown>[];
 }) {
+    const [tab, setTab] = useState<'setup' | 'source'>('setup');
     const { t } = useTranslation();
     const initialConfig = project.presenter_config ?? {};
 
@@ -129,6 +135,7 @@ export default function PresenterStudioSection({
                 TEMPLATE_PRESETS[initialConfig.template ?? 'bronze_age_index']?.fields ??
                 [],
             html: initialConfig.html ?? STARTER_HTML,
+            display: initialConfig.display ?? {},
         } as PresenterConfig,
     });
     const templateForm = useForm({
@@ -208,6 +215,36 @@ export default function PresenterStudioSection({
                 </div>
             </div>
 
+            {form.data.presenter_type === 'react' && (
+                <div className="flex gap-1 border-b border-[var(--theme-border)] text-sm font-semibold" role="tablist">
+                    {([['setup', 'Template & Fields'], ['source', 'Source Panel (visual)']] as const).map(([k, label]) => (
+                        <button
+                            key={k}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === k}
+                            onClick={() => setTab(k)}
+                            className={`px-4 py-2 -mb-px border-b-2 cursor-pointer ${tab === k ? 'border-[var(--theme-accent)]' : 'border-transparent text-slate-500'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {form.data.presenter_type === 'react' && tab === 'source' && (
+                <TaskDisplayEditor
+                    infoKeys={infoKeys}
+                    samples={sampleInfos}
+                    question={form.data.presenter_config.question ?? ''}
+                    schema={schema}
+                    value={form.data.presenter_config.display ?? {}}
+                    onChange={(display) => form.setData('presenter_config', { ...form.data.presenter_config, display })}
+                />
+            )}
+
+            {(form.data.presenter_type !== 'react' || tab === 'setup') && (
+                <>
             {form.data.presenter_type === 'react' ? (
                 <div className="grid sm:grid-cols-2 gap-5">
                     <div data-tour="studio-template">
@@ -701,6 +738,9 @@ export default function PresenterStudioSection({
                         </p>
                     ))}
                 </div>
+            )}
+
+                </>
             )}
 
             <div className="pt-2">

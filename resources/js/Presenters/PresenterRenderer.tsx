@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { TaskDisplayPanel, TaskInfoReporterContext, type TaskDisplayConfig } from '../sdk/taskDisplay';
 import {
     DISCOVERED_TEMPLATES,
     PresenterField,
@@ -16,7 +17,10 @@ export interface PresenterConfig {
     schema?: PresenterField[];
     pre_enricher_url?: string;
     html?: string;
+    display?: TaskDisplayConfig;
 }
+
+export type { TaskDisplayConfig };
 
 interface Props {
     projectShortName: string;
@@ -43,7 +47,7 @@ function PresenterLoading() {
     );
 }
 
-export default function PresenterRenderer({
+function PresenterRendererInner({
     projectShortName,
     presenterType,
     presenterConfig,
@@ -107,7 +111,24 @@ export default function PresenterRenderer({
                 defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
                 schema={schema}
                 i18nKey={template}
+                display={presenterConfig?.display}
             />
         </Suspense>
+    );
+}
+
+export default function PresenterRenderer(props: Props) {
+    const [info, setInfo] = useState<unknown>(null);
+    const { presenterType, presenterConfig } = props;
+    const template = presenterConfig?.template ?? 'image_classification';
+    const manifest = DISCOVERED_TEMPLATES[template];
+    const handlesOwnDisplay =
+        presenterType === 'custom_html' ||
+        (template !== 'image_classification' && manifest?.kind !== 'component');
+    return (
+        <TaskInfoReporterContext.Provider value={setInfo}>
+            {!handlesOwnDisplay && <TaskDisplayPanel info={info} display={presenterConfig?.display} />}
+            <PresenterRendererInner {...props} />
+        </TaskInfoReporterContext.Provider>
     );
 }

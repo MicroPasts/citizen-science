@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useReportTaskInfo } from './taskDisplay';
 import { citsci, CitSciProgress, CitSciTask } from './citsci';
 
 export interface UseTaskPresenterResult<TInfo, TAnswer> {
@@ -22,6 +23,7 @@ export function useTaskPresenter<
     TAnswer = Record<string, unknown>
 >(projectShortName: string): UseTaskPresenterResult<TInfo, TAnswer> {
     const selectedTask = useContext(SelectedTaskContext);
+    const reportInfo = useReportTaskInfo();
     const [task, setTask] = useState<CitSciTask<TInfo> | null>(
         selectedTask as CitSciTask<TInfo> | null
     );
@@ -31,6 +33,10 @@ export function useTaskPresenter<
     const [submitting, setSubmitting] = useState(false);
     const [completedAll, setCompletedAll] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        reportInfo?.(task?.info ?? null);
+    }, [task, reportInfo]);
 
     const loadNext = useCallback(
         async (nextOffset = 0) => {

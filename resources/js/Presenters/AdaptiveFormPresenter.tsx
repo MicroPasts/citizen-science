@@ -17,6 +17,8 @@ import {
 } from './fields';
 import type { DateRangeValue, GeoNamesValue, MeasurementValue, NhleValue } from './fields';
 import TaskProgressIndicator from './TaskProgressIndicator';
+import { pickInfo, type TaskDisplayConfig } from '../sdk/taskDisplay';
+import TaskDisplayBlocks from './TaskDisplayBlocks';
 import TaskAttribution from './TaskAttribution';
 import IiifMinimalViewer from './IiifMinimalViewer';
 import ZoomableImageViewer from '../Components/ZoomableImageViewer';
@@ -40,6 +42,7 @@ interface Props {
     schema: PresenterField[];
     /** Template slug; enables `presenter.<slug>.*` lookups in lang/*.json */
     i18nKey?: string;
+    display?: TaskDisplayConfig;
 }
 
 const inputCls =
@@ -51,6 +54,7 @@ export default function AdaptiveFormPresenter({
     defaultQuestion = 'Complete the fields below',
     schema,
     i18nKey,
+    display,
 }: Props) {
     const { t, locale } = useTranslation();
     // Translate a presenter string via lang/*.json, falling back to the manifest text.
@@ -106,7 +110,15 @@ export default function AdaptiveFormPresenter({
     }
 
     const info = task.info ?? {};
-    const imageUrl = info.image_url || info.url_b || info.url_m;
+    const raw = info as Record<string, unknown>;
+    const pick = (k?: string) => pickInfo(raw, k);
+    const imageUrl = pick(display?.image_field) || info.image_url || info.url_b || info.url_m;
+    const bodyText = display?.text_field ? pick(display.text_field) : info.text;
+    const itemTitle = pick(display?.title_field);
+    const questionText = pick(display?.question_field) ?? info.question;
+    const extras = (display?.extra_fields ?? [])
+        .map((f) => ({ label: f.label || f.key, value: pick(f.key) }))
+        .filter((f) => f.value !== undefined);
 
     const validateFields = (fieldsToCheck: PresenterField[]): boolean => {
         const nextErrors: Record<string, string> = {};
@@ -166,6 +178,10 @@ export default function AdaptiveFormPresenter({
             <div className="grid lg:grid-cols-2 gap-6 items-start">
                 {/* Sticky Media Viewer */}
                 <div className="lg:sticky lg:top-20 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-3">
+                    {display?.blocks && display.blocks.length > 0 ? (
+                        <TaskDisplayBlocks blocks={display.blocks} info={raw} taskId={task.id} />
+                    ) : (
+                        <>
                     {info.manifest_url ? (
                         <IiifMinimalViewer manifestUrl={info.manifest_url} taskInfo={info} height="480px" />
                     ) : imageUrl ? (
@@ -175,9 +191,9 @@ export default function AdaptiveFormPresenter({
                             title="Source Item"
                         />
                     ) : null}
-                    {info.text && (
+                    {bodyText && (
                         <blockquote className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm leading-relaxed whitespace-pre-wrap">
-                            {info.text}
+                            {bodyText}
                         </blockquote>
                     )}
                     {info.provider === 'nhle' && info.source_uri && /^https:\/\/historicengland\.org\.uk\/listing\/the-list\/list-entry\/\d+$/.test(info.source_uri) && (
@@ -186,10 +202,22 @@ export default function AdaptiveFormPresenter({
                         </a>
                     )}
                     {info.provider === 'nhle' && info.attribution && <p className="text-xs text-slate-500">{info.attribution}</p>}
-                    {!imageUrl && !info.text && (
+                    {extras.length > 0 && (
+                        <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                            {extras.map((f) => (
+                                <React.Fragment key={f.label}>
+                                    <dt className="font-semibold text-slate-500">{f.label}</dt>
+                                    <dd className="break-words">{f.value}</dd>
+                                </React.Fragment>
+                            ))}
+                        </dl>
+                    )}
+                    {!imageUrl && !bodyText && (
                         <div className="p-8 text-center text-xs text-slate-400">
                             No image_url or text on this task
                         </div>
+                    )}
+                        </>
                     )}
                 </div>
 
@@ -198,7 +226,8 @@ export default function AdaptiveFormPresenter({
                     onSubmit={handleSubmit}
                     className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4"
                 >
-                    <h2 className="text-lg font-bold">{info.question ?? tr('question', defaultQuestion)}</h2>
+                    {!display?.blocks?.length && itemTitle && <h3 className="text-base font-semibold text-slate-700">{itemTitle}</h3>}
+                    <h2 className="text-lg font-bold">{questionText ?? tr('question', defaultQuestion)}</h2>
 
                     {isMultiStep && (
                         <div className="border-b border-slate-200 pb-3">

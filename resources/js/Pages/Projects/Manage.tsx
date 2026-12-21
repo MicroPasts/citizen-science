@@ -85,6 +85,7 @@ export default function ManageProject({
     availableTemplates = [],
     templateCategories = [],
     locales = [],
+    infoKeys = {},
 }: {
     project: ManagedProject;
     tasks?: PaginatedProjectTasks;
@@ -92,6 +93,7 @@ export default function ManageProject({
     availableTemplates?: AvailableTemplateOption[];
     templateCategories?: string[];
     locales?: SupportedLocale[];
+    infoKeys?: Record<string, string>;
 }) {
     const { t } = useTranslation();
     useProjectListUpdates(`project-tasks.${project.id}`, true, 'project,tasks');
@@ -241,6 +243,8 @@ export default function ManageProject({
                             project={project}
                             availableTemplates={availableTemplates}
                             templateCategories={templateCategories}
+                            infoKeys={infoKeys}
+                            sampleInfos={(tasks?.data ?? []).map((t) => (t.info ?? {}) as Record<string, unknown>)}
                         />
                     )}
                     {section === 'tasks' && (

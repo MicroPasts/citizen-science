@@ -12,6 +12,7 @@ use App\Services\OpenBadgesService;
 use App\Services\TaskScheduler;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -19,6 +20,12 @@ use Tests\TestCase;
 class OpenBadgesManagementTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
 
     public function test_badge_catalogue_shows_only_the_current_users_awards(): void
     {
