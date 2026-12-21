@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminApiUsageExportController;
 use App\Http\Controllers\AdminBadgeController;
+use App\Http\Controllers\AdminContentTranslationController;
 use App\Http\Controllers\AdminImportController;
 use App\Http\Controllers\AdminInviteController;
 use App\Http\Controllers\AdminLocaleController;
@@ -179,6 +180,8 @@ Route::middleware('auth')->group(function () {
     // Admin Global Site Settings (Announcements, Maintenance Mode, Beta Banner)
     Route::get('/admin/site-settings', [AdminSiteSettingsController::class, 'index'])->name('admin.site_settings.index');
     Route::post('/admin/site-settings', [AdminSiteSettingsController::class, 'update'])->name('admin.site_settings.update');
+    Route::get('/admin/content-translations', [AdminContentTranslationController::class, 'index'])->name('admin.content_translations.index');
+    Route::post('/admin/content-translations', [AdminContentTranslationController::class, 'update'])->name('admin.content_translations.update');
 
     // Admin Closed Beta Invites
     Route::get('/admin/invites', [AdminInviteController::class, 'index'])->name('admin.invites.index');

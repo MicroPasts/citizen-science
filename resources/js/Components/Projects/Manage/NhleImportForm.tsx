@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/react';
 import { loadLeaflet, type LeafletCoordinates } from '../../../Presenters/GeoMapPicker';
 import { fetchNhlePreview, parseBounds, type Bounds } from './nhlePreview';
 import { inputClass, primaryBtnClass } from './types';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 type Place = {
     display_name: string;
@@ -11,6 +12,7 @@ type Place = {
 };
 
 function AreaMap({ bounds, layer, allowDraw, onChange }: { bounds: Bounds; layer: string; allowDraw: boolean; onChange: (bounds: Bounds) => void }) {
+    const { t } = useTranslation();
     const container = useRef<HTMLDivElement>(null);
     const onChangeRef = useRef(onChange);
     const allowDrawRef = useRef(allowDraw);
@@ -113,24 +115,24 @@ function AreaMap({ bounds, layer, allowDraw, onChange }: { bounds: Bounds; layer
 
     return (
         <div className="space-y-2">
-            {allowDraw && <p className="text-xs text-slate-600">Shift-drag a rectangle, or click two opposite corners.</p>}
+            {allowDraw && <p className="text-xs text-slate-600">{t("ui.components.projects.manage.nhle_import_form.shift_drag_a_rectangle_or_click_two_opposi", "Shift-drag a rectangle, or click two opposite corners.")}</p>}
             <div ref={container} className="h-72 w-full border border-slate-200 z-0" />
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
             {previewError && <p role="alert" className="text-xs text-red-600">{previewError}</p>}
             {[bounds.west, bounds.south, bounds.east, bounds.north].every((value) => value !== '') && !parseBounds(bounds)
-                && <p role="alert" className="text-xs text-red-600">Enter valid coordinates with west less than east and south less than north.</p>}
-            {loading && <p role="status" className="text-xs text-slate-600">Loading NHLE locations…</p>}
+                && <p role="alert" className="text-xs text-red-600">{t("ui.components.projects.manage.nhle_import_form.enter_valid_coordinates_with_west_less_tha", "Enter valid coordinates with west less than east and south less than north.")}</p>}
+            {loading && <p role="status" className="text-xs text-slate-600">{t("ui.components.projects.manage.nhle_import_form.loading_nhle_locations", "Loading NHLE locations…")}</p>}
             {preview && <p role="status" className="text-xs text-slate-600">
-                {preview.count} locations shown.{preview.truncated ? ' Preview limited to 2,000 features; select a smaller area. The import is not limited.' : ''}
+                {preview.count} {t("ui.components.projects.manage.nhle_import_form.locations_shown", "locations shown.")}{preview.truncated ? t("ui.components.projects.manage.nhle_import_form.preview_limited_to_2_000_features_select_a", "Preview limited to 2,000 features; select a smaller area. The import is not limited.") : ''}
                 {preview.unavailable > 0 ? ` ${preview.unavailable} features have no usable list entry number or location.` : ''}
-                {' '}Polygon dots are centroids and may lie outside the selected area.
-            </p>}
-            <p className="text-xs text-slate-500">NHLE data © Crown copyright, Historic England. Contains Ordnance Survey data © Crown copyright and database right.</p>
+                {' '}{t("ui.components.projects.manage.nhle_import_form.polygon_dots_are_centroids_and_may_lie_out", "Polygon dots are centroids and may lie outside the selected area.")}</p>}
+            <p className="text-xs text-slate-500">{t("ui.components.projects.manage.nhle_import_form.nhle_data_crown_copyright_historic_england", "NHLE data © Crown copyright, Historic England. Contains Ordnance Survey data © Crown copyright and database right.")}</p>
         </div>
     );
 }
 
 export default function NhleImportForm({ shortName }: { shortName: string }) {
+    const { t } = useTranslation();
     const [selection, setSelection] = useState<'search' | 'coordinates' | 'map' | 'place'>('search');
     const [placeQuery, setPlaceQuery] = useState('');
     const [places, setPlaces] = useState<Place[]>([]);
@@ -186,41 +188,37 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
             event.preventDefault();
             form.post(`/projects/${shortName}/import/nhle`, { preserveScroll: true });
         }}>
-            <p className="text-xs text-slate-600">Import all matching listings as tasks. These records do not include images. Large imports are processed in pages.</p>
-            <label className="block text-sm font-semibold">NHLE layer
-                <select className={inputClass} value={form.data.layer} onChange={(e) => form.setData('layer', e.target.value)}>
-                    <option value="all">All layers</option>
-                    <option value="0">Listed buildings</option>
-                    <option value="6">Scheduled monuments</option>
-                    <option value="7">Parks and gardens</option>
-                    <option value="8">Battlefields</option>
-                    <option value="9">Protected wrecks</option>
-                    <option value="10">World Heritage sites</option>
+            <p className="text-xs text-slate-600">{t("ui.components.projects.manage.nhle_import_form.import_all_matching_listings_as_tasks_thes", "Import all matching listings as tasks. These records do not include images. Large imports are processed in pages.")}</p>
+            <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.nhle_layer", "NHLE layer")}<select className={inputClass} value={form.data.layer} onChange={(e) => form.setData('layer', e.target.value)}>
+                    <option value="all">{t("ui.components.projects.manage.nhle_import_form.all_layers", "All layers")}</option>
+                    <option value="0">{t("ui.components.projects.manage.nhle_import_form.listed_buildings", "Listed buildings")}</option>
+                    <option value="6">{t("ui.components.projects.manage.nhle_import_form.scheduled_monuments", "Scheduled monuments")}</option>
+                    <option value="7">{t("ui.components.projects.manage.nhle_import_form.parks_and_gardens", "Parks and gardens")}</option>
+                    <option value="8">{t("ui.components.projects.manage.nhle_import_form.battlefields", "Battlefields")}</option>
+                    <option value="9">{t("ui.components.projects.manage.nhle_import_form.protected_wrecks", "Protected wrecks")}</option>
+                    <option value="10">{t("ui.components.projects.manage.nhle_import_form.world_heritage_sites", "World Heritage sites")}</option>
                 </select>
                 {form.errors.layer && <span className="text-xs text-red-600">{form.errors.layer}</span>}
             </label>
-            <label className="block text-sm font-semibold">Select listings by
-                <select className={inputClass} value={selection} onChange={(event) => {
+            <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.select_listings_by", "Select listings by")}<select className={inputClass} value={selection} onChange={(event) => {
                     const next = event.target.value as typeof selection;
                     setSelection(next);
                     setPlaceIndex('');
                     form.setData((data) => ({ ...data, mode: next === 'search' ? 'search' : 'area', west: '', south: '', east: '', north: '', boundary: '' }));
                 }}>
-                    <option value="search">Name, list-entry number or grid reference</option>
-                    <option value="coordinates">Coordinate bounding box</option>
-                    <option value="map">Draw an area on a map</option>
-                    <option value="place">Place or administrative area</option>
+                    <option value="search">{t("ui.components.projects.manage.nhle_import_form.name_list_entry_number_or_grid_reference", "Name, list-entry number or grid reference")}</option>
+                    <option value="coordinates">{t("ui.components.projects.manage.nhle_import_form.coordinate_bounding_box", "Coordinate bounding box")}</option>
+                    <option value="map">{t("ui.components.projects.manage.nhle_import_form.draw_an_area_on_a_map", "Draw an area on a map")}</option>
+                    <option value="place">{t("ui.components.projects.manage.nhle_import_form.place_or_administrative_area", "Place or administrative area")}</option>
                 </select>
             </label>
-            {selection === 'search' && <label className="block text-sm font-semibold">Search
-                <input className={inputClass} value={form.data.query} onChange={(e) => form.setData('query', e.target.value)} required minLength={2} placeholder="e.g. Stonehenge or 1010140" />
+            {selection === 'search' && <label className="block text-sm font-semibold">{t("fields.common.search", "Search")}<input className={inputClass} value={form.data.query} onChange={(e) => form.setData('query', e.target.value)} required minLength={2} placeholder="e.g. Stonehenge or 1010140" />
                 {form.errors.query && <span className="text-xs text-red-600">{form.errors.query}</span>}
             </label>}
             {(selection === 'map' || selection === 'coordinates') && <AreaMap bounds={form.data} layer={form.data.layer} allowDraw={selection === 'map'} onChange={(bounds) => setBounds(bounds)} />}
             {selection === 'place' && <>
                 <div className="flex gap-2">
-                    <label className="flex-1 text-sm font-semibold">Find a place
-                        <input className={inputClass} value={placeQuery} onChange={(e) => {
+                    <label className="flex-1 text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.find_a_place", "Find a place")}<input className={inputClass} value={placeQuery} onChange={(e) => {
                             setPlaceQuery(e.target.value);
                             setPlaces([]);
                             setPlaceIndex('');
@@ -229,30 +227,28 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
                             if (e.key === 'Enter') { e.preventDefault(); void findPlaces(); }
                         }} />
                     </label>
-                    <button type="button" className={primaryBtnClass} disabled={searching} onClick={findPlaces}>{searching ? 'Searching…' : 'Find'}</button>
+                    <button type="button" className={primaryBtnClass} disabled={searching} onClick={findPlaces}>{searching ? t("fields.common.searching", "Searching…") : t("ui.components.projects.manage.nhle_import_form.find", "Find")}</button>
                 </div>
                 {placeError && <p role="alert" className="text-xs text-red-600">{placeError}</p>}
-                {places.length > 0 && <label className="block text-sm font-semibold">Matching place
-                    <select className={inputClass} value={placeIndex} onChange={(e) => selectPlace(e.target.value)}>
-                        <option value="">Select a place…</option>
+                {places.length > 0 && <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.matching_place", "Matching place")}<select className={inputClass} value={placeIndex} onChange={(e) => selectPlace(e.target.value)}>
+                        <option value="">{t("ui.components.projects.manage.nhle_import_form.select_a_place", "Select a place…")}</option>
                         {places.map((place, index) => <option key={`${place.display_name}-${index}`} value={index}>{place.display_name}</option>)}
                     </select>
                 </label>}
-                {selectedPlace && <label className="block text-sm font-semibold">Area
-                    <select className={inputClass} value={boundaryMode} onChange={(e) => {
+                {selectedPlace && <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.area", "Area")}<select className={inputClass} value={boundaryMode} onChange={(e) => {
                         const mode = e.target.value as 'rectangle' | 'exact';
                         setBoundaryMode(mode);
                         selectPlace(placeIndex, mode);
                     }}>
-                        <option value="rectangle">Surrounding rectangle</option>
-                        <option value="exact" disabled={!hasPolygon}>Exact boundary{!hasPolygon ? ' (unavailable)' : ''}</option>
+                        <option value="rectangle">{t("ui.components.projects.manage.nhle_import_form.surrounding_rectangle", "Surrounding rectangle")}</option>
+                        <option value="exact" disabled={!hasPolygon}>{t("ui.components.projects.manage.nhle_import_form.exact_boundary", "Exact boundary")}{!hasPolygon ? t("ui.components.projects.manage.nhle_import_form.unavailable", "(unavailable)") : ''}</option>
                     </select>
                 </label>}
-                {selectedPlace && boundaryMode === 'exact' && !hasPolygon && <p role="alert" className="text-xs text-red-600">No boundary available; choose the surrounding rectangle.</p>}
-                <p className="text-xs text-slate-500">Place data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Search uses <a className="underline" href="https://operations.osmfoundation.org/policies/nominatim/">Nominatim</a>.</p>
+                {selectedPlace && boundaryMode === 'exact' && !hasPolygon && <p role="alert" className="text-xs text-red-600">{t("ui.components.projects.manage.nhle_import_form.no_boundary_available_choose_the_surroundi", "No boundary available; choose the surrounding rectangle.")}</p>}
+                <p className="text-xs text-slate-500">{t("ui.components.projects.manage.nhle_import_form.place_data", "Place data ©")}<a className="underline" href="https://www.openstreetmap.org/copyright">{t("ui.components.projects.manage.nhle_import_form.openstreetmap_contributors", "OpenStreetMap contributors")}</a>{t("ui.components.projects.manage.nhle_import_form.search_uses", ". Search uses")}<a className="underline" href="https://operations.osmfoundation.org/policies/nominatim/">{t("ui.components.projects.manage.nhle_import_form.nominatim", "Nominatim")}</a>.</p>
             </>}
             {selection !== 'search' && <div className="grid grid-cols-2 gap-3">
-                {(['west', 'south', 'east', 'north'] as const).map((field) => <label key={field} className="block text-sm font-semibold capitalize">{field} ({field === 'east' || field === 'west' ? 'longitude' : 'latitude'})
+                {(['west', 'south', 'east', 'north'] as const).map((field) => <label key={field} className="block text-sm font-semibold capitalize">{field} ({field === 'east' || field === 'west' ? t("ui.components.projects.manage.nhle_import_form.longitude", "longitude") : t("ui.components.projects.manage.nhle_import_form.latitude", "latitude")})
                     <input type="number" step="any" className={inputClass} value={form.data[field]} required
                         readOnly={selection === 'map'}
                         onChange={(e) => {
@@ -264,16 +260,14 @@ export default function NhleImportForm({ shortName }: { shortName: string }) {
                 </label>)}
             </div>}
             {form.errors.boundary && <p role="alert" className="text-xs text-red-600">{form.errors.boundary}</p>}
-            <label className="block text-sm font-semibold">Optional question
-                <input className={inputClass} maxLength={500} value={form.data.question} onChange={(e) => form.setData('question', e.target.value)} />
+            <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.optional_question", "Optional question")}<input className={inputClass} maxLength={500} value={form.data.question} onChange={(e) => form.setData('question', e.target.value)} />
             </label>
-            <label className="block text-sm font-semibold">Maximum records
-                <input type="number" min={1} max={100000} className={inputClass} value={form.data.max_records}
+            <label className="block text-sm font-semibold">{t("ui.components.projects.manage.nhle_import_form.maximum_records", "Maximum records")}<input type="number" min={1} max={100000} className={inputClass} value={form.data.max_records}
                     onChange={(e) => form.setData('max_records', Number(e.target.value))} />
-                <span className="text-xs text-slate-500">Stops after this many newly created tasks.</span>
+                <span className="text-xs text-slate-500">{t("ui.components.projects.manage.nhle_import_form.stops_after_this_many_newly_created_tasks", "Stops after this many newly created tasks.")}</span>
             </label>
             <button type="submit" className={primaryBtnClass} disabled={form.processing || (selection === 'place' && (placeIndex === '' || (boundaryMode === 'exact' && !hasPolygon)))}>
-                {form.processing ? 'Queuing…' : 'Queue NHLE Import'}
+                {form.processing ? t("ui.components.projects.manage.import_section.queuing", "Queuing…") : t("ui.components.projects.manage.nhle_import_form.queue_nhle_import", "Queue NHLE Import")}
             </button>
         </form>
     );

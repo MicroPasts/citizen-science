@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 import PageHead from '../Components/PageHead';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function Maintenance({ message }: { message: string }) {
+    const { t } = useTranslation();
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
             <PageHead />
@@ -11,8 +13,7 @@ export default function Maintenance({ message }: { message: string }) {
                     ⚙
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-white">
-                    Scheduled Maintenance
-                </h1>
+                    {t("ui.pages.maintenance.scheduled_maintenance", "Scheduled Maintenance")}</h1>
                 <p className="text-sm text-slate-300 leading-relaxed">
                     {message || 'We are currently performing scheduled maintenance. Please check back shortly.'}
                 </p>
@@ -21,8 +22,7 @@ export default function Maintenance({ message }: { message: string }) {
                         href="/login"
                         className="text-xs text-slate-400 hover:text-white underline transition"
                     >
-                        Administrator Sign In
-                    </Link>
+                        {t("ui.pages.maintenance.administrator_sign_in", "Administrator Sign In")}</Link>
                 </div>
             </div>
         </div>

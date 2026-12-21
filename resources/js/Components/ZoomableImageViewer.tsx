@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ZoomableImageViewerProps {
     src: string;
@@ -11,6 +12,7 @@ export default function ZoomableImageViewer({
     alt,
     title = 'Source Item',
 }: ZoomableImageViewerProps) {
+    const { t } = useTranslation();
     const [rotation, setRotation] = useState(0);
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -48,7 +50,7 @@ export default function ZoomableImageViewer({
                         type="button"
                         onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                        title="Zoom out"
+                        title={t("ui.components.zoomable_image_viewer.zoom_out", "Zoom out")}
                     >
                         −
                     </button>
@@ -56,7 +58,7 @@ export default function ZoomableImageViewer({
                         type="button"
                         onClick={resetView}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                        title="Reset zoom and pan"
+                        title={t("ui.components.zoomable_image_viewer.reset_zoom_and_pan", "Reset zoom and pan")}
                     >
                         {Math.round(zoom * 100)}%
                     </button>
@@ -64,7 +66,7 @@ export default function ZoomableImageViewer({
                         type="button"
                         onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                        title="Zoom in"
+                        title={t("ui.components.zoomable_image_viewer.zoom_in", "Zoom in")}
                     >
                         +
                     </button>
@@ -73,8 +75,7 @@ export default function ZoomableImageViewer({
                         onClick={() => setRotation((r) => (r + 90) % 360)}
                         className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                     >
-                        Rotate 90°
-                    </button>
+                        {t("ui.components.zoomable_image_viewer.rotate_90", "Rotate 90°")}</button>
                 </div>
             </div>
             <div

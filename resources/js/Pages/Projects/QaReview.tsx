@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface QaTaskRun {
     id: number;
@@ -35,6 +36,7 @@ export default function QaReview({
     };
     reliability: string;
 }) {
+    const { t } = useTranslation();
     const [drafts, setDrafts] = useState<Record<number, string>>({});
     const [scorers, setScorers] = useState<Record<number, string>>({});
     const [modes, setModes] = useState<Record<number, string>>({});
@@ -96,16 +98,14 @@ export default function QaReview({
                 <div className="p-6 bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                            Consensus &amp; QA Review Console
-                        </p>
+                            {t("ui.pages.projects.qa_review.consensus_and_qa_review_console", "Consensus & QA Review Console")}</p>
                         <h1 className="text-2xl font-bold text-[#192036] mt-0.5">{project.name}</h1>
                         <p className="text-sm text-slate-600 mt-1">
-                            Compare volunteer task runs side-by-side, refine or override consensus, and approve completed records ({tasks.total} tasks with submissions).
-                        </p>
+                            {t("ui.pages.projects.qa_review.compare_volunteer_task_runs_side_by_side_r", "Compare volunteer task runs side-by-side, refine or override consensus, and approve completed records (")}{tasks.total} {t("ui.pages.projects.qa_review.tasks_with_submissions", "tasks with submissions).")}</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <select
-                            aria-label="Reliability review filter"
+                            aria-label={t("ui.pages.projects.qa_review.reliability_review_filter", "Reliability review filter")}
                             value={reliability}
                             onChange={(event) => router.get(
                                 `/projects/${project.short_name}/qa`,
@@ -114,33 +114,32 @@ export default function QaReview({
                             )}
                             className="px-3 py-2 text-xs border border-slate-300 bg-white"
                         >
-                            <option value="">All submissions</option>
-                            <option value="low">Reliability below 75%</option>
-                            <option value="lowest">Lowest reliability first</option>
+                            <option value="">{t("ui.pages.projects.qa_review.all_submissions", "All submissions")}</option>
+                            <option value="low">{t("ui.pages.projects.qa_review.reliability_below_75", "Reliability below 75%")}</option>
+                            <option value="lowest">{t("ui.pages.projects.qa_review.lowest_reliability_first", "Lowest reliability first")}</option>
                         </select>
                         <Link
                             href={`/projects/${project.short_name}/manage`}
                             className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] transition"
                         >
-                            ← Back to Manage
-                        </Link>
+                            {t("ui.pages.projects.qa_review.back_to_manage", "← Back to Manage")}</Link>
                     </div>
                 </div>
 
                 {tasks.data.length === 0 ? (
                     <div className="p-10 bg-white border border-dashed border-slate-300 text-center text-sm text-slate-500">
-                        No volunteer submissions to review yet.
-                    </div>
+                        {t("ui.pages.projects.qa_review.no_volunteer_submissions_to_review_yet", "No volunteer submissions to review yet.")}</div>
                 ) : (
                     <div className="space-y-5">
                         {tasks.data.map((task) => {
+    const { t } = useTranslation();
                             const approved = Boolean(task.results?.[0]?.info?.qa_approved);
                             return (
                                 <div key={task.id} className="bg-white border border-slate-200 shadow-xs">
                                     <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex items-center gap-2.5">
                                             <span className="font-mono text-sm font-bold text-[#2c1f6d]">
-                                                Task #{task.id}
+                                                {t("ui.pages.projects.qa_review.task", "Task #")}{task.id}
                                             </span>
                                             <span
                                                 className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
@@ -149,20 +148,17 @@ export default function QaReview({
                                                         : 'bg-amber-50 text-amber-800 border-amber-200'
                                                 }`}
                                             >
-                                                {approved ? 'QA Approved' : task.state}
+                                                {approved ? t("ui.pages.projects.qa_review.qa_approved", "QA Approved") : task.state}
                                             </span>
                                             <span className="text-xs text-slate-500 font-mono">
-                                                {task.task_runs.length} volunteer runs
-                                            </span>
+                                                {task.task_runs.length} {t("ui.pages.projects.qa_review.volunteer_runs", "volunteer runs")}</span>
                                             {task.is_honeypot && (
                                                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-violet-50 text-violet-700 border border-violet-200">
-                                                    Honeypot
-                                                </span>
+                                                    {t("ui.pages.projects.qa_review.honeypot", "Honeypot")}</span>
                                             )}
                                             {task.calibration_is_stale && (
                                                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-                                                    Stale baseline
-                                                </span>
+                                                    {t("ui.pages.projects.qa_review.stale_baseline", "Stale baseline")}</span>
                                             )}
                                         </div>
                                         {typeof task.info?.title === 'string' && (
@@ -176,8 +172,7 @@ export default function QaReview({
                                         {/* Side-by-side Volunteer Runs */}
                                         <div className="lg:col-span-7 space-y-3">
                                             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                                Volunteer Submissions
-                                            </p>
+                                                {t("ui.pages.projects.qa_review.volunteer_submissions", "Volunteer Submissions")}</p>
                                             <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                                                 {task.task_runs.map((run) => (
                                                     <div
@@ -197,11 +192,10 @@ export default function QaReview({
                                                                 </span>
                                                                 {typeof run.reliability_score === 'number' && (
                                                                     <span
-                                                                        title="Soft review signal; not used for automatic bans"
+                                                                        title={t("ui.pages.projects.qa_review.soft_review_signal_not_used_for_automatic_", "Soft review signal; not used for automatic bans")}
                                                                         className={`text-[10px] font-bold ${run.reliability_score < 0.75 ? 'text-amber-700' : 'text-emerald-700'}`}
                                                                     >
-                                                                        {Math.round(run.reliability_score * 100)}% reliability
-                                                                    </span>
+                                                                        {Math.round(run.reliability_score * 100)}{t("ui.pages.projects.qa_review.reliability", "% reliability")}</span>
                                                                 )}
                                                             </div>
                                                             <button
@@ -214,8 +208,7 @@ export default function QaReview({
                                                                 }
                                                                 className="text-[11px] font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
                                                             >
-                                                                Use as consensus →
-                                                            </button>
+                                                                {t("ui.pages.projects.qa_review.use_as_consensus", "Use as consensus →")}</button>
                                                         </div>
                                                         <pre className="text-[11px] font-mono text-slate-700 overflow-x-auto whitespace-pre-wrap">
                                                             {JSON.stringify(run.info, null, 2)}
@@ -228,8 +221,7 @@ export default function QaReview({
                                         {/* Curated Consensus Editor */}
                                         <div className="lg:col-span-5 space-y-2.5">
                                             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                                Final Consensus JSON
-                                            </p>
+                                                {t("ui.pages.projects.qa_review.final_consensus_json", "Final Consensus JSON")}</p>
                                             <textarea
                                                 rows={10}
                                                 value={getDraft(task)}
@@ -243,27 +235,23 @@ export default function QaReview({
                                                 onClick={() => approveTask(task)}
                                                 className="w-full px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] cursor-pointer transition"
                                             >
-                                                Approve Consensus &amp; Complete Task
-                                            </button>
+                                                {t("ui.pages.projects.qa_review.approve_consensus_and_complete_task", "Approve Consensus & Complete Task")}</button>
                                             {task.is_honeypot && (
                                                 <div className="p-3 border border-amber-200 bg-amber-50 space-y-2">
                                                     <p className="text-xs text-amber-900">
-                                                        This task is currently hidden and assigned as a honeypot. Restoring it keeps prior calibration submissions excluded from consensus and exports.
-                                                    </p>
+                                                        {t("ui.pages.projects.qa_review.this_task_is_currently_hidden_and_assigned", "This task is currently hidden and assigned as a honeypot. Restoring it keeps prior calibration submissions excluded from consensus and exports.")}</p>
                                                     <button
                                                         type="button"
                                                         onClick={() => setPendingRemoval(task)}
                                                         className="w-full px-3 py-2 text-xs font-semibold uppercase tracking-wider bg-amber-700 text-white hover:bg-amber-800"
                                                     >
-                                                        Remove from honeypot
-                                                    </button>
+                                                        {t("ui.pages.projects.qa_review.remove_from_honeypot", "Remove from honeypot")}</button>
                                                 </div>
                                             )}
                                             {approved && !task.is_honeypot && (
                                                 <div className="p-3 border border-violet-200 bg-violet-50 space-y-2">
                                                     <p className="text-[11px] font-bold uppercase tracking-wider text-violet-800">
-                                                        Promote approved consensus to honeypot
-                                                    </p>
+                                                        {t("ui.pages.projects.qa_review.promote_approved_consensus_to_honeypot", "Promote approved consensus to honeypot")}</p>
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <select
                                                             value={scorers[task.id] ?? 'exact_fields'}
@@ -273,10 +261,10 @@ export default function QaReview({
                                                             }))}
                                                             className="px-2 py-2 text-xs border border-violet-200 bg-white"
                                                         >
-                                                            <option value="exact_fields">Exact fields</option>
-                                                            <option value="text_similarity">Text similarity</option>
-                                                            <option value="w3c_region_iou">W3C region IoU</option>
-                                                            <option value="spatial_distance">Spatial distance</option>
+                                                            <option value="exact_fields">{t("ui.pages.projects.qa_review.exact_fields", "Exact fields")}</option>
+                                                            <option value="text_similarity">{t("ui.pages.projects.qa_review.text_similarity", "Text similarity")}</option>
+                                                            <option value="w3c_region_iou">{t("ui.pages.projects.qa_review.w3c_region_iou", "W3C region IoU")}</option>
+                                                            <option value="spatial_distance">{t("ui.pages.projects.qa_review.spatial_distance", "Spatial distance")}</option>
                                                         </select>
                                                         <select
                                                             value={modes[task.id] ?? 'ongoing'}
@@ -286,8 +274,8 @@ export default function QaReview({
                                                             }))}
                                                             className="px-2 py-2 text-xs border border-violet-200 bg-white"
                                                         >
-                                                            <option value="ongoing">Ongoing</option>
-                                                            <option value="training">Training</option>
+                                                            <option value="ongoing">{t("ui.pages.projects.qa_review.ongoing", "Ongoing")}</option>
+                                                            <option value="training">{t("ui.pages.projects.qa_review.training", "Training")}</option>
                                                         </select>
                                                     </div>
                                                     <input
@@ -300,7 +288,7 @@ export default function QaReview({
                                                             ...current,
                                                             [task.id]: event.target.value,
                                                         }))}
-                                                        placeholder="Optional tolerance (0–1)"
+                                                        placeholder={t("ui.pages.projects.qa_review.optional_tolerance_0_1", "Optional tolerance (0–1)")}
                                                         className="w-full px-2 py-2 text-xs border border-violet-200 bg-white"
                                                     />
                                                     <button
@@ -308,8 +296,7 @@ export default function QaReview({
                                                         onClick={() => promoteTask(task)}
                                                         className="w-full px-3 py-2 text-xs font-semibold uppercase tracking-wider bg-violet-700 text-white hover:bg-violet-800"
                                                     >
-                                                        Promote to honeypot
-                                                    </button>
+                                                        {t("ui.pages.projects.qa_review.promote_to_honeypot", "Promote to honeypot")}</button>
                                                 </div>
                                             )}
                                         </div>
@@ -353,16 +340,13 @@ export default function QaReview({
                         <div className="w-full max-w-md bg-white border border-slate-200 shadow-2xl overflow-hidden">
                             <div className="px-6 py-4 bg-[#192036] text-white">
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#fcbb00]">
-                                    Calibration settings
-                                </p>
+                                    {t("ui.pages.projects.qa_review.calibration_settings", "Calibration settings")}</p>
                                 <h2 id="remove-honeypot-title" className="text-base font-bold mt-0.5">
-                                    Remove Task #{pendingRemoval.id} from honeypot?
-                                </h2>
+                                    {t("ui.pages.projects.qa_review.remove_task", "Remove Task #")}{pendingRemoval.id} {t("ui.pages.projects.qa_review.from_honeypot", "from honeypot?")}</h2>
                             </div>
                             <div className="p-6 space-y-5">
                                 <p id="remove-honeypot-description" className="text-sm text-slate-600 leading-relaxed">
-                                    The task will become a normal ongoing task. Historical calibration runs will remain excluded from consensus, badges, statistics, and public exports.
-                                </p>
+                                    {t("ui.pages.projects.qa_review.the_task_will_become_a_normal_ongoing_task", "The task will become a normal ongoing task. Historical calibration runs will remain excluded from consensus, badges, statistics, and public exports.")}</p>
                                 <div className="flex justify-end gap-2">
                                     <button
                                         type="button"
@@ -370,15 +354,13 @@ export default function QaReview({
                                         onClick={() => setPendingRemoval(null)}
                                         className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-slate-700 border border-slate-300 hover:border-[#2c1f6d]"
                                     >
-                                        Cancel
-                                    </button>
+                                        {t("admin.users.cancel", "Cancel")}</button>
                                     <button
                                         type="button"
                                         onClick={() => unpromoteTask(pendingRemoval)}
                                         className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-amber-700 text-white border border-amber-700 hover:bg-amber-800"
                                     >
-                                        Remove honeypot
-                                    </button>
+                                        {t("ui.pages.projects.qa_review.remove_honeypot", "Remove honeypot")}</button>
                                 </div>
                             </div>
                         </div>

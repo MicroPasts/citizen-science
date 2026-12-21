@@ -8,8 +8,10 @@ import {
     primaryBtnClass,
     secondaryBtnClass,
 } from './types';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function SurveySection({ project }: { project: ManagedProject }) {
+    const { t } = useTranslation();
     const surveyForm = useForm<ProjectSurveyConfig>({
         enabled: Boolean(project.survey?.enabled),
         title: project.survey?.title ?? 'Volunteer Feedback Survey',
@@ -49,27 +51,23 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
         <section className="p-6 sm:p-8 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight">Opt-In Volunteer Milestone Survey</h2>
+                    <h2 className="text-xl font-bold tracking-tight">{t("ui.components.projects.manage.survey_section.opt_in_volunteer_milestone_survey", "Opt-In Volunteer Milestone Survey")}</h2>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Automatically prompt volunteers with an optional feedback survey after completing 1, 25, 50, 100, or 500 tasks.
-                    </p>
+                        {t("ui.components.projects.manage.survey_section.automatically_prompt_volunteers_with_an_op", "Automatically prompt volunteers with an optional feedback survey after completing 1, 25, 50, 100, or 500 tasks.")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-mono px-3 py-1.5 bg-slate-50 border border-slate-200">
-                        {project.survey_responses_count ?? 0} responses
-                    </span>
+                        {project.survey_responses_count ?? 0} {t("ui.components.projects.manage.survey_section.responses", "responses")}</span>
                     <a
                         href={`/projects/${project.short_name}/survey/export/csv`}
                         className={primaryBtnClass}
                     >
-                        Export CSV
-                    </a>
+                        {t("admin.users.export_csv", "Export CSV")}</a>
                     <a
                         href={`/projects/${project.short_name}/survey/export/json`}
                         className={secondaryBtnClass}
                     >
-                        Export JSON
-                    </a>
+                        {t("admin.users.export_json", "Export JSON")}</a>
                 </div>
             </div>
 
@@ -88,15 +86,14 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                         checked={surveyForm.data.enabled}
                         onChange={(e) => surveyForm.setData('enabled', e.target.checked)}
                     />
-                    Enable opt-in milestone survey for this project
-                </label>
+                    {t("ui.components.projects.manage.survey_section.enable_opt_in_milestone_survey_for_this_pr", "Enable opt-in milestone survey for this project")}</label>
 
                 <div className="space-y-1.5">
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                        Trigger Milestones (Tasks Completed)
-                    </label>
+                        {t("ui.components.projects.manage.survey_section.trigger_milestones_tasks_completed", "Trigger Milestones (Tasks Completed)")}</label>
                     <div className="flex flex-wrap gap-2">
                         {[1, 25, 50, 100, 500].map((m) => {
+    const { t } = useTranslation();
                             const active = surveyForm.data.milestones.includes(m);
                             return (
                                 <button
@@ -116,7 +113,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                             : 'bg-white text-slate-600 border-slate-300 hover:border-[#2c1f6d]'
                                     }`}
                                 >
-                                    {m} {m === 1 ? 'task' : 'tasks'}
+                                    {m} {m === 1 ? t("ui.components.projects.manage.survey_section.task", "task") : t("ui.pages.classrooms.index.tasks", "tasks")}
                                 </button>
                             );
                         })}
@@ -124,7 +121,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                 </div>
 
                 <div>
-                    <label className="block text-sm font-semibold mb-1">Survey Title</label>
+                    <label className="block text-sm font-semibold mb-1">{t("ui.components.projects.manage.survey_section.survey_title", "Survey Title")}</label>
                     <input
                         type="text"
                         value={surveyForm.data.title}
@@ -135,7 +132,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                 </div>
 
                 <div>
-                    <label className="block text-sm font-semibold mb-1">Intro / Consent Note</label>
+                    <label className="block text-sm font-semibold mb-1">{t("ui.components.projects.manage.survey_section.intro_consent_note", "Intro / Consent Note")}</label>
                     <textarea
                         rows={2}
                         value={surveyForm.data.intro_text ?? ''}
@@ -147,7 +144,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">
                         <h3 className="text-sm font-bold text-[#192036]">
-                            Survey Questions ({surveyForm.data.questions.length})
+                            {t("ui.components.projects.manage.survey_section.survey_questions", "Survey Questions (")}{surveyForm.data.questions.length})
                         </h3>
                         <button
                             type="button"
@@ -164,8 +161,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                             }
                             className={secondaryBtnClass}
                         >
-                            + Add Question
-                        </button>
+                            {t("ui.components.projects.manage.survey_section.add_question", "+ Add Question")}</button>
                     </div>
 
                     {surveyForm.data.questions.map((q, idx) => (
@@ -179,7 +175,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                         next[idx] = { ...q, label: e.target.value };
                                         surveyForm.setData('questions', next);
                                     }}
-                                    placeholder="Question prompt"
+                                    placeholder={t("ui.components.projects.manage.survey_section.question_prompt", "Question prompt")}
                                     className="col-span-6 px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
                                 />
                                 <select
@@ -200,11 +196,11 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                     }}
                                     className="col-span-3 px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
                                 >
-                                    <option value="text">Short Text</option>
-                                    <option value="textarea">Long Text</option>
-                                    <option value="scale">1–5 Rating Scale</option>
-                                    <option value="select">Select Dropdown</option>
-                                    <option value="radio">Radio Buttons</option>
+                                    <option value="text">{t("ui.components.projects.manage.survey_section.short_text", "Short Text")}</option>
+                                    <option value="textarea">{t("ui.components.projects.manage.survey_section.long_text", "Long Text")}</option>
+                                    <option value="scale">{t("ui.components.projects.manage.survey_section.1_5_rating_scale", "1–5 Rating Scale")}</option>
+                                    <option value="select">{t("studio.field_type.select", "Select Dropdown")}</option>
+                                    <option value="radio">{t("studio.field_type.radio", "Radio Buttons")}</option>
                                 </select>
                                 <label className="col-span-2 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer">
                                     <input
@@ -216,8 +212,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                             surveyForm.setData('questions', next);
                                         }}
                                     />
-                                    Req
-                                </label>
+                                    {t("ui.components.projects.manage.survey_section.req", "Req")}</label>
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -227,7 +222,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                         )
                                     }
                                     className="col-span-1 text-red-600 font-bold text-xs cursor-pointer"
-                                    title="Remove question"
+                                    title={t("ui.components.projects.manage.survey_section.remove_question", "Remove question")}
                                 >
                                     ×
                                 </button>
@@ -248,7 +243,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                                         };
                                         surveyForm.setData('questions', next);
                                     }}
-                                    placeholder="Comma-separated choices (e.g. Yes, No, Unsure)"
+                                    placeholder={t("ui.components.projects.manage.survey_section.comma_separated_choices_e_g_yes_no_unsure", "Comma-separated choices (e.g. Yes, No, Unsure)")}
                                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
                                 />
                             )}
@@ -257,7 +252,7 @@ export default function SurveySection({ project }: { project: ManagedProject }) 
                 </div>
 
                 <button type="submit" disabled={surveyForm.processing} className={primaryBtnClass}>
-                    {surveyForm.processing ? 'Saving…' : 'Save Survey Settings'}
+                    {surveyForm.processing ? t("admin.common.saving", "Saving…") : t("ui.components.projects.manage.survey_section.save_survey_settings", "Save Survey Settings")}
                 </button>
             </form>
         </section>

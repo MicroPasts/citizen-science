@@ -12,6 +12,7 @@ import {
     primaryBtnClass,
     secondaryBtnClass,
 } from './types';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 type SettingsPanel = 'general' | 'tour' | 'htr' | 'answers' | 'options';
 
@@ -39,6 +40,7 @@ const panelCopy: Record<SettingsPanel, { title: string; description: string }> =
 };
 
 export default function SettingsSection({ project, panel = 'general' }: { project: ManagedProject; panel?: SettingsPanel }) {
+    const { t } = useTranslation();
     const { auth } = usePage<{ auth?: { user?: { is_admin?: boolean } | null } }>().props;
     const settingsForm = useForm({
         name: project.name,
@@ -98,7 +100,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
             <form onSubmit={saveSettings} className="space-y-5 max-w-xl">
                 {panel === 'general' && <>
                 <div>
-                    <label className="block text-sm font-semibold mb-1.5">Project Name</label>
+                    <label className="block text-sm font-semibold mb-1.5">{t("ui.pages.projects.create.project_name", "Project Name")}</label>
                     <input
                         type="text"
                         value={settingsForm.data.name}
@@ -107,11 +109,11 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                     />
                 </div>
                 <MarkdownEditor
-                    label="Description (Markdown supported)"
+                    label={t("ui.components.projects.manage.settings_section.description_markdown_supported", "Description (Markdown supported)")}
                     rows={3}
                     value={settingsForm.data.description}
                     onChange={(val) => settingsForm.setData('description', val)}
-                    placeholder="Summarize this project for volunteers…"
+                    placeholder={t("ui.components.projects.manage.settings_section.summarize_this_project_for_volunteers", "Summarize this project for volunteers…")}
                 />
                 <ProjectTranslationsEditor
                     defaultLocale={settingsForm.data.default_locale}
@@ -135,14 +137,12 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 </div>
                             ) : (
                                 <div className="px-3 py-2 bg-white border border-dashed border-slate-300 text-xs text-slate-400">
-                                    No logo
-                                </div>
+                                    {t("ui.components.projects.manage.settings_section.no_logo", "No logo")}</div>
                             )}
                             <div>
-                                <p className="text-sm font-bold text-[#192036]">Project Logo</p>
+                                <p className="text-sm font-bold text-[#192036]">{t("ui.components.projects.manage.settings_section.project_logo", "Project Logo")}</p>
                                 <p className="text-[11px] text-slate-500">
-                                    Upload a safe PNG, JPG, or WebP logo (max 2 MB) or enter a URL below.
-                                </p>
+                                    {t("ui.components.projects.manage.settings_section.upload_a_safe_png_jpg_or_webp_logo_max_2_m", "Upload a safe PNG, JPG, or WebP logo (max 2 MB) or enter a URL below.")}</p>
                             </div>
                         </div>
                         {project.logo_url && (
@@ -155,8 +155,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 }
                                 className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 hover:bg-red-50 cursor-pointer"
                             >
-                                Remove Logo
-                            </button>
+                                {t("ui.components.projects.manage.settings_section.remove_logo", "Remove Logo")}</button>
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +178,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                             }}
                             className={secondaryBtnClass}
                         >
-                            {logoForm.processing ? 'Uploading…' : 'Upload Logo File'}
+                            {logoForm.processing ? t("ui.pages.admin.imports.uploading", "Uploading…") : t("ui.components.projects.manage.settings_section.upload_logo_file", "Upload Logo File")}
                         </button>
                         {logoForm.errors.logo && (
                             <p className="w-full text-xs text-red-600">{logoForm.errors.logo}</p>
@@ -194,19 +193,17 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                             {(project as { feature_image_url?: string | null }).feature_image_url ? (
                                 <img
                                     src={(project as { feature_image_url?: string | null }).feature_image_url!}
-                                    alt="Feature preview"
+                                    alt={t("ui.components.projects.manage.settings_section.feature_preview", "Feature preview")}
                                     className="w-24 h-14 object-cover border border-slate-200 bg-white"
                                 />
                             ) : (
                                 <div className="w-24 h-14 border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] font-mono text-slate-400">
-                                    NO IMAGE
-                                </div>
+                                    {t("ui.components.projects.manage.settings_section.no_image", "NO IMAGE")}</div>
                             )}
                             <div>
-                                <h3 className="text-sm font-bold text-[#192036]">Project Feature Image</h3>
+                                <h3 className="text-sm font-bold text-[#192036]">{t("ui.components.projects.manage.settings_section.project_feature_image", "Project Feature Image")}</h3>
                                 <p className="text-xs text-slate-500">
-                                    Displayed on Home, Discover, and QR Share cards (PNG/JPG/WebP, max 2 MB).
-                                </p>
+                                    {t("ui.components.projects.manage.settings_section.displayed_on_home_discover_and_qr_share_ca", "Displayed on Home, Discover, and QR Share cards (PNG/JPG/WebP, max 2 MB).")}</p>
                             </div>
                         </div>
                         {(project as { feature_image_url?: string | null }).feature_image_url && (
@@ -219,8 +216,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 }
                                 className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 hover:bg-red-50 cursor-pointer"
                             >
-                                Remove Feature Image
-                            </button>
+                                {t("ui.components.projects.manage.settings_section.remove_feature_image", "Remove Feature Image")}</button>
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -243,7 +239,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                             }}
                             className={secondaryBtnClass}
                         >
-                            {featureImageForm.processing ? 'Uploading…' : 'Upload Feature Image'}
+                            {featureImageForm.processing ? t("ui.pages.admin.imports.uploading", "Uploading…") : t("ui.components.projects.manage.settings_section.upload_feature_image", "Upload Feature Image")}
                         </button>
                         {featureImageForm.errors.feature_image && (
                             <p className="w-full text-xs text-red-600">{featureImageForm.errors.feature_image}</p>
@@ -253,7 +249,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
 
                 <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-semibold mb-1.5">Project Logo URL</label>
+                        <label className="block text-sm font-semibold mb-1.5">{t("ui.components.projects.manage.settings_section.project_logo_url", "Project Logo URL")}</label>
                         <input
                             type="text"
                             value={settingsForm.data.logo_url}
@@ -264,8 +260,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                     </div>
                     <div>
                         <label className="block text-sm font-semibold mb-1.5">
-                            Project Website URL (logo hyperlink)
-                        </label>
+                            {t("ui.components.projects.manage.settings_section.project_website_url_logo_hyperlink", "Project Website URL (logo hyperlink)")}</label>
                         <input
                             type="url"
                             value={settingsForm.data.website_url}
@@ -277,8 +272,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                 </div>
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">
-                        Intro Video or Audio URL (Plays in Modal)
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.intro_video_or_audio_url_plays_in_modal", "Intro Video or Audio URL (Plays in Modal)")}</label>
                     <input
                         type="url"
                         value={settingsForm.data.intro_media_url}
@@ -287,8 +281,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                         className={inputClass}
                     />
                     <p className="text-[11px] text-slate-500 mt-1">
-                        Supports YouTube, Vimeo, or direct <code>.mp4</code>, <code>.webm</code>, <code>.mp3</code>, <code>.ogg</code>, <code>.wav</code>, <code>.m4a</code> URLs.
-                    </p>
+                        {t("ui.components.projects.manage.settings_section.supports_youtube_vimeo_or_direct", "Supports YouTube, Vimeo, or direct")}<code>{t("ui.components.projects.manage.settings_section.mp4", ".mp4")}</code>, <code>{t("ui.components.projects.manage.settings_section.webm", ".webm")}</code>, <code>{t("ui.components.projects.manage.settings_section.mp3", ".mp3")}</code>, <code>{t("ui.components.projects.manage.settings_section.ogg", ".ogg")}</code>, <code>{t("ui.components.projects.manage.settings_section.wav", ".wav")}</code>, <code>.m4a</code> {t("ui.components.projects.manage.settings_section.urls", "URLs.")}</p>
                     {settingsForm.errors.intro_media_url && (
                         <p className="text-xs text-red-600 mt-1">
                             {settingsForm.errors.intro_media_url}
@@ -297,8 +290,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                 </div>
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">
-                        Attribution / Partner Credit
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.attribution_partner_credit", "Attribution / Partner Credit")}</label>
                     <input
                         type="text"
                         value={settingsForm.data.attribution}
@@ -308,16 +300,15 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                     />
                 </div>
                 <MarkdownEditor
-                    label="What We Are Trying to Achieve (Goal & Guided Tour Intro — Markdown)"
+                    label={t("ui.components.projects.manage.settings_section.what_we_are_trying_to_achieve_goal_guided_", "What We Are Trying to Achieve (Goal & Guided Tour Intro — Markdown)")}
                     rows={4}
                     value={settingsForm.data.goal_description}
                     onChange={(val) => settingsForm.setData('goal_description', val)}
-                    placeholder="Describe the research objective and how volunteer contributions will be used…"
+                    placeholder={t("ui.components.projects.manage.settings_section.describe_the_research_objective_and_how_vo", "Describe the research objective and how volunteer contributions will be used…")}
                 />
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">
-                        Visibility &amp; Access Control
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.visibility_and_access_control", "Visibility & Access Control")}</label>
                     <select
                         value={settingsForm.data.visibility}
                         onChange={(e) =>
@@ -328,10 +319,10 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                         }
                         className={inputClass}
                     >
-                        <option value="public">Public (Listed in Discover)</option>
-                        <option value="unlisted">Hidden / Unlisted (Direct link only)</option>
-                        <option value="invite_only">Invite-Only (Restricted to invited emails)</option>
-                        <option value="draft">Draft (Owner &amp; Admins only)</option>
+                        <option value="public">{t("ui.components.projects.manage.settings_section.public_listed_in_discover", "Public (Listed in Discover)")}</option>
+                        <option value="unlisted">{t("ui.components.projects.manage.settings_section.hidden_unlisted_direct_link_only", "Hidden / Unlisted (Direct link only)")}</option>
+                        <option value="invite_only">{t("ui.components.projects.manage.settings_section.invite_only_restricted_to_invited_emails", "Invite-Only (Restricted to invited emails)")}</option>
+                        <option value="draft">{t("ui.components.projects.manage.settings_section.draft_owner_and_admins_only", "Draft (Owner & Admins only)")}</option>
                     </select>
                 </div>
                 </>}
@@ -341,11 +332,9 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 className="text-sm font-bold text-[#192036]">
-                                Custom Guided Tour Steps (Driver.js)
-                            </h3>
+                                {t("ui.components.projects.manage.settings_section.custom_guided_tour_steps_driver_js", "Custom Guided Tour Steps (Driver.js)")}</h3>
                             <p className="text-xs text-slate-500">
-                                Define step-by-step walkthrough callouts for volunteers on the Contribute page. Leave empty to use the automatic default tour.
-                            </p>
+                                {t("ui.components.projects.manage.settings_section.define_step_by_step_walkthrough_callouts_f", "Define step-by-step walkthrough callouts for volunteers on the Contribute page. Leave empty to use the automatic default tour.")}</p>
                         </div>
                         <button
                             type="button"
@@ -361,8 +350,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                             }
                             className={secondaryBtnClass}
                         >
-                            + Add Tour Step
-                        </button>
+                            {t("ui.components.projects.manage.settings_section.add_tour_step", "+ Add Tour Step")}</button>
                     </div>
 
                     {(settingsForm.data.help_steps ?? []).length > 0 && (
@@ -371,7 +359,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 <div key={idx} className="p-3 bg-white border border-slate-200 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#2c1f6d]">
-                                            Step {idx + 1}
+                                            {t("studio.legend.step", "Step")}{idx + 1}
                                         </span>
                                         <button
                                             type="button"
@@ -385,8 +373,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                             }
                                             className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
                                         >
-                                            Remove
-                                        </button>
+                                            {t("ui.components.project_translations_editor.remove", "Remove")}</button>
                                     </div>
                                     <div className="grid sm:grid-cols-2 gap-2">
                                         <select
@@ -401,21 +388,18 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                             }}
                                             className={inputClass}
                                         >
-                                            <option value="">Centred Modal (no target)</option>
+                                            <option value="">{t("ui.components.projects.manage.settings_section.centred_modal_no_target", "Centred Modal (no target)")}</option>
                                             <option value="#tour-project-header">
-                                                Project Header &amp; Logo (#tour-project-header)
-                                            </option>
+                                                {t("ui.components.projects.manage.settings_section.project_header_and_logo_tour_project_heade", "Project Header & Logo (#tour-project-header)")}</option>
                                             <option value="#tour-presenter-stage">
-                                                Task Presenter Stage (#tour-presenter-stage)
-                                            </option>
+                                                {t("ui.components.projects.manage.settings_section.task_presenter_stage_tour_presenter_stage", "Task Presenter Stage (#tour-presenter-stage)")}</option>
                                             <option value="#tour-progress-indicator">
-                                                Progress Indicator (#tour-progress-indicator)
-                                            </option>
+                                                {t("ui.components.projects.manage.settings_section.progress_indicator_tour_progress_indicator", "Progress Indicator (#tour-progress-indicator)")}</option>
                                         </select>
                                         <input
                                             type="text"
                                             value={step.title}
-                                            placeholder="Step heading"
+                                            placeholder={t("ui.components.projects.manage.settings_section.step_heading", "Step heading")}
                                             onChange={(e) => {
                                                 const next = [...(settingsForm.data.help_steps ?? [])];
                                                 next[idx] = { ...next[idx], title: e.target.value };
@@ -427,7 +411,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                     <input
                                         type="text"
                                         value={step.description}
-                                        placeholder="Step instructions shown to the volunteer…"
+                                        placeholder={t("ui.components.projects.manage.settings_section.step_instructions_shown_to_the_volunteer", "Step instructions shown to the volunteer…")}
                                         onChange={(e) => {
                                             const next = [...(settingsForm.data.help_steps ?? [])];
                                             next[idx] = { ...next[idx], description: e.target.value };
@@ -445,8 +429,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                 {panel === 'answers' && <>
                 <div>
                     <label className="block text-sm font-semibold mb-1.5">
-                        Answers per Task (Redundancy)
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.answers_per_task_redundancy", "Answers per Task (Redundancy)")}</label>
                     <input
                         type="number"
                         min={1}
@@ -469,16 +452,13 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 })
                             }
                         />
-                        Enable invisible calibration tasks
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.enable_invisible_calibration_tasks", "Enable invisible calibration tasks")}</label>
                     <p className="text-xs text-slate-500">
-                        Gold answers and calibration metadata are never included in contributor task payloads or public exports.
-                    </p>
+                        {t("ui.components.projects.manage.settings_section.gold_answers_and_calibration_metadata_are_", "Gold answers and calibration metadata are never included in contributor task payloads or public exports.")}</p>
                     {settingsForm.data.honeypots.enabled && (
                         <div className="grid sm:grid-cols-3 gap-3">
                             <label className="text-xs font-semibold">
-                                Initial window
-                                <input
+                                {t("ui.components.projects.manage.settings_section.initial_window", "Initial window")}<input
                                     type="number"
                                     min={1}
                                     max={100}
@@ -491,8 +471,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 />
                             </label>
                             <label className="text-xs font-semibold">
-                                Ongoing rate
-                                <input
+                                {t("ui.components.projects.manage.settings_section.ongoing_rate", "Ongoing rate")}<input
                                     type="number"
                                     min={0}
                                     max={1}
@@ -506,8 +485,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 />
                             </label>
                             <label className="text-xs font-semibold">
-                                Max per contributor
-                                <input
+                                {t("ui.components.projects.manage.settings_section.max_per_contributor", "Max per contributor")}<input
                                     type="number"
                                     min={1}
                                     max={1000}
@@ -537,16 +515,14 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 )
                             }
                         />
-                        Allow anonymous contributors
-                    </label>
+                        {t("ui.components.projects.manage.settings_section.allow_anonymous_contributors", "Allow anonymous contributors")}</label>
                     <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
                         <input
                             type="checkbox"
                             checked={settingsForm.data.task_search_enabled}
                             onChange={(e) => settingsForm.setData('task_search_enabled', e.target.checked)}
                         />
-                        Allow contributors to search incomplete tasks
-                    </label>
+                        {t("ui.pages.docs.allow_contributors_to_search_incomplete_ta", "Allow contributors to search incomplete tasks")}</label>
                     {auth?.user?.is_admin && settingsForm.data.visibility === 'public' && (
                         <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
                             <input
@@ -554,26 +530,22 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 checked={settingsForm.data.featured}
                                 onChange={(e) => settingsForm.setData('featured', e.target.checked)}
                             />
-                            Feature on Front Page (Admin only)
-                        </label>
+                            {t("ui.components.projects.manage.settings_section.feature_on_front_page_admin_only", "Feature on Front Page (Admin only)")}</label>
                     )}
                 </div>
                 <p className="text-xs text-slate-500">
-                    Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.
-                </p>
+                    {t("ui.components.projects.manage.settings_section.task_search_uses_the_title_description_pla", "Task search uses the title, description, place and text in task metadata. Enable it only when these fields are suitable for contributors to see.")}</p>
                 </>}
 
                 {panel === 'htr' && (
                 <div className="p-4 border border-slate-200 bg-slate-50/60 space-y-3">
                     <div>
                         <h3 className="text-sm font-bold text-[#192036]">
-                            Opt-In Pre-Enrichment on Import (AI / HTR / Webhook)
-                        </h3>
+                            {t("ui.components.projects.manage.settings_section.opt_in_pre_enrichment_on_import_ai_htr_web", "Opt-In Pre-Enrichment on Import (AI / HTR / Webhook)")}</h3>
                         <p className="text-xs text-slate-500">
-                            Runs once per newly imported task inside the Horizon queue worker. Requires{' '}
+                            {t("ui.components.projects.manage.settings_section.runs_once_per_newly_imported_task_inside_t", "Runs once per newly imported task inside the Horizon queue worker. Requires")}{' '}
                             <code className="px-1 py-0.5 bg-white border border-slate-200">GEMINI_API_KEY</code>{' '}
-                            in <code>.env</code> for Gemini Vision features.
-                        </p>
+                            {t("ui.pages.docs.in_2", "in")}<code>{t("ui.pages.docs.env", ".env")}</code> {t("ui.components.projects.manage.settings_section.for_gemini_vision_features", "for Gemini Vision features.")}</p>
                     </div>
 
                     <div className="space-y-2 text-xs">
@@ -590,9 +562,8 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 className="mt-0.5"
                             />
                             <span>
-                                <strong className="text-slate-800">Gemini Vision HTR / OCR Draft</strong> — automatically transcribes incoming archival images into{' '}
-                                <code>ocr_draft</code> for volunteers to proofread.
-                            </span>
+                                <strong className="text-slate-800">{t("ui.components.projects.manage.settings_section.gemini_vision_htr_ocr_draft", "Gemini Vision HTR / OCR Draft")}</strong> {t("ui.components.projects.manage.settings_section.automatically_transcribes_incoming_archiva", "— automatically transcribes incoming archival images into")}{' '}
+                                <code>{t("ui.components.projects.manage.settings_section.ocr_draft", "ocr_draft")}</code> {t("ui.components.projects.manage.settings_section.for_volunteers_to_proofread", "for volunteers to proofread.")}</span>
                         </label>
 
                         {settingsForm.data.pre_enrichment.gemini_htr && (
@@ -606,7 +577,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                             htr_prompt: e.target.value,
                                         })
                                     }
-                                    placeholder="Optional custom HTR prompt (e.g. 'Transcribe 17th-century Latin charter line-by-line')"
+                                    placeholder={t("ui.components.projects.manage.settings_section.optional_custom_htr_prompt_e_g_transcribe_", "Optional custom HTR prompt (e.g. 'Transcribe 17th-century Latin charter line-by-line')")}
                                     className={inputClass}
                                 />
                             </div>
@@ -625,15 +596,13 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                                 className="mt-0.5"
                             />
                             <span>
-                                <strong className="text-slate-800">Gemini Vision Archival Caption &amp; Tags</strong> — generates{' '}
-                                <code>ai_caption</code> and <code>ai_tags</code> metadata for discovery &amp; triage.
-                            </span>
+                                <strong className="text-slate-800">{t("ui.components.projects.manage.settings_section.gemini_vision_archival_caption_and_tags", "Gemini Vision Archival Caption & Tags")}</strong> {t("ui.components.projects.manage.settings_section.generates", "— generates")}{' '}
+                                <code>{t("ui.components.projects.manage.settings_section.ai_caption", "ai_caption")}</code> {t("ui.pages.docs.and_2", "and")}<code>{t("ui.components.projects.manage.settings_section.ai_tags", "ai_tags")}</code> {t("ui.components.projects.manage.settings_section.metadata_for_discovery_and_triage", "metadata for discovery & triage.")}</span>
                         </label>
 
                         <div className="pt-1">
                             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                External Pre-Enrichment Webhook URL (Optional — Transkribus / eScriptorium / Custom CV)
-                            </label>
+                                {t("ui.components.projects.manage.settings_section.external_pre_enrichment_webhook_url_option", "External Pre-Enrichment Webhook URL (Optional — Transkribus / eScriptorium / Custom CV)")}</label>
                             <input
                                 type="url"
                                 value={settingsForm.data.pre_enrichment.webhook_url}
@@ -652,7 +621,7 @@ export default function SettingsSection({ project, panel = 'general' }: { projec
                 )}
 
                 <button type="submit" disabled={settingsForm.processing} className={primaryBtnClass}>
-                    {settingsForm.processing ? 'Saving…' : 'Save Settings'}
+                    {settingsForm.processing ? t("admin.common.saving", "Saving…") : t("admin.common.save", "Save Settings")}
                 </button>
             </form>
 

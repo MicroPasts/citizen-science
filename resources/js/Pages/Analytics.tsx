@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface Summary {
     projects: number;
@@ -40,6 +41,7 @@ export default function Analytics({
     dailyVelocity: DayPoint[];
     projects: ProjectHealth[];
 }) {
+    const { t } = useTranslation();
     const maxRuns = Math.max(1, ...dailyVelocity.map((d) => d.runs));
 
     return (
@@ -47,14 +49,11 @@ export default function Analytics({
             <div className="max-w-5xl mx-auto space-y-8">
                 <div className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Platform Telemetry
-                    </p>
+                        {t("ui.pages.analytics.platform_telemetry", "Platform Telemetry")}</p>
                     <h1 className="text-3xl font-bold tracking-tight mt-0.5">
-                        Project Health &amp; Participation
-                    </h1>
+                        {t("ui.pages.analytics.project_health_and_participation", "Project Health & Participation")}</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Live overview of crowdsourcing velocity, completion progress, and volunteer participation.
-                    </p>
+                        {t("ui.pages.analytics.live_overview_of_crowdsourcing_velocity_co", "Live overview of crowdsourcing velocity, completion progress, and volunteer participation.")}</p>
                 </div>
 
                 {/* KPI Strip */}
@@ -81,7 +80,7 @@ export default function Analytics({
 
                 {/* 14-Day Participation Chart */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-lg font-bold">14-Day Contribution Velocity</h2>
+                    <h2 className="text-lg font-bold">{t("ui.pages.analytics.14_day_contribution_velocity", "14-Day Contribution Velocity")}</h2>
                     <div className="grid grid-cols-14 gap-2 items-end h-36 pt-4">
                         {dailyVelocity.map((d) => {
                             const heightPct = Math.max(6, Math.round((d.runs / maxRuns) * 100));
@@ -104,16 +103,16 @@ export default function Analytics({
 
                 {/* Project Health Table */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-lg font-bold">Project Health Breakdown</h2>
+                    <h2 className="text-lg font-bold">{t("ui.pages.analytics.project_health_breakdown", "Project Health Breakdown")}</h2>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                                    <th className="py-2.5 pr-4">Project</th>
-                                    <th className="py-2.5 pr-4">Health</th>
-                                    <th className="py-2.5 pr-4">Completion</th>
-                                    <th className="py-2.5 pr-4">Runs</th>
-                                    <th className="py-2.5">Volunteers</th>
+                                    <th className="py-2.5 pr-4">{t("ui.pages.analytics.project", "Project")}</th>
+                                    <th className="py-2.5 pr-4">{t("nav.health", "Health")}</th>
+                                    <th className="py-2.5 pr-4">{t("ui.pages.analytics.completion", "Completion")}</th>
+                                    <th className="py-2.5 pr-4">{t("ui.pages.analytics.runs", "Runs")}</th>
+                                    <th className="py-2.5">{t("admin.users.volunteers", "Volunteers")}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">

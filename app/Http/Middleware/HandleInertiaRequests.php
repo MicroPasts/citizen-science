@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\LocaleSettingsService;
 use App\Services\PageMetadata;
+use App\Services\SiteContentService;
 use App\Services\SiteSettingsService;
 use App\Services\ThemeManager;
 use Illuminate\Http\Request;
@@ -64,19 +65,39 @@ class HandleInertiaRequests extends Middleware
         $locales = app(LocaleSettingsService::class)->enabledLocales();
         $current = $locales[$locale] ?? ['code' => $locale, 'name' => strtoupper($locale), 'native' => strtoupper($locale), 'dir' => 'ltr'];
 
-        $fallbackPath = lang_path('en.json');
-        $localePath = lang_path("{$locale}.json");
-
-        $fallbackStrings = is_file($fallbackPath) ? (json_decode((string) file_get_contents($fallbackPath), true) ?: []) : [];
-        $localeStrings = ($locale !== 'en' && is_file($localePath))
-            ? (json_decode((string) file_get_contents($localePath), true) ?: [])
-            : [];
+        $translations = app(SiteContentService::class)->sharedTranslations(
+            $locale,
+            $this->translationScope(request())
+        );
 
         return [
             'locale' => $locale,
             'dir' => $current['dir'] ?? 'ltr',
             'supportedLocales' => array_values($locales),
-            'translations' => array_merge($fallbackStrings, $localeStrings),
+            'translations' => $translations,
         ];
+    }
+
+    private function translationScope(Request $request): string
+    {
+        $path = trim($request->path(), '/');
+
+        if (str_starts_with($path, 'admin/content-translations')) {
+            return 'editor';
+        }
+        if (str_starts_with($path, 'projects/') && str_contains($path, '/contribute')) {
+            return 'contribute';
+        }
+        if (str_starts_with($path, 'projects/') && str_contains($path, '/manage')) {
+            return 'manage';
+        }
+        if (str_starts_with($path, 'admin')) {
+            return 'admin';
+        }
+        if ($path === '' || $path === '/') {
+            return 'home';
+        }
+
+        return str_replace('/', '.', $path);
     }
 }

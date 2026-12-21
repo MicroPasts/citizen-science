@@ -51,9 +51,8 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                            Admin Console
-                        </p>
-                        <h1 className="text-2xl font-bold text-[#192036]">Global Site Settings</h1>
+                            {t("ui.pages.admin.imports.admin_console", "Admin Console")}</p>
+                        <h1 className="text-2xl font-bold text-[#192036]">{t("ui.pages.admin.site_settings.global_site_settings", "Global Site Settings")}</h1>
                     </div>
                     <Link
                         href="/admin/users"
@@ -93,10 +92,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-base font-bold text-[#192036]">Global Announcement Banner</h2>
+                                <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.site_settings.global_announcement_banner", "Global Announcement Banner")}</h2>
                                 <p className="text-xs text-slate-500">
-                                    Display a site-wide banner at the top of every page.
-                                </p>
+                                    {t("ui.pages.admin.site_settings.display_a_site_wide_banner_at_the_top_of_e", "Display a site-wide banner at the top of every page.")}</p>
                             </div>
                             <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
                                 <input
@@ -104,15 +102,13 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     checked={data.announcement_enabled}
                                     onChange={(e) => setData('announcement_enabled', e.target.checked)}
                                 />
-                                Enabled
-                            </label>
+                                {t("admin.templates.enabled", "Enabled")}</label>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div className="sm:col-span-2">
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Announcement Message
-                                </label>
+                                    {t("ui.pages.admin.site_settings.announcement_message", "Announcement Message")}</label>
                                 <input
                                     type="text"
                                     value={data.announcement_message}
@@ -123,8 +119,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Banner Style
-                                </label>
+                                    {t("ui.pages.admin.site_settings.banner_style", "Banner Style")}</label>
                                 <select
                                     value={data.announcement_level}
                                     onChange={(e) =>
@@ -132,9 +127,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     }
                                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                                 >
-                                    <option value="info">Info (Indigo)</option>
-                                    <option value="warning">Warning (Amber)</option>
-                                    <option value="success">Success (Green)</option>
+                                    <option value="info">{t("ui.pages.admin.site_settings.info_indigo", "Info (Indigo)")}</option>
+                                    <option value="warning">{t("ui.pages.admin.site_settings.warning_amber", "Warning (Amber)")}</option>
+                                    <option value="success">{t("ui.pages.admin.site_settings.success_green", "Success (Green)")}</option>
                                 </select>
                             </div>
                         </div>
@@ -144,10 +139,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-base font-bold text-[#192036]">Beta Testing Badge &amp; Banner</h2>
+                                <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.site_settings.beta_testing_badge_and_banner", "Beta Testing Badge & Banner")}</h2>
                                 <p className="text-xs text-slate-500">
-                                    Show a visible BETA badge and feedback notice while testing with users.
-                                </p>
+                                    {t("ui.pages.admin.site_settings.show_a_visible_beta_badge_and_feedback_not", "Show a visible BETA badge and feedback notice while testing with users.")}</p>
                             </div>
                             <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
                                 <input
@@ -155,15 +149,13 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     checked={data.beta_enabled}
                                     onChange={(e) => setData('beta_enabled', e.target.checked)}
                                 />
-                                Enabled
-                            </label>
+                                {t("admin.templates.enabled", "Enabled")}</label>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Badge Label
-                                </label>
+                                    {t("ui.pages.admin.site_settings.badge_label", "Badge Label")}</label>
                                 <input
                                     type="text"
                                     value={data.beta_label}
@@ -174,13 +166,12 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             </div>
                             <div className="sm:col-span-2">
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Beta Notice Message
-                                </label>
+                                    {t("ui.pages.admin.site_settings.beta_notice_message", "Beta Notice Message")}</label>
                                 <input
                                     type="text"
                                     value={data.beta_message}
                                     onChange={(e) => setData('beta_message', e.target.value)}
-                                    placeholder="This platform is currently in public beta testing."
+                                    placeholder={t("ui.pages.admin.site_settings.this_platform_is_currently_in_public_beta_", "This platform is currently in public beta testing.")}
                                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                                 />
                             </div>
@@ -195,10 +186,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     <section className="p-6 bg-white border border-rose-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-base font-bold text-rose-800">Maintenance Mode</h2>
+                                <h2 className="text-base font-bold text-rose-800">{t("ui.pages.admin.site_settings.maintenance_mode", "Maintenance Mode")}</h2>
                                 <p className="text-xs text-slate-500">
-                                    Shows a 503 maintenance page to visitors. Signed-in administrators bypass it automatically.
-                                </p>
+                                    {t("ui.pages.admin.site_settings.shows_a_503_maintenance_page_to_visitors_s", "Shows a 503 maintenance page to visitors. Signed-in administrators bypass it automatically.")}</p>
                             </div>
                             <label className="inline-flex items-center gap-2 text-sm font-semibold text-rose-700 cursor-pointer">
                                 <input
@@ -206,14 +196,12 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     checked={data.maintenance_enabled}
                                     onChange={(e) => setData('maintenance_enabled', e.target.checked)}
                                 />
-                                Enable Maintenance
-                            </label>
+                                {t("ui.pages.admin.site_settings.enable_maintenance", "Enable Maintenance")}</label>
                         </div>
 
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Maintenance Message
-                            </label>
+                                {t("ui.pages.admin.site_settings.maintenance_message", "Maintenance Message")}</label>
                             <textarea
                                 rows={2}
                                 value={data.maintenance_message}
@@ -228,10 +216,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-base font-bold text-[#192036]">Support Us &amp; Donation Tiers</h2>
+                                <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.site_settings.support_us_and_donation_tiers", "Support Us & Donation Tiers")}</h2>
                                 <p className="text-xs text-slate-500">
-                                    Optionally enable the public <code>/support</code> page with donation tiers and Open Badges.
-                                </p>
+                                    {t("ui.pages.admin.site_settings.optionally_enable_the_public", "Optionally enable the public")}<code>/support</code> {t("ui.pages.admin.site_settings.page_with_donation_tiers_and_open_badges", "page with donation tiers and Open Badges.")}</p>
                             </div>
                             <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
                                 <input
@@ -239,14 +226,12 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     checked={data.support_enabled}
                                     onChange={(e) => setData('support_enabled', e.target.checked)}
                                 />
-                                Enabled
-                            </label>
+                                {t("admin.templates.enabled", "Enabled")}</label>
                         </div>
                         <div className="space-y-3">
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Payment / Sponsorship URL (Ko-fi, Open Collective, GitHub Sponsors, Stripe)
-                                </label>
+                                    {t("ui.pages.admin.site_settings.payment_sponsorship_url_ko_fi_open_collect", "Payment / Sponsorship URL (Ko-fi, Open Collective, GitHub Sponsors, Stripe)")}</label>
                                 <input
                                     type="url"
                                     value={data.support_payment_url}
@@ -257,8 +242,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Introductory Message
-                                </label>
+                                    {t("ui.pages.admin.site_settings.introductory_message", "Introductory Message")}</label>
                                 <textarea
                                     rows={2}
                                     value={data.support_intro}
@@ -275,10 +259,9 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                     <section className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-base font-bold text-[#192036]">Closed Beta (Invite-Only Registration)</h2>
+                                <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.invites.closed_beta_invite_only_registration", "Closed Beta (Invite-Only Registration)")}</h2>
                                 <p className="text-xs text-slate-500">
-                                    Require a valid invite code for new account registrations (including OAuth sign-ups). Existing users can still log in.
-                                </p>
+                                    {t("ui.pages.admin.invites.require_a_valid_invite_code_for_new_accoun", "Require a valid invite code for new account registrations (including OAuth sign-ups). Existing users can still log in.")}</p>
                             </div>
                             <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
                                 <input
@@ -286,18 +269,16 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                     checked={data.invite_only_enabled}
                                     onChange={(e) => setData('invite_only_enabled', e.target.checked)}
                                 />
-                                Invite-Only
-                            </label>
+                                {t("ui.pages.admin.site_settings.invite_only", "Invite-Only")}</label>
                         </div>
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Closed Beta Registration Message
-                            </label>
+                                {t("ui.pages.admin.invites.closed_beta_registration_message", "Closed Beta Registration Message")}</label>
                             <textarea
                                 rows={2}
                                 value={data.invite_only_message}
                                 onChange={(e) => setData('invite_only_message', e.target.value)}
-                                placeholder="This platform is currently in closed beta. An invite code is required to register."
+                                placeholder={t("ui.pages.admin.invites.this_platform_is_currently_in_closed_beta_", "This platform is currently in closed beta. An invite code is required to register.")}
                                 className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                             />
                         </div>
@@ -306,8 +287,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                                 href="/admin/invites"
                                 className="text-xs font-semibold text-[#2c1f6d] hover:underline"
                             >
-                                Manage Beta Invites &rarr;
-                            </Link>
+                                {t("ui.pages.admin.site_settings.manage_beta_invites_rarr", "Manage Beta Invites &rarr;")}</Link>
                         </div>
                     </section>
                     )}
@@ -318,7 +298,7 @@ export default function SiteSettings({ settings }: { settings: SiteSettingsData 
                             disabled={processing}
                             className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
-                            {processing ? 'Saving…' : 'Save Site Settings'}
+                            {processing ? t("admin.common.saving", "Saving…") : t("ui.pages.admin.site_settings.save_site_settings", "Save Site Settings")}
                         </button>
                     </div>
                 </form>

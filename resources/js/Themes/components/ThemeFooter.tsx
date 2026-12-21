@@ -92,7 +92,7 @@ export default function ThemeFooter({
         return (
             <footer className="border-t border-[var(--theme-border)] bg-[var(--theme-surface)]/50">
                 <div className="max-w-7xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs opacity-65">
-                    <span>{brandName} · Crowdsourcing &amp; Citizen Science Platform</span>
+                    <span>{brandName} · Crowdsourcing & Citizen Science Platform</span>
                     <div className="flex items-center gap-4">
                         <Link href="/docs" className="hover:underline">
                             {t('nav.docs', 'Documentation & API Guide')}

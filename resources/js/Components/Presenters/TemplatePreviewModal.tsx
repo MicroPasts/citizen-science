@@ -17,6 +17,7 @@ interface Props {
 }
 
 function renderMockField(field: PresenterField) {
+    const { t } = useTranslation();
     const label = field.label || field.key;
     switch (field.type) {
         case 'textarea':
@@ -59,7 +60,7 @@ function renderMockField(field: PresenterField) {
         case 'date':
             return (
                 <div className="px-2.5 py-1.5 border border-slate-300 bg-slate-50 text-xs text-slate-600 rounded flex items-center justify-between">
-                    <span>14 Oct 1924</span>
+                    <span>{t("ui.components.presenters.template_preview_modal.14_oct_1924", "14 Oct 1924")}</span>
                     <span className="text-slate-400">📅</span>
                 </div>
             );
@@ -67,11 +68,9 @@ function renderMockField(field: PresenterField) {
             return (
                 <div className="grid grid-cols-2 gap-2">
                     <div className="px-2.5 py-1.5 border border-slate-300 bg-slate-50 text-xs text-slate-600 rounded">
-                        01 Jan 1920
-                    </div>
+                        {t("ui.components.presenters.template_preview_modal.01_jan_1920", "01 Jan 1920")}</div>
                     <div className="px-2.5 py-1.5 border border-slate-300 bg-slate-50 text-xs text-slate-600 rounded">
-                        31 Dec 1930
-                    </div>
+                        {t("ui.components.presenters.template_preview_modal.31_dec_1930", "31 Dec 1930")}</div>
                 </div>
             );
         case 'rating':
@@ -98,8 +97,7 @@ function renderMockField(field: PresenterField) {
                             className="flex-1 px-2 py-0.5 text-[11px] bg-white border border-slate-200 rounded text-slate-600"
                         />
                         <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">
-                            Pin
-                        </span>
+                            {t("ui.components.presenters.template_preview_modal.pin", "Pin")}</span>
                     </div>
                     <div
                         className="relative h-28 bg-emerald-50/70 flex items-center justify-center"
@@ -135,17 +133,18 @@ function renderMockField(field: PresenterField) {
 }
 
 function renderComponentMock(slug: string) {
+    const { t } = useTranslation();
     switch (slug) {
         case 'iiif_annotator':
             return (
                 <div className="space-y-3">
                     <div className="flex gap-2 text-[11px] font-mono">
-                        <span className="px-2 py-1 bg-indigo-600 text-white rounded">Rectangle</span>
-                        <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded">Polygon</span>
-                        <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded">Point</span>
+                        <span className="px-2 py-1 bg-indigo-600 text-white rounded">{t("ui.components.presenters.template_preview_modal.rectangle", "Rectangle")}</span>
+                        <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded">{t("ui.components.presenters.template_preview_modal.polygon", "Polygon")}</span>
+                        <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded">{t("ui.components.presenters.template_preview_modal.point", "Point")}</span>
                     </div>
                     <div className="p-2.5 border border-slate-200 rounded bg-slate-50 text-xs space-y-1">
-                        <div className="font-semibold text-slate-700">Captured W3C Regions (2)</div>
+                        <div className="font-semibold text-slate-700">{t("ui.components.presenters.template_preview_modal.captured_w3c_regions_2", "Captured W3C Regions (2)")}</div>
                         <div className="text-slate-500 font-mono text-[11px]">#1 xywh=120,84,240,160 — Inscription</div>
                         <div className="text-slate-500 font-mono text-[11px]">#2 xywh=410,210,95,95 — Stamp</div>
                     </div>
@@ -155,21 +154,20 @@ function renderComponentMock(slug: string) {
             return (
                 <div className="space-y-2 text-xs text-slate-600">
                     <div className="p-3 border border-slate-200 rounded bg-slate-900 text-slate-200 font-mono text-center">
-                        3D GLB / Gaussian Splat Viewport (Orbit, Zoom, W3C 3D Pin)
-                    </div>
-                    <div className="text-[11px] text-slate-500">Annotation #1: Rim fracture (x: 0.14, y: 0.82, z: -0.05)</div>
+                        {t("ui.components.presenters.template_preview_modal.3d_glb_gaussian_splat_viewport_orbit_zoom_", "3D GLB / Gaussian Splat Viewport (Orbit, Zoom, W3C 3D Pin)")}</div>
+                    <div className="text-[11px] text-slate-500">{t("ui.components.presenters.template_preview_modal.annotation_1_rim_fracture_x_0_14_y_0_82_z_", "Annotation #1: Rim fracture (x: 0.14, y: 0.82, z: -0.05)")}</div>
                 </div>
             );
         case 'ocr_transcription':
             return (
                 <div className="space-y-2">
                     <div className="flex gap-2 text-[11px]">
-                        <span className="px-2 py-0.5 bg-slate-100 rounded font-mono">Ink Boost</span>
-                        <span className="px-2 py-0.5 bg-slate-100 rounded font-mono">Line Numbers</span>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded font-mono">{t("ui.components.presenters.template_preview_modal.ink_boost", "Ink Boost")}</span>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded font-mono">{t("ui.components.presenters.template_preview_modal.line_numbers", "Line Numbers")}</span>
                     </div>
                     <div className="p-2.5 border border-slate-300 rounded bg-slate-50 font-mono text-xs text-slate-700 space-y-1">
-                        <div>1 | Received from the excavation at Ur...</div>
-                        <div>2 | Three bronze axe-heads, length 14.2 cm</div>
+                        <div>{t("ui.components.presenters.template_preview_modal.1_received_from_the_excavation_at_ur", "1 | Received from the excavation at Ur...")}</div>
+                        <div>{t("ui.components.presenters.template_preview_modal.2_three_bronze_axe_heads_length_14_2_cm", "2 | Three bronze axe-heads, length 14.2 cm")}</div>
                     </div>
                 </div>
             );
@@ -207,8 +205,7 @@ function renderComponentMock(slug: string) {
         default:
             return (
                 <div className="p-3 border border-slate-200 rounded bg-slate-50 text-xs text-slate-600">
-                    Interactive custom presenter stage with task media and submission controls.
-                </div>
+                    {t("ui.components.presenters.template_preview_modal.interactive_custom_presenter_stage_with_ta", "Interactive custom presenter stage with task media and submission controls.")}</div>
             );
     }
 }
@@ -266,7 +263,7 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                         <div className="flex items-center gap-2">
                             <h3 className="text-base font-bold text-[#192036]">{title}</h3>
                             <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
-                                {kind === 'component' ? 'React Component' : 'Adaptive Schema'}
+                                {kind === 'component' ? t("ui.pages.admin.templates.react_component", "React Component") : t("ui.pages.admin.templates.adaptive_schema", "Adaptive Schema")}
                             </span>
                         </div>
                         {desc && <p className="text-xs text-slate-500 mt-1">{desc}</p>}
@@ -275,7 +272,7 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                         type="button"
                         onClick={onClose}
                         className="text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer"
-                        aria-label="Close preview"
+                        aria-label={t("ui.components.presenters.template_preview_modal.close_preview", "Close preview")}
                     >
                         ✕
                     </button>
@@ -284,11 +281,10 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                 <div className="p-5 overflow-y-auto grid md:grid-cols-2 gap-5 bg-slate-50/50">
                     <div className="border border-slate-200 bg-white rounded-lg p-3 flex flex-col self-start">
                         <div className="text-[10px] font-mono uppercase text-slate-400 mb-2">
-                            Sample Task Media (Dummy Data)
-                        </div>
+                            {t("ui.components.presenters.template_preview_modal.sample_task_media_dummy_data", "Sample Task Media (Dummy Data)")}</div>
                         <div className="aspect-[4/3] rounded bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 p-4 text-center">
                             <span className="text-2xl mb-1">🖼️</span>
-                            <span className="text-xs font-medium">Sample Archival Item #1042</span>
+                            <span className="text-xs font-medium">{t("ui.components.presenters.template_preview_modal.sample_archival_item_1042", "Sample Archival Item #1042")}</span>
                             <span className="text-[11px] text-slate-400 mt-0.5">
                                 {manifest?.category ?? 'Heritage & Archives'}
                             </span>
@@ -332,7 +328,7 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-slate-500">No schema fields configured.</p>
+                            <p className="text-xs text-slate-500">{t("ui.components.presenters.template_preview_modal.no_schema_fields_configured", "No schema fields configured.")}</p>
                         )}
                     </div>
                 </div>
@@ -354,8 +350,7 @@ export default function TemplatePreviewModal({ slug, name, description, schema, 
                             }}
                             className="px-4 py-1.5 text-xs font-semibold bg-[#2c1f6d] text-white rounded hover:opacity-90 cursor-pointer"
                         >
-                            Use this template
-                        </button>
+                            {t("ui.components.presenters.template_preview_modal.use_this_template", "Use this template")}</button>
                     )}
                 </div>
             </div>

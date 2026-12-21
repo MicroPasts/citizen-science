@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import AdminSubNav from '../../Components/Admin/AdminSubNav';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ImportFileItem {
     name: string;
@@ -17,6 +18,7 @@ interface ProjectOption {
 }
 
 function UploadForm({ type, label }: { type: 'tasks' | 'task-runs' | 'mappings'; label: string }) {
+    const { t } = useTranslation();
     const form = useForm<{ file: File | null; type: string }>({ file: null, type });
     const input = useRef<HTMLInputElement>(null);
 
@@ -53,18 +55,19 @@ function UploadForm({ type, label }: { type: 'tasks' | 'task-runs' | 'mappings';
                 disabled={form.processing || !form.data.file}
                 className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
             >
-                {form.processing ? 'Uploading…' : label}
+                {form.processing ? t("ui.pages.admin.imports.uploading", "Uploading…") : label}
             </button>
         </form>
     );
 }
 
 function FileOptions({ files, legacyFiles }: { files: ImportFileItem[]; legacyFiles: ImportFileItem[] }) {
+    const { t } = useTranslation();
     return (
         <>
-            {files.map((f) => <option key={f.path} value={f.path}>{f.name} ({Math.round(f.size / 1024)} KB)</option>)}
+            {files.map((f) => <option key={f.path} value={f.path}>{f.name} ({Math.round(f.size / 1024)} {t("ui.pages.admin.imports.kb", "KB)")}</option>)}
             {legacyFiles.length > 0 && (
-                <optgroup label="Previously uploaded (unclassified)">
+                <optgroup label={t("ui.pages.admin.imports.previously_uploaded_unclassified", "Previously uploaded (unclassified)")}>
                     {legacyFiles.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}
                 </optgroup>
             )}
@@ -85,6 +88,7 @@ export default function Imports({
     mappingFiles: ImportFileItem[];
     projects: ProjectOption[];
 }) {
+    const { t } = useTranslation();
     const runForm = useForm({
         project_id: projects[0]?.id ? String(projects[0].id) : '',
         file: '',
@@ -111,27 +115,24 @@ export default function Imports({
             <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                        Admin Console
-                    </p>
-                    <h1 className="text-2xl font-bold text-[#192036]">Legacy Imports</h1>
+                        {t("ui.pages.admin.imports.admin_console", "Admin Console")}</p>
+                    <h1 className="text-2xl font-bold text-[#192036]">{t("ui.pages.admin.imports.legacy_imports", "Legacy Imports")}</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Upload task, task run, and mapping JSON files to import them into a project.
-                    </p>
+                        {t("ui.pages.admin.imports.upload_task_task_run_and_mapping_json_file", "Upload task, task run, and mapping JSON files to import them into a project.")}</p>
                 </div>
 
-                <UploadForm type="tasks" label="Upload Task JSON" />
+                <UploadForm type="tasks" label={t("ui.pages.admin.imports.upload_task_json", "Upload Task JSON")} />
 
                 {/* Run Import */}
                 <form
                     onSubmit={submitRun}
                     className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
                 >
-                    <h2 className="text-base font-bold text-[#192036]">Import Tasks</h2>
+                    <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.imports.import_tasks", "Import Tasks")}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Target Project
-                            </label>
+                                {t("ui.pages.admin.imports.target_project", "Target Project")}</label>
                             <select
                                 value={runForm.data.project_id}
                                 onChange={(e) => runForm.setData('project_id', e.target.value)}
@@ -148,15 +149,14 @@ export default function Imports({
 
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Task JSON File
-                            </label>
+                                {t("ui.pages.admin.imports.task_json_file", "Task JSON File")}</label>
                             <select
                                 value={runForm.data.file}
                                 onChange={(e) => runForm.setData('file', e.target.value)}
                                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                                 required
                             >
-                                <option value="">Select a file…</option>
+                                <option value="">{t("ui.pages.admin.imports.select_a_file", "Select a file…")}</option>
                                 <FileOptions files={taskFiles} legacyFiles={files} />
                             </select>
                             {runForm.errors.file && <p className="text-xs text-red-600">{runForm.errors.file}</p>}
@@ -164,22 +164,20 @@ export default function Imports({
 
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Imported Task State
-                            </label>
+                                {t("ui.pages.admin.imports.imported_task_state", "Imported Task State")}</label>
                             <select
                                 value={runForm.data.state}
                                 onChange={(e) => runForm.setData('state', e.target.value)}
                                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                             >
-                                <option value="ongoing">ongoing (available for contributions)</option>
-                                <option value="completed">completed</option>
+                                <option value="ongoing">{t("ui.pages.admin.imports.ongoing_available_for_contributions", "ongoing (available for contributions)")}</option>
+                                <option value="completed">{t("ui.pages.admin.imports.completed", "completed")}</option>
                             </select>
                         </div>
 
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Limit (0 = import all)
-                            </label>
+                                {t("ui.pages.admin.imports.limit_0_import_all", "Limit (0 = import all)")}</label>
                             <input
                                 type="number"
                                 min={0}
@@ -196,8 +194,7 @@ export default function Imports({
                             checked={runForm.data.truncate}
                             onChange={(e) => runForm.setData('truncate', e.target.checked)}
                         />
-                        Delete existing tasks on the target project before importing
-                    </label>
+                        {t("ui.pages.admin.imports.delete_existing_tasks_on_the_target_projec", "Delete existing tasks on the target project before importing")}</label>
 
                     <div className="flex justify-end">
                         <button
@@ -205,13 +202,13 @@ export default function Imports({
                             disabled={runForm.processing || !runForm.data.file || !runForm.data.project_id}
                             className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
-                            {runForm.processing ? 'Importing…' : 'Run Import'}
+                            {runForm.processing ? t("ui.pages.admin.imports.importing", "Importing…") : t("ui.pages.admin.imports.run_import", "Run Import")}
                         </button>
                     </div>
                 </form>
 
-                <UploadForm type="task-runs" label="Upload Task Run JSON" />
-                <UploadForm type="mappings" label="Upload Mapping JSON" />
+                <UploadForm type="task-runs" label={t("ui.pages.admin.imports.upload_task_run_json", "Upload Task Run JSON")} />
+                <UploadForm type="mappings" label={t("ui.pages.admin.imports.upload_mapping_json", "Upload Mapping JSON")} />
 
                 <form
                     onSubmit={(e) => {
@@ -220,14 +217,12 @@ export default function Imports({
                     }}
                     className="p-6 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4"
                 >
-                    <h2 className="text-base font-bold text-[#192036]">Import Task Runs</h2>
+                    <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.admin.imports.import_task_runs", "Import Task Runs")}</h2>
                     <p className="text-sm text-slate-500">
-                        Tasks must already exist. Contributors without an existing mapped user are imported anonymously. Tasks reaching their redundancy target are closed; consensus and QA are not changed.
-                    </p>
+                        {t("ui.pages.admin.imports.tasks_must_already_exist_contributors_with", "Tasks must already exist. Contributors without an existing mapped user are imported anonymously. Tasks reaching their redundancy target are closed; consensus and QA are not changed.")}</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <label className="block text-xs font-semibold text-slate-700">
-                            Target Project
-                            <select
+                            {t("ui.pages.admin.imports.target_project", "Target Project")}<select
                                 value={taskRunsForm.data.project_id}
                                 onChange={(e) => taskRunsForm.setData('project_id', e.target.value)}
                                 className="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
@@ -249,7 +244,7 @@ export default function Imports({
                                     className="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                                     required={field === 'file'}
                                 >
-                                    <option value="">{field === 'file' ? 'Select a file…' : 'None'}</option>
+                                    <option value="">{field === 'file' ? t("ui.pages.admin.imports.select_a_file", "Select a file…") : t("presenter.historic_photo_cataloguing.field.peopleVisible.option.None", "None")}</option>
                                     <FileOptions files={field === 'file' ? taskRunFiles : mappingFiles} legacyFiles={files} />
                                 </select>
                                 {taskRunsForm.errors[field] && <span className="text-red-600">{taskRunsForm.errors[field]}</span>}
@@ -263,7 +258,7 @@ export default function Imports({
                             disabled={taskRunsForm.processing || !taskRunsForm.data.file || !taskRunsForm.data.project_id}
                             className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#2c1f6d] text-white hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
-                            {taskRunsForm.processing ? 'Importing…' : 'Import Task Runs'}
+                            {taskRunsForm.processing ? t("ui.pages.admin.imports.importing", "Importing…") : t("ui.pages.admin.imports.import_task_runs", "Import Task Runs")}
                         </button>
                     </div>
                 </form>

@@ -21,7 +21,7 @@ export default function HeritageLayout({ children, brandName, user, flash, fullB
         <div className="min-h-screen flex flex-col bg-[var(--theme-bg)] text-[var(--theme-fg)]">
             <div className="bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] text-xs py-1.5 px-6">
                 <div className="max-w-6xl mx-auto flex justify-between">
-                    <span>Cultural Heritage &amp; Citizen Research Portal</span>
+                    <span>Cultural Heritage & Citizen Research Portal</span>
                     <span>Powered by MicroPasts CitSci</span>
                 </div>
             </div>

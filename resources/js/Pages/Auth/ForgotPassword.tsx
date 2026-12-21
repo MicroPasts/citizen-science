@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function ForgotPassword() {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({ email: '' });
 
     const submit = (e: React.FormEvent) => {
@@ -15,19 +17,16 @@ export default function ForgotPassword() {
             <div className="max-w-md mx-auto mt-10 p-6 bg-white border border-slate-200 shadow-xs space-y-5">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                        Account Recovery
-                    </p>
-                    <h1 className="text-2xl font-bold text-[#192036] mt-1">Reset your password</h1>
+                        {t("ui.pages.auth.forgot_password.account_recovery", "Account Recovery")}</p>
+                    <h1 className="text-2xl font-bold text-[#192036] mt-1">{t("ui.pages.auth.forgot_password.reset_your_password", "Reset your password")}</h1>
                     <p className="text-sm text-slate-600 mt-1">
-                        Enter your email address and we will send you a password reset link.
-                    </p>
+                        {t("ui.pages.auth.forgot_password.enter_your_email_address_and_we_will_send_", "Enter your email address and we will send you a password reset link.")}</p>
                 </div>
 
                 <form onSubmit={submit} className="space-y-4">
                     <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                            Email Address
-                        </label>
+                            {t("ui.pages.auth.forgot_password.email_address", "Email Address")}</label>
                         <input
                             type="email"
                             value={data.email}
@@ -43,15 +42,14 @@ export default function ForgotPassword() {
                         disabled={processing}
                         className="w-full py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                     >
-                        {processing ? 'Sending…' : 'Send Reset Link'}
+                        {processing ? t("ui.pages.auth.forgot_password.sending", "Sending…") : t("ui.pages.auth.forgot_password.send_reset_link", "Send Reset Link")}
                     </button>
                 </form>
 
                 <p className="text-xs text-center text-slate-500">
-                    Remembered your password?{' '}
+                    {t("ui.pages.auth.forgot_password.remembered_your_password", "Remembered your password?")}{' '}
                     <Link href="/login" className="font-semibold text-[#2c1f6d] hover:underline">
-                        Back to sign in
-                    </Link>
+                        {t("ui.pages.auth.forgot_password.back_to_sign_in", "Back to sign in")}</Link>
                 </p>
             </div>
         </AppLayout>

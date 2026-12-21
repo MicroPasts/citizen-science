@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { format, isValid, parse } from 'date-fns';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface Props {
     value: string;
@@ -22,6 +23,7 @@ function parseValue(v: string): Date | undefined {
 
 /** Tailwind-styled date (and optional time) picker; emits native-compatible strings. */
 export default function DatePicker({ value, onChange, includeTime, min, max, id, className }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const selected = parseValue(value);
@@ -123,16 +125,14 @@ export default function DatePicker({ value, onChange, includeTime, min, max, id,
                             }}
                             className="text-xs font-semibold text-slate-600 hover:text-red-600 underline cursor-pointer"
                         >
-                            Clear
-                        </button>
+                            {t("fields.common.clear", "Clear")}</button>
                         {includeTime && (
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
                                 className="px-3 py-1 text-xs font-semibold bg-indigo-600 text-white cursor-pointer"
                             >
-                                Done
-                            </button>
+                                {t("ui.pages.settings.security.done", "Done")}</button>
                         )}
                     </div>
                 </div>

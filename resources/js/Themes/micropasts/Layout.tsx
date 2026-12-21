@@ -25,7 +25,9 @@ export default function MicroPastsLayout({
     systemTheme,
     fullBleed = false,
 }: ThemeLayoutProps) {
-    const currentUrl = usePage().url;
+    const page = usePage<{ homeContent?: Record<string, string> }>();
+    const currentUrl = page.url;
+    const content = (key: string, fallback: string) => page.props.homeContent?.[key] ?? fallback;
     const { t } = useTranslation();
     const isHome = currentUrl === '/';
     const [menuOpen, setMenuOpen] = useState(false);
@@ -343,27 +345,27 @@ export default function MicroPastsLayout({
                     />
                     <div className="relative max-w-4xl mx-auto px-6 py-20 sm:py-28 text-center space-y-6">
                         <p className="text-xs sm:text-sm uppercase tracking-[0.22em] font-semibold text-white/85">
-                            Power high quality research
+                            {content('home.theme.hero.eyebrow', 'Power high quality research')}
                         </p>
                         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.12]">
-                            Help us fuel the research of museums and heritage institutions
+                            {content('home.theme.hero.title', 'Help us fuel the research of museums and heritage institutions')}
                         </h1>
                         <p className="text-lg sm:text-xl text-white/85 max-w-2xl mx-auto leading-relaxed">
-                            A collaborative open-source citizen science powered project, built on a partnership between volunteers and professionals.
+                            {content('home.theme.hero.description', 'A collaborative open-source citizen science powered project, built on a partnership between volunteers and professionals.')}
                         </p>
                         <div className="pt-4 flex flex-wrap justify-center gap-4">
                             <a
                                 href="/discover"
                                 className="px-7 py-3.5 rounded-xl font-semibold bg-[#f59e0b] text-[#0f172b] hover:bg-[#fcbb00] shadow-lg hover:shadow-xl transition"
                             >
-                                Explore Projects
+                                {content('home.theme.hero.explore_cta', 'Explore Projects')}
                             </a>
                             {(!user || user.can_create_projects) && (
                                 <Link
                                     href={user ? '/projects/create' : '/register'}
                                     className="px-7 py-3.5 rounded-xl font-semibold bg-white/12 backdrop-blur-xs border border-white/35 text-white hover:bg-white/20 shadow-lg hover:shadow-xl transition"
                                 >
-                                    Launch a Project
+                                    {content('home.theme.hero.launch_cta', 'Launch a Project')}
                                 </Link>
                             )}
                         </div>

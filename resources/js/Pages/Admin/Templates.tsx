@@ -33,33 +33,26 @@ export default function AdminTemplates({
                 <div className="p-6 sm:p-7 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-xs flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                            Template Auto-Discovery &amp; Governance
-                        </p>
+                            {tr("ui.pages.admin.templates.template_auto_discovery_and_governance", "Template Auto-Discovery & Governance")}</p>
                         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#192036] mt-0.5">
-                            Presenter Templates
-                        </h1>
+                            {tr("menu.admin_templates", "Presenter Templates")}</h1>
                         <p className="text-sm text-slate-600 mt-1">
-                            Drop any new <code>.json</code> manifest into{' '}
+                            {tr("ui.pages.admin.templates.drop_any_new", "Drop any new")}<code>{tr("ui.pages.admin.templates.json", ".json")}</code> {tr("ui.pages.admin.templates.manifest_into", "manifest into")}{' '}
                             <code className="text-xs bg-slate-100 px-1.5 py-0.5">
-                                resources/js/Presenters/templates/
-                            </code>{' '}
-                            to auto-discover it here, then enable or disable templates on a case-by-case basis.
-                        </p>
+                                {tr("ui.pages.admin.templates.resources_js_presenters_templates", "resources/js/Presenters/templates/")}</code>{' '}
+                            {tr("ui.pages.admin.templates.to_auto_discover_it_here_then_enable_or_di", "to auto-discover it here, then enable or disable templates on a case-by-case basis.")}</p>
                     </div>
                     <span className="px-3 py-1.5 text-xs font-mono bg-[#eef4f6] text-[#2c1f6d] border border-slate-200 font-bold">
-                        {enabledCount} / {templates.length} enabled
-                    </span>
+                        {enabledCount} / {templates.length} {tr("ui.pages.admin.templates.enabled", "enabled")}</span>
                 </div>
 
                 {/* Auto-Enable Policy Toggle */}
                 <div className="p-5 bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 className="text-sm font-bold text-[#192036]">
-                            Auto-Enable Newly Discovered Templates
-                        </h2>
+                            {tr("ui.pages.admin.templates.auto_enable_newly_discovered_templates", "Auto-Enable Newly Discovered Templates")}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            When turned off, newly added templates appear here as <strong>Disabled</strong> until an administrator explicitly enables them.
-                        </p>
+                            {tr("ui.pages.admin.templates.when_turned_off_newly_added_templates_appe", "When turned off, newly added templates appear here as")}<strong>{tr("admin.templates.disabled", "Disabled")}</strong> {tr("ui.pages.admin.templates.until_an_administrator_explicitly_enables_", "until an administrator explicitly enables them.")}</p>
                     </div>
                     <button
                         type="button"
@@ -76,7 +69,7 @@ export default function AdminTemplates({
                                 : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                         }`}
                     >
-                        {autoEnableNew ? 'Auto-Enable: ON' : 'Require Admin Approval'}
+                        {autoEnableNew ? tr("ui.pages.admin.templates.auto_enable_on", "Auto-Enable: ON") : tr("ui.pages.admin.templates.require_admin_approval", "Require Admin Approval")}
                     </button>
                 </div>
 
@@ -85,11 +78,11 @@ export default function AdminTemplates({
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                             <tr>
-                                <th className="py-3 px-4">Template</th>
-                                <th className="py-3 px-4">Category</th>
-                                <th className="py-3 px-4">Kind</th>
-                                <th className="py-3 px-4">Projects</th>
-                                <th className="py-3 px-4 text-right">Status</th>
+                                <th className="py-3 px-4">{tr("ui.pages.admin.templates.template", "Template")}</th>
+                                <th className="py-3 px-4">{tr("ui.pages.admin.templates.category", "Category")}</th>
+                                <th className="py-3 px-4">{tr("ui.pages.admin.templates.kind", "Kind")}</th>
+                                <th className="py-3 px-4">{tr("nav.projects", "Projects")}</th>
+                                <th className="py-3 px-4 text-right">{tr("admin.users.status", "Status")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -107,7 +100,7 @@ export default function AdminTemplates({
                                     </td>
                                     <td className="py-3.5 px-4">
                                         <span className="inline-block whitespace-nowrap px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
-                                            {t.kind === 'component' ? 'React Component' : 'Adaptive Schema'}
+                                            {t.kind === 'component' ? tr("ui.pages.admin.templates.react_component", "React Component") : tr("ui.pages.admin.templates.adaptive_schema", "Adaptive Schema")}
                                         </span>
                                     </td>
                                     <td className="py-3.5 px-4 font-mono text-xs text-slate-600">

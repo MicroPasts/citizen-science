@@ -20,6 +20,21 @@ export default defineConfig({
         react(),
     ],
     build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+                        return 'react-vendor';
+                    }
+                    if (id.includes('node_modules/@inertiajs')) {
+                        return 'inertia-vendor';
+                    }
+                    if (id.includes('node_modules/laravel-echo') || id.includes('node_modules/pusher-js')) {
+                        return 'realtime-vendor';
+                    }
+                },
+            },
+        },
         // 3D Gaussian Splat, IIIF, and Three.js viewer bundles are already lazy-loaded chunks
         chunkSizeWarningLimit: 3500,
     },

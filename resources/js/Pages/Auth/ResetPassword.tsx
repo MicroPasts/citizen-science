@@ -2,8 +2,10 @@ import React from 'react';
 import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import PasswordInput from '../../Components/PasswordInput';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function ResetPassword({ token, email }: { token: string; email: string }) {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({
         token,
         email,
@@ -21,16 +23,14 @@ export default function ResetPassword({ token, email }: { token: string; email: 
             <div className="max-w-md mx-auto mt-10 p-6 bg-white border border-slate-200 shadow-xs space-y-5">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                        Account Recovery
-                    </p>
-                    <h1 className="text-2xl font-bold text-[#192036] mt-1">Choose a new password</h1>
+                        {t("ui.pages.auth.forgot_password.account_recovery", "Account Recovery")}</p>
+                    <h1 className="text-2xl font-bold text-[#192036] mt-1">{t("ui.pages.auth.reset_password.choose_a_new_password", "Choose a new password")}</h1>
                 </div>
 
                 <form onSubmit={submit} className="space-y-4">
                     <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                            Email
-                        </label>
+                            {t("admin.users.email", "Email")}</label>
                         <input
                             type="email"
                             value={data.email}
@@ -42,8 +42,7 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                     </div>
                     <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                            New Password
-                        </label>
+                            {t("ui.pages.auth.reset_password.new_password", "New Password")}</label>
                         <PasswordInput
                             id="password"
                             name="password"
@@ -56,8 +55,7 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                     </div>
                     <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                            Confirm New Password
-                        </label>
+                            {t("ui.pages.auth.reset_password.confirm_new_password", "Confirm New Password")}</label>
                         <PasswordInput
                             id="password_confirmation"
                             name="password_confirmation"
@@ -72,7 +70,7 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                         disabled={processing}
                         className="w-full py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                     >
-                        {processing ? 'Resetting…' : 'Reset Password'}
+                        {processing ? t("ui.pages.auth.reset_password.resetting", "Resetting…") : t("ui.pages.auth.reset_password.reset_password", "Reset Password")}
                     </button>
                 </form>
             </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ShareCardProps {
     project: {
@@ -26,6 +27,7 @@ const CARD_MOCKUPS = [
 ];
 
 export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl }: ShareCardProps) {
+    const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const [downloadingPng, setDownloadingPng] = useState(false);
     const effectiveFeatureImage =
@@ -186,19 +188,7 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
     return (
         <AppLayout>
 
-            <style>{`
-                @media print {
-                    header, footer, nav, .print\\:hidden { display: none !important; }
-                    body { background: #ffffff !important; }
-                    main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-                    #printable-share-card {
-                        box-shadow: none !important;
-                        border: 2px solid #cbd5e1 !important;
-                        margin: 0 auto !important;
-                        page-break-inside: avoid;
-                    }
-                }
-            `}</style>
+            <style>{t("ui.pages.projects.share_card.media_print_header_footer_nav_print_hidden", "@media print { header, footer, nav, .print\\:hidden { display: none !important; } body { background: #ffffff !important; } main { padding: 0 !important; margin: 0 !important; max-width: none !important; } #printable-share-card { box-shadow: none !important; border: 2px solid #cbd5e1 !important; margin: 0 auto !important; page-break-inside: avoid; } }")}</style>
 
             <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
                 {/* Action Toolbar (hidden when printing) */}
@@ -208,8 +198,7 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                             href={`/projects/${project.short_name}/contribute`}
                             className="text-sm font-medium opacity-75 hover:opacity-100"
                         >
-                            ← Back to project
-                        </Link>
+                            {t("ui.pages.projects.share_card.back_to_project", "← Back to project")}</Link>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <button
@@ -217,29 +206,27 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                             onClick={copyLink}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-current/20 hover:bg-black/5 transition cursor-pointer"
                         >
-                            {copied ? '✓ Link Copied' : 'Copy Link'}
+                            {copied ? t("ui.pages.projects.share_card.link_copied", "✓ Link Copied") : t("ui.pages.admin.invites.copy_link", "Copy Link")}
                         </button>
                         <a
                             href={qrDownloadUrl}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-current/20 hover:bg-black/5 transition"
                         >
-                            Download QR (SVG)
-                        </a>
+                            {t("ui.pages.projects.share_card.download_qr_svg", "Download QR (SVG)")}</a>
                         <button
                             type="button"
                             onClick={downloadCardPng}
                             disabled={downloadingPng}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer"
                         >
-                            {downloadingPng ? 'Rendering…' : 'Download Card (PNG)'}
+                            {downloadingPng ? t("ui.pages.projects.share_card.rendering", "Rendering…") : t("ui.pages.projects.share_card.download_card_png", "Download Card (PNG)")}
                         </button>
                         <button
                             type="button"
                             onClick={() => window.print()}
                             className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--theme-accent,#2c1f6d)] text-white hover:opacity-90 transition cursor-pointer"
                         >
-                            Print / Save PDF
-                        </button>
+                            {t("ui.pages.projects.share_card.print_save_pdf", "Print / Save PDF")}</button>
                     </div>
                 </div>
 
@@ -267,8 +254,7 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                                     />
                                 )}
                                 <span className="text-xs font-bold uppercase tracking-widest text-indigo-600">
-                                    Citizen Science Project
-                                </span>
+                                    {t("ui.pages.projects.share_card.citizen_science_project", "Citizen Science Project")}</span>
                             </div>
 
                             <h1 className="text-3xl font-bold tracking-tight text-slate-950">
@@ -280,16 +266,15 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                                     ? plainDescription.length > 260
                                         ? `${plainDescription.slice(0, 257)}…`
                                         : plainDescription
-                                    : 'Scan the QR code to join and contribute to this open-heritage citizen science project.'}
+                                    : t("ui.pages.projects.share_card.scan_the_qr_code_to_join_and_contribute_to", "Scan the QR code to join and contribute to this open-heritage citizen science project.")}
                             </p>
 
                             <div className="pt-4 border-t border-slate-200 space-y-2">
                                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
                                     <span className="px-2.5 py-1 rounded-md bg-slate-100">
-                                        {project.tasks_count} tasks
-                                    </span>
+                                        {project.tasks_count} {t("ui.pages.classrooms.index.tasks", "tasks")}</span>
                                     <span className="px-2.5 py-1 rounded-md bg-slate-100">
-                                        License: {project.license}
+                                        {t("ui.pages.projects.create.license", "License:")}{project.license}
                                     </span>
                                 </div>
                                 <p className="text-xs font-mono text-[#2c1f6d] break-all">
@@ -304,11 +289,9 @@ export default function ShareCard({ project, contributeUrl, qrSvg, qrDownloadUrl
                                 dangerouslySetInnerHTML={{ __html: qrSvg }}
                             />
                             <p className="mt-3 text-sm font-bold text-slate-900">
-                                Scan to Contribute
-                            </p>
+                                {t("ui.pages.projects.share_card.scan_to_contribute", "Scan to Contribute")}</p>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Open with your phone camera
-                            </p>
+                                {t("ui.pages.projects.share_card.open_with_your_phone_camera", "Open with your phone camera")}</p>
                         </div>
                     </div>
                 </article>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface SiteSettingsProps {
     announcement_enabled?: boolean;
@@ -14,6 +15,7 @@ interface SiteSettingsProps {
 }
 
 export default function SiteBanners() {
+    const { t } = useTranslation();
     const { siteSettings, auth } = usePage<{
         siteSettings?: SiteSettingsProps;
         auth?: { user?: { is_admin?: boolean } | null };
@@ -59,18 +61,15 @@ export default function SiteBanners() {
                     <div className="max-w-7xl mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-sm sm:text-base">
                         <div className="flex items-center gap-3">
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold uppercase tracking-wider">
-                                Maintenance
-                            </span>
+                                {t("ui.components.site_banners.maintenance", "Maintenance")}</span>
                             <span className="font-medium">
-                                Maintenance Mode is active — non-admin visitors see the 503 maintenance screen.
-                            </span>
+                                {t("ui.components.site_banners.maintenance_mode_is_active_non_admin_visit", "Maintenance Mode is active — non-admin visitors see the 503 maintenance screen.")}</span>
                         </div>
                         <Link
                             href="/admin/site-settings"
                             className="px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-semibold transition"
                         >
-                            Manage Site Settings →
-                        </Link>
+                            {t("ui.components.site_banners.manage_site_settings", "Manage Site Settings →")}</Link>
                     </div>
                 </div>
             )}
@@ -84,19 +83,16 @@ export default function SiteBanners() {
                     <div className="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm">
                         <div className="flex items-center gap-3">
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider">
-                                Invite-Only
-                            </span>
+                                {t("ui.pages.admin.site_settings.invite_only", "Invite-Only")}</span>
                             <span className="font-medium">
-                                This site is currently in closed beta (invite-only mode).
-                            </span>
+                                {t("ui.components.site_banners.this_site_is_currently_in_closed_beta_invi", "This site is currently in closed beta (invite-only mode).")}</span>
                         </div>
                         {auth.user.is_admin && (
                             <Link
                                 href="/admin/invites"
                                 className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold transition"
                             >
-                                Manage Invites →
-                            </Link>
+                                {t("ui.components.site_banners.manage_invites", "Manage Invites →")}</Link>
                         )}
                     </div>
                 </div>
@@ -152,7 +148,7 @@ export default function SiteBanners() {
                             <button
                                 type="button"
                                 onClick={() => setDismissedAnnouncement(true)}
-                                aria-label="Dismiss announcement"
+                                aria-label={t("ui.components.site_banners.dismiss_announcement", "Dismiss announcement")}
                                 className="shrink-0 inline-flex items-center justify-center h-7 w-7 rounded-full opacity-75 hover:opacity-100 hover:bg-black/10 text-sm font-bold transition cursor-pointer"
                             >
                                 ✕

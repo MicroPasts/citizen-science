@@ -1,7 +1,4 @@
-import React from 'react';
-import CustomHtmlPresenter from './CustomHtmlPresenter';
-import AdaptiveFormPresenter from './AdaptiveFormPresenter';
-import ImageClassificationPresenter from './ImageClassificationPresenter';
+import React, { Suspense, lazy, useMemo } from 'react';
 import {
     DISCOVERED_TEMPLATES,
     PresenterField,
@@ -27,16 +24,23 @@ interface Props {
     presenterConfig?: PresenterConfig | null;
 }
 
-// Auto-discover all *Presenter.tsx components in this folder
-const presenterModules = import.meta.glob('./*Presenter.tsx', {
-    eager: true,
-    import: 'default',
-}) as Record<string, React.ComponentType<Record<string, unknown>>>;
+const presenterModules = import.meta.glob('./*Presenter.tsx');
+const componentLoaders = Object.fromEntries(
+    Object.entries(presenterModules).map(([path, loader]) => [
+        path.replace('./', '').replace(/\.tsx$/, ''),
+        loader,
+    ])
+);
+const CustomHtmlPresenter = lazy(() => import('./CustomHtmlPresenter'));
+const AdaptiveFormPresenter = lazy(() => import('./AdaptiveFormPresenter'));
+const ImageClassificationPresenter = lazy(() => import('./ImageClassificationPresenter'));
 
-const COMPONENT_MAP: Record<string, React.ComponentType<Record<string, unknown>>> = {};
-for (const [path, Comp] of Object.entries(presenterModules)) {
-    const name = path.replace('./', '').replace(/\.tsx$/, '');
-    COMPONENT_MAP[name] = Comp;
+function PresenterLoading() {
+    return (
+        <div className="p-8 text-center text-sm text-slate-500 bg-[var(--theme-surface)] border border-[var(--theme-border)]">
+            Loading presenter…
+        </div>
+    );
 }
 
 export default function PresenterRenderer({
@@ -46,10 +50,12 @@ export default function PresenterRenderer({
 }: Props) {
     if (presenterType === 'custom_html' && presenterConfig?.html) {
         return (
-            <CustomHtmlPresenter
-                projectShortName={projectShortName}
-                html={presenterConfig.html}
-            />
+            <Suspense fallback={<PresenterLoading />}>
+                <CustomHtmlPresenter
+                    projectShortName={projectShortName}
+                    html={presenterConfig.html}
+                />
+            </Suspense>
         );
     }
 
@@ -59,21 +65,31 @@ export default function PresenterRenderer({
     // Special case: ImageClassificationPresenter also receives defaultChoices
     if (template === 'image_classification') {
         return (
-            <ImageClassificationPresenter
-                projectShortName={projectShortName}
-                defaultChoices={
-                    presenterConfig?.choices && presenterConfig.choices.length > 0
-                        ? presenterConfig.choices
-                        : undefined
-                }
-            />
+            <Suspense fallback={<PresenterLoading />}>
+                <ImageClassificationPresenter
+                    projectShortName={projectShortName}
+                    defaultChoices={
+                        presenterConfig?.choices && presenterConfig.choices.length > 0
+                            ? presenterConfig.choices
+                            : undefined
+                    }
+                />
+            </Suspense>
         );
     }
 
     // Dedicated auto-discovered React Presenter Component
-    if (manifest?.kind === 'component' && manifest.component && COMPONENT_MAP[manifest.component]) {
-        const Comp = COMPONENT_MAP[manifest.component];
-        return <Comp projectShortName={projectShortName} presenterConfig={presenterConfig} />;
+    const loader = manifest?.component ? componentLoaders[manifest.component] : undefined;
+    const Component = useMemo(
+        () => loader ? lazy(loader as () => Promise<{ default: React.ComponentType<Record<string, unknown>> }>) : null,
+        [loader]
+    );
+    if (manifest?.kind === 'component' && Component) {
+        return (
+            <Suspense fallback={<PresenterLoading />}>
+                <Component projectShortName={projectShortName} presenterConfig={presenterConfig} />
+            </Suspense>
+        );
     }
 
     // Adaptive JSON-Schema Presenter
@@ -84,12 +100,14 @@ export default function PresenterRenderer({
             : (preset?.fields ?? []);
 
     return (
-        <AdaptiveFormPresenter
-            projectShortName={projectShortName}
-            title={presenterConfig?.template_name || preset?.label || manifest?.label || 'Task'}
-            defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
-            schema={schema}
-            i18nKey={template}
-        />
+        <Suspense fallback={<PresenterLoading />}>
+            <AdaptiveFormPresenter
+                projectShortName={projectShortName}
+                title={presenterConfig?.template_name || preset?.label || manifest?.label || 'Task'}
+                defaultQuestion={presenterConfig?.question || preset?.question || 'Complete the fields below'}
+                schema={schema}
+                i18nKey={template}
+            />
+        </Suspense>
     );
 }

@@ -53,7 +53,7 @@ export default function Pagination({ links, from, to, total, lastPage }: Props) 
                     const label = link.label
                         .replace(/&laquo;\s*/g, '← ')
                         .replace(/\s*&raquo;/g, ' →')
-                        .replace(/&amp;/g, '&');
+                        .replace(/&amp;/g, '&')
 
                     if (!link.url) {
                         return (
