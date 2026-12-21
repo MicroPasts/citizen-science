@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from 'react';
+import TaskDisplayBlocks from '../Presenters/TaskDisplayBlocks';
 
 export type DisplayBlockType = 'image' | 'iiif' | 'model3d' | 'audio' | 'video' | 'title' | 'text' | 'field' | 'link';
 export interface DisplayBlock {
@@ -41,14 +42,18 @@ export function useReportTaskInfo() {
     return useContext(TaskInfoReporterContext);
 }
 
-/** Title + extra fields panel, used for presenters that don't render the display config themselves. */
+/** Blocks panel, used for presenters that don't render the display config themselves. */
 export function TaskDisplayPanel({ info, display }: { info: unknown; display?: TaskDisplayConfig }) {
-    if (!display || !info) return null;
-    const fromBlocks = (display.blocks ?? []).filter((b) => b.type === 'title' || b.type === 'field');
-    const title = fromBlocks.length ? pickInfo(info, fromBlocks.find((b) => b.type === 'title')?.key) : pickInfo(info, display.title_field);
-    const extras = (fromBlocks.length
-        ? fromBlocks.filter((b) => b.type === 'field').map((b) => ({ key: b.key, label: b.label }))
-        : display.extra_fields ?? [])
+    if (!display || !info || typeof info !== 'object') return null;
+    if (display.blocks && display.blocks.length > 0) {
+        return (
+            <div className="mb-4 p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] space-y-3">
+                <TaskDisplayBlocks blocks={display.blocks} info={info as Record<string, unknown>} taskId={0} />
+            </div>
+        );
+    }
+    const title = pickInfo(info, display.title_field);
+    const extras = (display.extra_fields ?? [])
         .map((f) => ({ label: f.label || f.key, value: pickInfo(info, f.key) }))
         .filter((f) => f.value !== undefined);
     if (!title && extras.length === 0) return null;

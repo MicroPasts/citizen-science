@@ -38,19 +38,19 @@ return [
     'github' => [
         'client_id' => env('GITHUB_CLIENT_ID'),
         'client_secret' => env('GITHUB_CLIENT_SECRET'),
-        'redirect' => env('GITHUB_REDIRECT_URI', env('APP_URL', 'http://localhost:8080') . '/auth/github/callback'),
+        'redirect' => env('GITHUB_REDIRECT_URI', env('APP_URL', 'http://localhost:8080').'/auth/github/callback'),
     ],
 
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL', 'http://localhost:8080') . '/auth/google/callback'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL', 'http://localhost:8080').'/auth/google/callback'),
     ],
 
     'azure' => [
         'client_id' => env('AZURE_CLIENT_ID'),
         'client_secret' => env('AZURE_CLIENT_SECRET'),
-        'redirect' => env('AZURE_REDIRECT_URI', env('APP_URL', 'http://localhost:8080') . '/auth/azure/callback'),
+        'redirect' => env('AZURE_REDIRECT_URI', env('APP_URL', 'http://localhost:8080').'/auth/azure/callback'),
         'tenant' => env('AZURE_TENANT_ID', 'common'),
     ],
 

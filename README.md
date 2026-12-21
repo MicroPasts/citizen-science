@@ -390,7 +390,7 @@ Schema-based presenters (visually editable in **Manage → Presenter Studio**) s
 
 **Reusable owner templates**: In **Manage → Presenter Studio**, choose **Start a new adaptive template**, add fields and configure the question, then enter a name and an existing badge category under **Save as a reusable adaptive template**. Select the saved template and click **Save Presenter** to apply it. Saved templates remain private to the creator (excluded from the public catalogue), and project-specific edits never mutate the saved template or historical badge snapshots.
 
-**Visual Source Panel editor**: In **Manage → Presenter Studio → Source Panel (visual)**, project owners can map fields from each task's `info` JSON (including nested dotted paths such as `meta.title` or `creators.0.name`) to ordered left-column display blocks: **Image**, **IIIF viewer**, **3D viewer**, **Audio player**, **Video player**, **Title**, **Text block**, **Label + value**, and **Link**, plus a per-task **Question override**, with a full-width live preview below using sample tasks.
+**Visual Source Panel editor**: In **Manage → Presenter Studio → Source Panel (visual)**, project owners can map fields from each task's `info` JSON (including nested dotted paths such as `meta.title` or `creators.0.name`) to ordered left-column display blocks: **Image**, **IIIF viewer**, **3D viewer** (via `@micropasts/glb-model-viewer`), **Audio player**, **Video player**, **Title**, **Text block**, **Label + value**, and **Link**, plus a per-task **Question override**, with drag-and-drop (or ↑ / ↓) reordering and a full-width live preview below using sample tasks. Configured blocks also render for dedicated React presenters.
 
 ### Creating a New Presenter Template
 
@@ -565,7 +565,7 @@ Background work runs across **three isolated Horizon supervisors** (`config/hori
 | Queue | Job Timeout | Job Class | Purpose |
 | :--- | :--- | :--- | :--- |
 | `critical` | `90s` | `EvaluateTaskConsensusJob` | Checks replication target, runs consensus, retires tasks, triggers next stage, and dispatches progress/search sync. |
-| `critical` | `120s` | `ReduceTaskConsensus` | Runs Tier-1 PostGIS `ST_ClusterDBSCAN` and Tier-2 Python sidecar/local text reduction; writes consensus `Result` and `Annotation`. *(Horizon `supervisor-critical` defaults to `90s`.)* |
+| `critical` | `120s` | `ReduceTaskConsensus` | Runs Tier-1 PostGIS `ST_ClusterDBSCAN` and Tier-2 Python sidecar/local text reduction; writes consensus `Result` and `Annotation`. *(Horizon `supervisor-critical` timeout is `120s`.)* |
 | `critical` | `30s` | `BroadcastCampaignProgressJob` | Broadcasts lightweight state deltas over Reverb (`CampaignProgressUpdated`). |
 | `critical` | `30s` | `RefreshProjectStatistics` | Coalesces per-project dashboard refreshes (~5s window) and notifies clients. |
 | `default` | `300s` | `IngestProjectSourceJob` | Parses CSV/JSON-LD, IIIF Manifests, or legacy exports into `Task` rows with licence flags. |
@@ -899,8 +899,66 @@ php artisan up
 
 ---
 
+## Enterprise Hardening & Verification
+
+### Observability, Health & CI Gates
+
+- **Deep Readiness Probe (`GET /health/ready`)**: Implemented in `App\Http\Controllers\HealthController@ready`, verifying live database (`SELECT 1`) and cache connectivity. Returns `200` (`status: ok`) when healthy or `503` (`status: degraded`) on failure, bypassing maintenance/invite-only/setup middleware for orchestrator and load-balancer probes.
+- **Request Correlation IDs**: `App\Http\Middleware\RequestId` reads or generates an `X-Request-Id` UUID for every request, attaches it to `Log::withContext(['request_id' => ...])`, and echoes `X-Request-Id` on every response.
+- **Structured JSON Logging**: A `json` log channel in `config/logging.php` (Monolog `JsonFormatter` on `php://stderr`) enables containerized log shipping (`LOG_CHANNEL=json`) with automatic `request_id` correlation.
+- **CI Quality & Security Gates**: `.github/workflows/ci.yml` enforces `./vendor/bin/pint --test`, `composer audit --no-dev`, `npm audit --omit=dev --audit-level=high`, TypeScript typechecking, API-doc/install-guide tests, PHPUnit, and Playwright E2E smoke tests.
+- **Static Analysis**: `phpstan.neon` is configured at level 5 for `app/` and `routes/`.
+
+### Running All Enterprise Tests & Checks
+
+```bash
+# 1. Code style & static analysis
+./vendor/bin/pint --test
+./vendor/bin/phpstan analyse   # requires: composer require --dev larastan/larastan
+
+# 2. Dependency security audits
+composer audit --no-dev
+npm audit --omit=dev --audit-level=high
+
+# 3. Frontend typecheck, build & JS unit tests
+npm run typecheck
+npm run test:install-guide
+npm run test:api-docs
+npm run test:georeference
+
+# 4. Backend PHPUnit suite (with in-memory cache/session/queue if Redis is not running locally)
+CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync TELESCOPE_ENABLED=false php artisan test
+
+# 5. End-to-end Playwright smoke suite (requires running app server)
+npm run test:e2e
+```
+
+---
+
 ## License & Development
 
 MicroPasts CitSci is open-source software licensed under the [MIT License](LICENSE.md).
 
 This project was developed through a collaborative workflow combining human software engineering with AI coding assistants—specifically Google Antigravity and GitHub Copilot (with Antigravity and Claude prompts included where used). All architectural decisions, data integrations, testing, and final code reviews were performed by the human maintainer(s).
+
+
+## Enterprise & API Governance
+
+- **Static Analysis (Larastan):** PHPStan/Larastan (level 5) is enforced in CI via `./vendor/bin/phpstan analyse --memory-limit=1G` using [phpstan.neon](phpstan.neon) and [phpstan-baseline.neon](phpstan-baseline.neon).
+- **Health & Readiness Probes:**
+  - `GET /up` — lightweight application liveness probe.
+  - `GET /health/ready` — readiness probe verifying database and cache/Redis connectivity.
+- **Request Correlation:** `App\Http\Middleware\RequestId` attaches `X-Request-Id` to every request/response and injects `request_id` into `Log::withContext(...)`.
+- **Idempotency Keys:** `App\Http\Middleware\IdempotencyKey` caches non-5xx responses for `POST`/`PUT`/`PATCH`/`DELETE` API requests carrying an `Idempotency-Key` header (24h TTL) and replays them with `X-Idempotency-Replayed: true`.
+- **Webhook Deliveries, Signing & Dead-Letter Replay:**
+  - `App\Services\WebhookDispatcher` and `App\Jobs\DeliverWebhookJob` sign payloads with HMAC-SHA256 (`X-Webhook-Signature-256`), log every attempt in `webhook_deliveries`, retry with exponential backoff (up to 5 attempts), and transition exhausted deliveries to `dead_letter`.
+  - Authenticated project owners/admins can inspect deliveries (`GET /api/v1/projects/{project}/webhook-deliveries?status=dead_letter`) and replay failed/dead-lettered deliveries (`POST /api/v1/projects/{project}/webhook-deliveries/{delivery}/replay`).
+
+### Install & Upgrade Impact
+
+- **Fresh installs:** No new environment variables or manual steps are required. `php artisan migrate --force` creates the `webhook_deliveries` table automatically, and `larastan/larastan` is a `require-dev` dependency (excluded in production `--no-dev` installs).
+- **Upgrading existing instances:**
+  1. Run `php artisan migrate --force` (additive `webhook_deliveries` table only; existing `webhooks` rows are untouched).
+  2. Run `php artisan optimize:clear` (or re-run `config:cache` and `route:cache`) to pick up the `IdempotencyKey` middleware and new webhook-delivery routes.
+  3. Ensure your queue worker / Horizon is running to process `DeliverWebhookJob` deliveries and retries.
+  4. **Zero breaking changes:** `Idempotency-Key` is opt-in per request.

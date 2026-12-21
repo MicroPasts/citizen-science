@@ -4,6 +4,8 @@ use App\Http\Middleware\CheckInviteOnlyMode;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureInstanceInstalled;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IdempotencyKey;
+use App\Http\Middleware\RequestId;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleApiV1;
@@ -22,9 +24,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(RequestId::class);
         $middleware->prepend(SecurityHeaders::class);
         $middleware->trustProxies(at: '*');
         $middleware->statefulApi();
+        $middleware->api(append: [
+            IdempotencyKey::class,
+        ]);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ThrottleApiV1::class);
         $middleware->web(append: [
             EnsureInstanceInstalled::class,

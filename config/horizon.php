@@ -58,7 +58,7 @@ return [
             'maxJobs' => 0,
             'memory' => 256,
             'tries' => 3,
-            'timeout' => 90,
+            'timeout' => 120,
             'nice' => 0,
         ],
         'supervisor-default' => [

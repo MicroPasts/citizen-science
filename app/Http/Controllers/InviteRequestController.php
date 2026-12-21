@@ -23,9 +23,9 @@ class InviteRequestController extends Controller
                 '',
                 "Name: {$validated['name']}",
                 "Email: {$validated['email']}",
-                'Reason / Affiliation: ' . ($validated['reason'] ?: '—'),
+                'Reason / Affiliation: '.($validated['reason'] ?: '—'),
                 '',
-                'Generate an invite at: ' . route('admin.invites.index'),
+                'Generate an invite at: '.route('admin.invites.index'),
             ]);
 
             Mail::raw($body, function ($message) use ($adminEmail, $validated) {

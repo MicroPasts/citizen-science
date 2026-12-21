@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Project;
-use App\Models\ProjectSurvey;
 use App\Models\Task;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -22,7 +21,7 @@ class ProjectSurveyTest extends TestCase
         $project = Project::create([
             'owner_id' => $owner->id,
             'name' => 'Survey Test Project',
-            'short_name' => 'survey-test-' . uniqid(),
+            'short_name' => 'survey-test-'.uniqid(),
             'published' => true,
             'visibility' => 'public',
             'n_answers_default' => 3,

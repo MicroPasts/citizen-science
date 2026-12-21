@@ -26,6 +26,7 @@ const TYPES: { value: DisplayBlockType; label: string; hint: string }[] = [
 
 export default function TaskDisplayEditor({ infoKeys, samples = [], question = '', schema = [], value, onChange }: Props) {
     const [sampleIdx, setSampleIdx] = React.useState(0);
+    const [dragIdx, setDragIdx] = React.useState<number | null>(null);
     const sample = samples[sampleIdx] ?? {};
     const keys = Object.keys(infoKeys);
     const blocks = value.blocks ?? [];
@@ -53,7 +54,23 @@ export default function TaskDisplayEditor({ infoKeys, samples = [], question = '
             ) : (
                 <>
                     {blocks.map((b, i) => (
-                        <div key={i} className="flex flex-wrap gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <div
+                            key={i}
+                            draggable
+                            onDragStart={() => setDragIdx(i)}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={() => {
+                                if (dragIdx === null || dragIdx === i) return;
+                                const next = [...blocks];
+                                const [moved] = next.splice(dragIdx, 1);
+                                next.splice(i, 0, moved);
+                                setDragIdx(null);
+                                setBlocks(next);
+                            }}
+                            onDragEnd={() => setDragIdx(null)}
+                            className={`flex flex-wrap gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200 ${dragIdx === i ? 'opacity-50' : ''}`}
+                        >
+                            <span className="text-slate-400 cursor-grab select-none px-1" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
                             <select className={`${inputClass} !w-36`} value={b.type} onChange={(e) => update(i, { type: e.target.value as DisplayBlockType, key: guess(e.target.value as DisplayBlockType) })}>
                                 {TYPES.map((t) => (
                                     <option key={t.value} value={t.value} title={t.hint}>{t.label}</option>
@@ -65,7 +82,12 @@ export default function TaskDisplayEditor({ infoKeys, samples = [], question = '
                                 ))}
                             </select>
                             {(b.type === 'field' || b.type === 'link' || b.type === 'image' || b.type === 'model3d' || b.type === 'audio' || b.type === 'video') && (
-                                <input className={`${inputClass} !w-36`} placeholder="Label" value={b.label ?? ''} onChange={(e) => update(i, { label: e.target.value })} />
+                                <input
+                                    className={`${inputClass} !w-44`}
+                                    placeholder={b.type === 'link' ? 'Link text (e.g. View on Flickr)' : 'Label'}
+                                    value={b.label ?? ''}
+                                    onChange={(e) => update(i, { label: e.target.value })}
+                                />
                             )}
                             <button type="button" className="text-xs px-1 cursor-pointer" onClick={() => move(i, -1)} aria-label="Move up">↑</button>
                             <button type="button" className="text-xs px-1 cursor-pointer" onClick={() => move(i, 1)} aria-label="Move down">↓</button>

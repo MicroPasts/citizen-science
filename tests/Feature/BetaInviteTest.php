@@ -119,7 +119,7 @@ class BetaInviteTest extends TestCase
         foreach (['REVOKED123', 'EXPIRED123'] as $code) {
             $response = $this->post('/register', [
                 'name' => 'Tester',
-                'email' => strtolower($code) . '@example.com',
+                'email' => strtolower($code).'@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
                 'invite_code' => $code,

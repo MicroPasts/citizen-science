@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import IiifMinimalViewer from './IiifMinimalViewer';
 import ZoomableImageViewer from '../Components/ZoomableImageViewer';
 import { pickInfo, type DisplayBlock } from '../sdk/taskDisplay';
 
 const safeUrl = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : undefined);
+
+const LazyModelViewer = lazy(async () => {
+    const [, mod] = await Promise.all([
+        import('@micropasts/glb-model-viewer/style.css?inline'),
+        import('@micropasts/glb-model-viewer'),
+    ]);
+    return { default: mod.ModelViewer };
+});
 
 /** Renders the configured left-column blocks, in order. */
 export default function TaskDisplayBlocks({
@@ -31,14 +39,19 @@ export default function TaskDisplayBlocks({
                 const url = safeUrl(v) ?? (v.startsWith('/') ? v : undefined);
                 if (!url) return null;
                 return (
-                    <div key={i} className="rounded-xl border border-slate-200 bg-slate-950 text-white p-3 space-y-2">
-                        <div className="flex items-center justify-between text-xs text-slate-300">
-                            <span className="font-semibold">{b.label || '3D Model'}</span>
-                            <a href={url} target="_blank" rel="noreferrer" className="underline">Open asset</a>
-                        </div>
-                        <div className="h-56 rounded-lg bg-slate-900 flex items-center justify-center text-xs text-slate-400 px-3 text-center break-all">
-                            3D Viewer ({url})
-                        </div>
+                    <div key={i} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-950">
+                        <Suspense fallback={<div className="h-56 flex items-center justify-center text-xs text-slate-400">Loading 3D viewer…</div>}>
+                            <LazyModelViewer
+                                modelUrl={url}
+                                title={b.label || `Task #${taskId}`}
+                                showHeader={Boolean(b.label)}
+                                showThemeToggle={false}
+                                enableExport={false}
+                                enableDeepLink={false}
+                                showAnnotationTour={false}
+                                showAnnotations={false}
+                            />
+                        </Suspense>
                     </div>
                 );
             }
@@ -71,8 +84,15 @@ export default function TaskDisplayBlocks({
             case 'link': {
                 const url = safeUrl(v);
                 return url ? (
-                    <a key={i} className="block text-sm underline" href={url} target="_blank" rel="noreferrer">
-                        {b.label || url}
+                    <a
+                        key={i}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--theme-accent)] underline hover:opacity-80"
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        <span>{b.label || 'Open link'}</span>
+                        <span aria-hidden="true">↗</span>
                     </a>
                 ) : null;
             }

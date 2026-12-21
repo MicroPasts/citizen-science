@@ -1,0 +1,1261 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Console/Commands/BackupDatabase.php
+
+		-
+			message: '#^Anonymous function has an unused use \$dispatched\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Anonymous function has an unused use \$failed\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Anonymous function has an unused use \$http\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Call to function is_string\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Offset ''iiif_change…'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between \*NEVER\* and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Console/Commands/HarvestIiifChangeDiscoveryCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legacy_source_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stage_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Call to function is_string\(\) with ''image_classification'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Offset ''template'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_values contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Console/Commands/ImportPybossaTaskRunsCommand.php
+
+		-
+			message: '#^Anonymous function has an unused use \$dispatched\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Offset ''museum_connector'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Console/Commands/SyncMuseumDeltasCommand.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Http/Controllers/AdminApiUsageExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Offset ''invite_only_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Offset ''invite_only_message'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BetaInvite\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/AdminInviteController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Cannot call method toDateTimeString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AuditLog\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AdminUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ProjectController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$info\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Api/ProjectController.php
+
+		-
+			message: '#^Cannot unset offset ''honeypots'' on array\{\}\|string\.$#'
+			identifier: unset.offset
+			count: 1
+			path: app/Http/Controllers/Api/ProjectController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/ProjectController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/TaskCommentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$gold_payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^Offset ''schema'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^Variable \$schema in empty\(\) is never defined\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Http/Controllers/Api/TaskRunController.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Offset ''invite_only_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Offset ''invite_only_message'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/BadgeController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:translated\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/BadgeController.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/BadgeController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BadgeAssertion\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/BadgeController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$avatar_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:sortByDesc\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/ClassroomController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Project\:\:\$completed_tasks_count\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:translated\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BadgeAssertion\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Project\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>leaderboard_opt_in" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/CommunityController.php
+
+		-
+			message: '#^Left side of && is always false\.$#'
+			identifier: booleanAnd.leftAlwaysFalse
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Offset ''invite_only_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Offset ''invite_only_message'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DiscoverController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:toArray\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DiscoverController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectBadgeController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$finish_time\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$info\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$n_answers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$priority_0\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$task_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$enabled\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$intro_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$milestones\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$questions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ProjectSurveyResponse\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>questions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/ProjectSurveyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$info\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 3
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Cannot unset offset ''honeypots'' on array\{\}\|string\.$#'
+			identifier: unset.offset
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Offset ''template'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, info\: string\|null, submissions\: Illuminate\\Support\\Collection\<int, array\{id\: int, info\: string\|null\}\>, qaApproved\: bool, consensus\: mixed\}, Closure\(App\\Models\\Task\)\: array\{id\: int\<0, max\>, info\: string\|null, submissions\: Illuminate\\Support\\Collection\<int, array\{id\: int, info\: string\|null\}\>, qaApproved\: bool, consensus\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, info\: string\|null\}, Closure\(App\\Models\\TaskRun\)\: array\{id\: int\<0, max\>, info\: string\|null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and non\-falsy\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/ProjectWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$info\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_honeypot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$schema_hash\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$template_category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Offset ''schema'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Offset ''version'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: App\\Models\\Task, Closure\(App\\Models\\Task\)\: App\\Models\\Task given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>reliabilities" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/QaReviewController.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/SocialAuthController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SocialAuthController\:\:redirect\(\) should return Illuminate\\Http\\RedirectResponse but returns Symfony\\Component\\HttpFoundation\\RedirectResponse\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/SocialAuthController.php
+
+		-
+			message: '#^Offset ''invite_only_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/SocialAuthController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Http/Controllers/SupportWebhookController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Http/Controllers/TwoFactorController.php
+
+		-
+			message: '#^Cannot call method toDateTimeString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/TwoFactorController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:translated\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BadgeAssertion\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>icon" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/VolunteerProfileController.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Http/Middleware/CheckInviteOnlyMode.php
+
+		-
+			message: '#^Offset ''invite_only_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Middleware/CheckInviteOnlyMode.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Middleware/CheckInviteOnlyMode.php
+
+		-
+			message: '#^Offset ''maintenance_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Middleware/CheckMaintenanceMode.php
+
+		-
+			message: '#^Offset ''maintenance_message'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Middleware/CheckMaintenanceMode.php
+
+		-
+			message: '#^Offset ''dir'' on array\{code\: string, name\: string, native\: string, dir\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Middleware/HandleInertiaRequests.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>locale" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Middleware/SetLocale.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: app/Importers/IiifManifestImporter.php
+
+		-
+			message: '#^Call to function array_is_list\(\) with array\<string, mixed\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Importers/LinkedArtImporter.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Importers/LinkedArtImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchAic\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchCleveland\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchCustom\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchEuropeana\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchMet\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchRijksmuseum\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchScienceMuseum\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchSmithsonian\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Method App\\Importers\\MuseumApiImporter\:\:fetchVna\(\) never assigns null to &\$count so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Importers/MuseumApiImporter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProjectStage\:\:\$sequence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/EvaluateTaskConsensusJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:broadcastTaskCountsChanged\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Jobs/EvaluateTaskConsensusJob.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Offset ''gemini_htr'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Offset ''gemini_vision_tags'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Offset ''pre_enrichment'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Offset ''webhook_url'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: app/Jobs/ImportNhlePage.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between resource\|null and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Jobs/ImportTasksFromCsv.php
+
+		-
+			message: '#^Match arm comparison between ''doc'' and ''doc'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Jobs/ImportTasksFromGoogle.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:broadcastTaskCountsChanged\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Jobs/IngestIiifResourceJob.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Jobs/IngestProjectSourceJob.php
+
+		-
+			message: '#^Offset ''license'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/IngestProjectSourceJob.php
+
+		-
+			message: '#^Offset ''canvas_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ReduceTaskConsensus.php
+
+		-
+			message: '#^Offset ''image_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Jobs/ReduceTaskConsensus.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$info\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/RunPreEnrichmentJob.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Jobs/RunPreEnrichmentJob.php
+
+		-
+			message: '#^Comparison operation "\>\=" between 0 and 3 is always false\.$#'
+			identifier: greaterOrEqual.alwaysFalse
+			count: 1
+			path: app/Jobs/RunPreEnrichmentJob.php
+
+		-
+			message: '#^Offset ''pre_enrichment…'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/RunPreEnrichmentJob.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Offset ''gemini_htr'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Offset ''gemini_vision_tags'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Offset ''pre_enrichment'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Offset ''webhook_url'' on array\{\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: app/Jobs/RunTaskImporter.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$taskCalibration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ScoreCalibrationRun.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Jobs/ScoreCalibrationRun.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Jobs/ScoreCalibrationRun.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Jobs/ScoreCalibrationRun.php
+
+		-
+			message: '#^Parameter \#2 \$importerClass of job class App\\Jobs\\RunTaskImporter constructor expects class\-string\<App\\Importers\\TaskImporter\> in App\\Jobs\\RunTaskImporter\:\:dispatchSync\(\), string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/SyncMuseumConnectorDeltaJob.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\Project and ''searchable'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Jobs/SyncSearchIndexJob.php
+
+		-
+			message: '#^Call to function is_string\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Models/Badge.php
+
+		-
+			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Badge.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/BadgeAssertion.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/BadgeAssertion.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/BadgeAssertion.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/BetaInvite.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: app/Models/Project.php
+
+		-
+			message: '#^Offset ''template'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Project.php
+
+		-
+			message: '#^Offset mixed on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/Project.php
+
+		-
+			message: '#^Offset string on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/Project.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 4
+			path: app/Models/Project.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Models/Project.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Project.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$short_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OpenBadgesService.php
+
+		-
+			message: '#^Parameter \#3 \$project of method App\\Services\\OpenBadgesService\:\:awardBadge\(\) expects App\\Models\\Project\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/OpenBadgesService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Services/PresenterTemplateRegistry.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/PublicHttpClient.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/SiteContentService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Services/SiteSettingsService.php
+
+		-
+			message: '#^Offset ''maintenance_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SiteSettingsService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Cache\\Lock\:\:isOwnedByCurrentProcess\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/TaskClaimService.php
+
+		-
+			message: '#^Call to function is_string\(\) with ''image_classification'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Method App\\Services\\TaskScheduler\:\:claimSelectedTask\(\) should return App\\Models\\Task\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Method App\\Services\\TaskScheduler\:\:nextTask\(\) should return App\\Models\\Task\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Offset ''canvas_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Offset ''image_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Offset ''template'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Parameter \#1 \$task of method App\\Services\\TaskClaimService\:\:acquire\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''ongoing'' and ''completed'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/TaskScheduler.php
+
+		-
+			message: '#^Call to function abort_unless\(\) with false and 404 will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: routes/web.php
+
+		-
+			message: '#^Offset ''support_enabled'' on array\{announcement_enabled\: bool, announcement_message\: string, announcement_level\: string, maintenance_enabled\: bool, maintenance_message\: string, beta_enabled\: bool, beta_label\: string, beta_message\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: routes/web.php

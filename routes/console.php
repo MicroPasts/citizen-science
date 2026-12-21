@@ -1,9 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-
 
 // Critical queue / high-frequency operational guardrails
 Schedule::command('citsci:reclaim-task-leases')

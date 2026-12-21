@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\TaskRunController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\ProjectSurveyController;
+use App\Http\Controllers\WebhookDeliveryController;
 use App\Http\Middleware\ThrottleApiV1;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,8 @@ Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
     Route::get('/openbadges/assertions/{uuid}.json', [OpenBadgesController::class, 'assertion']);
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/projects/{project:short_name}/webhook-deliveries', [WebhookDeliveryController::class, 'index']);
+        Route::post('/projects/{project:short_name}/webhook-deliveries/{delivery}/replay', [WebhookDeliveryController::class, 'replay']);
         Route::post('/projects/{project:short_name}/import/csv', [TaskImportController::class, 'importCsv']);
         Route::post('/projects/{project:short_name}/import/json', [TaskImportController::class, 'importJson']);
         Route::post('/projects/{project:short_name}/import/google', [TaskImportController::class, 'importGoogle']);

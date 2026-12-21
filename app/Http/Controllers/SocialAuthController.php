@@ -29,9 +29,10 @@ class SocialAuthController extends Controller
         $config = config("services.{$provider}");
         if (empty($config['client_id']) || empty($config['client_secret'])) {
             $upper = strtoupper($provider);
+
             return redirect()
                 ->route('login')
-                ->with('error', ucfirst($provider) . " OAuth is not configured yet. Set {$upper}_CLIENT_ID and {$upper}_CLIENT_SECRET in .env.");
+                ->with('error', ucfirst($provider)." OAuth is not configured yet. Set {$upper}_CLIENT_ID and {$upper}_CLIENT_SECRET in .env.");
         }
 
         return Socialite::driver($provider)->redirect();
@@ -48,14 +49,14 @@ class SocialAuthController extends Controller
         } catch (\Throwable $e) {
             return redirect()
                 ->route('login')
-                ->with('error', 'Unable to complete ' . ucfirst($provider) . ' sign-in. Please try again.');
+                ->with('error', 'Unable to complete '.ucfirst($provider).' sign-in. Please try again.');
         }
 
         $email = $socialUser->getEmail();
         if (! $email) {
             return redirect()
                 ->route('login')
-                ->with('error', 'Your ' . ucfirst($provider) . ' account did not provide an email address.');
+                ->with('error', 'Your '.ucfirst($provider).' account did not provide an email address.');
         }
 
         $user = User::where('oauth_provider', $provider)

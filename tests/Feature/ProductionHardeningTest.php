@@ -30,7 +30,7 @@ class ProductionHardeningTest extends TestCase
         $project = Project::create([
             'owner_id' => $owner->id,
             'name' => 'Validation Test Project',
-            'short_name' => 'val-test-' . uniqid(),
+            'short_name' => 'val-test-'.uniqid(),
             'published' => true,
             'visibility' => 'public',
             'allow_anonymous_contributors' => true,
@@ -84,7 +84,7 @@ class ProductionHardeningTest extends TestCase
         $project = Project::create([
             'owner_id' => $owner->id,
             'name' => 'Shared Project',
-            'short_name' => 'shared-' . uniqid(),
+            'short_name' => 'shared-'.uniqid(),
             'published' => true,
             'visibility' => 'public',
             'n_answers_default' => 3,

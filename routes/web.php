@@ -17,6 +17,7 @@ use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\InviteRequestController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProjectBadgeController;
@@ -31,10 +32,21 @@ use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\SupportWebhookController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VolunteerProfileController;
+use App\Http\Middleware\CheckInviteOnlyMode;
+use App\Http\Middleware\CheckMaintenanceMode;
+use App\Http\Middleware\EnsureInstanceInstalled;
 use App\Services\SiteSettingsService;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::get('/health/ready', [HealthController::class, 'ready'])
+    ->withoutMiddleware([
+        EnsureInstanceInstalled::class,
+        CheckMaintenanceMode::class,
+        CheckInviteOnlyMode::class,
+    ])
+    ->name('health.ready');
 
 Route::get('/setup', [SetupController::class, 'show'])->name('setup.show');
 Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');

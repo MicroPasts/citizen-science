@@ -17,8 +17,8 @@ class BackupDatabase extends Command
         $diskName = (string) ($this->option('disk') ?: env('BACKUP_DISK', 'local'));
         $db = config('database.connections.pgsql');
 
-        $filename = 'backups/db-' . now()->format('Ymd-His') . '.sql.gz';
-        $tmpPath = storage_path('app/' . basename($filename));
+        $filename = 'backups/db-'.now()->format('Ymd-His').'.sql.gz';
+        $tmpPath = storage_path('app/'.basename($filename));
 
         $process = Process::fromShellCommandline(
             'pg_dump -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" "$PGDATABASE" | gzip -9 > "$OUTFILE"',
@@ -38,7 +38,7 @@ class BackupDatabase extends Command
         $process->run();
 
         if (! $process->isSuccessful() || ! file_exists($tmpPath)) {
-            $this->error('pg_dump failed: ' . $process->getErrorOutput());
+            $this->error('pg_dump failed: '.$process->getErrorOutput());
 
             return self::FAILURE;
         }

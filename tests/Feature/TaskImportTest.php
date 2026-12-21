@@ -38,7 +38,7 @@ class TaskImportTest extends TestCase
         $project = $this->project(4);
         Storage::put('imports/tasks.csv', "image_url,title\nhttps://e.org/1.jpg,Axe\nhttps://e.org/2.jpg,Dagger\n");
 
-        app()->call([new ImportTasksFromCsv($project->id, 'imports/tasks.csv'), "handle"]);
+        app()->call([new ImportTasksFromCsv($project->id, 'imports/tasks.csv'), 'handle']);
 
         $tasks = Task::where('project_id', $project->id)->orderBy('id')->get();
         $this->assertCount(2, $tasks);
@@ -55,7 +55,7 @@ class TaskImportTest extends TestCase
         $project = $this->project(3);
         Storage::put('imports/one.csv', "title\nOnly\n");
 
-        app()->call([new ImportTasksFromCsv($project->id, 'imports/one.csv', 7), "handle"]);
+        app()->call([new ImportTasksFromCsv($project->id, 'imports/one.csv', 7), 'handle']);
 
         $this->assertSame(7, (int) Task::where('project_id', $project->id)->value('n_answers'));
     }
@@ -66,7 +66,7 @@ class TaskImportTest extends TestCase
         $project = $this->project();
         Storage::put('imports/tasks.json', json_encode([['title' => 'Axe'], 'plain-string']));
 
-        app()->call([new ImportTasksFromJson($project->id, 'imports/tasks.json'), "handle"]);
+        app()->call([new ImportTasksFromJson($project->id, 'imports/tasks.json'), 'handle']);
 
         $tasks = Task::where('project_id', $project->id)->orderBy('id')->get();
         $this->assertCount(2, $tasks);
@@ -82,7 +82,7 @@ class TaskImportTest extends TestCase
         Storage::put('imports/bad.json', '{not json');
 
         try {
-            app()->call([new ImportTasksFromJson($project->id, 'imports/bad.json'), "handle"]);
+            app()->call([new ImportTasksFromJson($project->id, 'imports/bad.json'), 'handle']);
             $this->fail('Expected JsonException');
         } catch (\JsonException) {
             $this->assertSame(0, Task::where('project_id', $project->id)->count());

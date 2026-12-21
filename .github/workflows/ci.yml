@@ -50,8 +50,14 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
+      - name: Code style, static analysis & security audit
+        run: |
+          ./vendor/bin/pint --test
+          ./vendor/bin/phpstan analyse --memory-limit=1G
+          composer audit --no-dev
+
       - name: Install NPM dependencies & build Vite assets
-        run: npm ci && npm run test:install-guide && npm run build && npm run test:api-docs && rm -f public/hot
+        run: npm ci && npm audit --omit=dev --audit-level=high && npm run test:install-guide && npm run build && npm run test:api-docs && rm -f public/hot
 
       - name: Prepare environment
         run: |

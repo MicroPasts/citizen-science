@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Project;
+
 return [
 
     /*
@@ -140,7 +142,7 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            \App\Models\Project::class => [
+            Project::class => [
                 'filterableAttributes' => ['visibility', 'license', 'template'],
                 'sortableAttributes' => ['created_at'],
             ],

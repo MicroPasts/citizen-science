@@ -217,12 +217,14 @@ class ExternalLookupController extends Controller
 
                 if (! $response->ok()) {
                     $lastError = 'Historic England API returned HTTP '.$response->status();
+
                     continue;
                 }
 
                 $json = $response->json();
                 if (isset($json['error']['message'])) {
                     $lastError = (string) $json['error']['message'];
+
                     continue;
                 }
 

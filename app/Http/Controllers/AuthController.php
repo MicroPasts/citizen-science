@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BetaInvite;
 use App\Models\User;
+use App\Services\MailchimpSyncService;
 use App\Services\SiteSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,7 +98,7 @@ class AuthController extends Controller
         });
 
         if ($request->boolean('marketing_opt_in')) {
-            app(\App\Services\MailchimpSyncService::class)->updateUserConsent(
+            app(MailchimpSyncService::class)->updateUserConsent(
                 $user,
                 true,
                 'register',
