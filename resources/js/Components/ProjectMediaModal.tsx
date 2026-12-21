@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import Tooltip from './Tooltip';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ProjectMediaModalProps {
     url: string;
@@ -57,6 +58,7 @@ export default function ProjectMediaModal({
     projectName,
     compact = false,
 }: ProjectMediaModalProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const media = parseMediaUrl(url);
     const handleClose = useCallback(() => setOpen(false), []);
@@ -70,12 +72,10 @@ export default function ProjectMediaModal({
         : `Watch intro video for ${projectName}`;
     const fullButtonLabel = isAudio ? (
         <>
-            <span aria-hidden="true">♪ </span>Listen to Intro
-        </>
+            <span aria-hidden="true">♪ </span>{t("ui.components.project_media_modal.listen_to_intro", "Listen to Intro")}</>
     ) : (
         <>
-            <span aria-hidden="true">▶ </span>Watch Intro
-        </>
+            <span aria-hidden="true">▶ </span>{t("ui.components.project_media_modal.watch_intro", "Watch Intro")}</>
     );
 
     const triggerButton = (
@@ -152,8 +152,7 @@ export default function ProjectMediaModal({
                         <div className="px-5 py-3 border-b border-white/15 flex items-center justify-between gap-3">
                             <div>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#fcbb00]">
-                                    Project Introduction
-                                </p>
+                                    {t("ui.components.project_media_modal.project_introduction", "Project Introduction")}</p>
                                 <h3 className="text-sm font-bold truncate">{projectName}</h3>
                             </div>
                             <button
@@ -162,7 +161,7 @@ export default function ProjectMediaModal({
                                 aria-label={`Close ${projectName} intro media`}
                                 className="min-h-7 px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
                             >
-                                Close <span aria-hidden="true">×</span>
+                                {t("common.close", "Close")}<span aria-hidden="true">×</span>
                             </button>
                         </div>
 
@@ -191,7 +190,7 @@ export default function ProjectMediaModal({
                             {media.kind === 'audio' && (
                                 <div className="p-8 bg-[#192036] space-y-3">
                                     <p className="text-xs text-slate-300">
-                                        Audio introduction for <strong>{projectName}</strong>
+                                        {t("ui.components.project_media_modal.audio_introduction_for", "Audio introduction for")}<strong>{projectName}</strong>
                                     </p>
                                     <audio controls autoPlay src={media.src} className="w-full" />
                                 </div>

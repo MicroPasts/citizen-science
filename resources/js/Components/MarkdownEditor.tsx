@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import Tooltip from './Tooltip';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface MarkdownEditorProps {
     label?: string;
@@ -69,6 +70,7 @@ export default function MarkdownEditor({
     rows = 4,
     helperText,
 }: MarkdownEditorProps) {
+    const { t } = useTranslation();
     const [mode, setMode] = useState<'write' | 'preview'>('write');
     const ref = useRef<HTMLTextAreaElement>(null);
     const textareaId = useId();
@@ -97,7 +99,7 @@ export default function MarkdownEditor({
             <div className="border border-slate-200 bg-white">
                 {/* Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200">
-                    <div className="flex items-center gap-1" role="group" aria-label="Editor mode">
+                    <div className="flex items-center gap-1" role="group" aria-label={t("ui.components.markdown_editor.editor_mode", "Editor mode")}>
                         <button
                             type="button"
                             aria-pressed={mode === 'write'}
@@ -108,8 +110,7 @@ export default function MarkdownEditor({
                                     : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
-                            Write
-                        </button>
+                            {t("ui.components.markdown_editor.write", "Write")}</button>
                         <button
                             type="button"
                             aria-pressed={mode === 'preview'}
@@ -120,16 +121,15 @@ export default function MarkdownEditor({
                                     : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
-                            Preview
-                        </button>
+                            {t("ui.components.markdown_editor.preview", "Preview")}</button>
                     </div>
 
                     {mode === 'write' && (
-                        <div className="flex items-center gap-1 text-xs" role="toolbar" aria-label="Markdown formatting">
+                        <div className="flex items-center gap-1 text-xs" role="toolbar" aria-label={t("ui.components.markdown_editor.markdown_formatting", "Markdown formatting")}>
                             <Tooltip content="Bold">
                                 <button
                                     type="button"
-                                    aria-label="Bold"
+                                    aria-label={t("ui.components.markdown_editor.bold", "Bold")}
                                     onClick={() => wrap('**', '**', 'bold text')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >
@@ -139,7 +139,7 @@ export default function MarkdownEditor({
                             <Tooltip content="Italic">
                                 <button
                                     type="button"
-                                    aria-label="Italic"
+                                    aria-label={t("ui.components.markdown_editor.italic", "Italic")}
                                     onClick={() => wrap('*', '*', 'italic text')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 italic text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >
@@ -149,7 +149,7 @@ export default function MarkdownEditor({
                             <Tooltip content="Heading">
                                 <button
                                     type="button"
-                                    aria-label="Heading"
+                                    aria-label={t("ui.components.markdown_editor.heading", "Heading")}
                                     onClick={() => wrap('## ', '', 'Heading')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >
@@ -159,27 +159,25 @@ export default function MarkdownEditor({
                             <Tooltip content="Bullet list">
                                 <button
                                     type="button"
-                                    aria-label="Bullet list"
+                                    aria-label={t("ui.components.markdown_editor.bullet_list", "Bullet list")}
                                     onClick={() => wrap('- ', '', 'List item')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >
-                                    <span aria-hidden="true">• </span>List
-                                </button>
+                                    <span aria-hidden="true">• </span>{t("ui.components.markdown_editor.list", "List")}</button>
                             </Tooltip>
                             <Tooltip content="Insert link">
                                 <button
                                     type="button"
-                                    aria-label="Insert link"
+                                    aria-label={t("ui.components.markdown_editor.insert_link", "Insert link")}
                                     onClick={() => wrap('[', '](https://example.org)', 'link text')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >
-                                    Link
-                                </button>
+                                    {t("ui.components.markdown_editor.link", "Link")}</button>
                             </Tooltip>
                             <Tooltip content="Inline code">
                                 <button
                                     type="button"
-                                    aria-label="Inline code"
+                                    aria-label={t("ui.components.markdown_editor.inline_code", "Inline code")}
                                     onClick={() => wrap('`', '`', 'code')}
                                     className="min-w-7 min-h-7 inline-flex items-center justify-center px-2 py-0.5 font-mono text-slate-700 hover:bg-slate-200 cursor-pointer"
                                 >

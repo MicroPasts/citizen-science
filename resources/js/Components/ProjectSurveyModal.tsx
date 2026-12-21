@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface SurveyQuestion {
     key: string;
@@ -21,6 +22,7 @@ function getXsrfToken(): string | null {
 }
 
 export default function ProjectSurveyModal({ projectShortName }: { projectShortName: string }) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [milestone, setMilestone] = useState<number | null>(null);
     const [survey, setSurvey] = useState<SurveyPayload | null>(null);
@@ -118,18 +120,17 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                 <div className="px-6 py-4 bg-[#192036] text-white flex items-center justify-between gap-3">
                     <div>
                         <p className="text-[10px] font-bold uppercase tracking-widest text-[#fcbb00]">
-                            Milestone Reached · {milestone} {milestone === 1 ? 'Task' : 'Tasks'} Completed
-                        </p>
+                            {t("ui.components.project_survey_modal.milestone_reached", "Milestone Reached ·")}{milestone} {milestone === 1 ? t("ui.components.project_survey_modal.task", "Task") : t("ui.pages.analytics.tasks", "Tasks")} {t("ui.pages.analytics.completed", "Completed")}</p>
                         <h2 className="text-base font-bold mt-0.5">{survey.title}</h2>
                     </div>
                     <button
                         type="button"
                         disabled={submitting}
                         onClick={() => sendPayload(true)}
-                        aria-label="Opt out of survey"
+                        aria-label={t("ui.components.project_survey_modal.opt_out_of_survey", "Opt out of survey")}
                         className="min-h-7 px-2.5 py-1 text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer"
                     >
-                        Opt Out <span aria-hidden="true">×</span>
+                        {t("ui.components.project_survey_modal.opt_out", "Opt Out")}<span aria-hidden="true">×</span>
                     </button>
                 </div>
 
@@ -139,6 +140,7 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                     )}
 
                     {survey.questions.map((q) => {
+    const { t } = useTranslation();
                         const fieldId = `${idPrefix}-${q.key}`;
                         return (
                         <div key={q.key} className="space-y-1.5">
@@ -166,7 +168,7 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                                     onChange={(e) => setAnswers((p) => ({ ...p, [q.key]: e.target.value }))}
                                     className="w-full px-3 py-2 border border-slate-300 bg-white text-xs"
                                 >
-                                    <option value="">Select…</option>
+                                    <option value="">{t("ui.components.project_survey_modal.select_2", "Select…")}</option>
                                     {(q.options ?? []).map((opt) => (
                                         <option key={opt} value={opt}>
                                             {opt}
@@ -211,7 +213,7 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                                             {n}
                                         </button>
                                     ))}
-                                    <span className="text-[11px] text-slate-500 ml-1">1 = Low · 5 = High</span>
+                                    <span className="text-[11px] text-slate-500 ml-1">{t("ui.components.project_survey_modal.1_low_5_high", "1 = Low · 5 = High")}</span>
                                 </div>
                             ) : (
                                 <input
@@ -241,14 +243,13 @@ export default function ProjectSurveyModal({ projectShortName }: { projectShortN
                             onClick={() => sendPayload(true)}
                             className="px-4 py-2 text-xs font-semibold text-slate-600 border border-slate-300 hover:bg-slate-50 cursor-pointer"
                         >
-                            No thanks
-                        </button>
+                            {t("ui.components.project_survey_modal.no_thanks", "No thanks")}</button>
                         <button
                             type="submit"
                             disabled={submitting}
                             className="px-5 py-2 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
-                            {submitting ? 'Submitting…' : 'Submit Feedback'}
+                            {submitting ? t("ui.components.project_survey_modal.submitting", "Submitting…") : t("ui.components.project_survey_modal.submit_feedback", "Submit Feedback")}
                         </button>
                     </div>
                 </form>

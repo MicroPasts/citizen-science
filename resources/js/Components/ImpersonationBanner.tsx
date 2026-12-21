@@ -1,7 +1,9 @@
 import React from 'react';
 import { router, usePage } from '@inertiajs/react';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function ImpersonationBanner() {
+    const { t } = useTranslation();
     const { auth } = usePage<{
         auth?: {
             user?: { name: string; email: string; role?: string } | null;
@@ -22,7 +24,7 @@ export default function ImpersonationBanner() {
             <div className="flex items-center gap-2">
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-950 animate-pulse" aria-hidden="true" />
                 <span>
-                    Impersonating <strong>{auth.user.name}</strong> ({auth.user.email} · {auth.user.role ?? 'volunteer'})
+                    {t("ui.components.impersonation_banner.impersonating", "Impersonating")}<strong>{auth.user.name}</strong> ({auth.user.email} · {auth.user.role ?? 'volunteer'})
                     {auth.impersonator_name ? ` — signed in as admin ${auth.impersonator_name}` : ''}
                 </span>
             </div>
@@ -31,8 +33,7 @@ export default function ImpersonationBanner() {
                 onClick={() => router.post('/impersonate/leave')}
                 className="px-3 py-1 rounded bg-slate-950 text-amber-300 hover:bg-slate-800 font-semibold transition cursor-pointer"
             >
-                Stop Impersonating
-            </button>
+                {t("ui.components.impersonation_banner.stop_impersonating", "Stop Impersonating")}</button>
         </div>
     );
 }

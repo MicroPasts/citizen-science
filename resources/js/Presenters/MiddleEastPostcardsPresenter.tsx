@@ -115,7 +115,7 @@ export default function MiddleEastPostcardsPresenter({
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold mb-1">Recipient &amp; Address</label>
+                        <label className="block text-xs font-semibold mb-1">Recipient & Address</label>
                         <textarea
                             rows={2}
                             value={form.address}

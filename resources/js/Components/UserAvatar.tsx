@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import Tooltip from './Tooltip';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface UserAvatarProps {
     src?: string | null;
@@ -24,6 +25,7 @@ export default function UserAvatar({
     expandable = true,
     className = '',
 }: UserAvatarProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const handleClose = useCallback(() => setOpen(false), []);
     const dialogRef = useDialogFocus<HTMLDivElement>(open, handleClose);
@@ -85,10 +87,10 @@ export default function UserAvatar({
                         <button
                             type="button"
                             onClick={handleClose}
-                            aria-label="Close avatar preview"
+                            aria-label={t("ui.components.user_avatar.close_avatar_preview", "Close avatar preview")}
                             className="self-end min-h-7 px-3 py-1 text-xs font-bold uppercase tracking-wider bg-white/15 text-white hover:bg-white/25 border border-white/25 cursor-pointer transition"
                         >
-                            Close <span aria-hidden="true">×</span>
+                            {t("common.close", "Close")}<span aria-hidden="true">×</span>
                         </button>
                         <img
                             src={src}

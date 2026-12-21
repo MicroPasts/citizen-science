@@ -1,6 +1,7 @@
 import DatePicker from '../../DatePicker';
 import React from 'react';
-import type { PresenterField } from '../../../Presenters/templatePresets';
+import type { PresenterField, PresenterFieldTranslation } from '../../../Presenters/templatePresets';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 const MAP_REGION_PRESETS: Record<string, { center: [number, number]; zoom: number }> = {
     uk: { center: [54.0, -2.5], zoom: 6 },
@@ -17,6 +18,148 @@ interface FieldConfigPanelProps {
 }
 
 export default function FieldConfigPanel({ field, updateField }: FieldConfigPanelProps) {
+    return renderTypeConfig(field, updateField);
+}
+
+export function FieldTranslationsSection({ field, updateField }: FieldConfigPanelProps) {
+    const { t, supportedLocales } = useTranslation();
+    const [open, setOpen] = React.useState(false);
+    const locales = supportedLocales.filter((l) => l.code !== 'en');
+
+    if (locales.length === 0) return null;
+
+    const translations = field.translations ?? {};
+    const translatedCount = locales.filter((l) => {
+        const entry = translations[l.code];
+        if (!entry) return false;
+        return Boolean(
+            entry.label?.trim() ||
+                entry.placeholder?.trim() ||
+                (entry.options && Object.values(entry.options).some((v) => v.trim()))
+        );
+    }).length;
+
+    const updateLocaleTranslation = (
+        code: string,
+        patch: Partial<PresenterFieldTranslation>
+    ) => {
+        const current = translations[code] ?? {};
+        const nextEntry: PresenterFieldTranslation = {
+            ...current,
+            ...patch,
+        };
+        if (!nextEntry.label) delete nextEntry.label;
+        if (!nextEntry.placeholder) delete nextEntry.placeholder;
+        if (nextEntry.options) {
+            const cleanedOptions: Record<string, string> = {};
+            for (const [k, v] of Object.entries(nextEntry.options)) {
+                if (v) cleanedOptions[k] = v;
+            }
+            if (Object.keys(cleanedOptions).length > 0) {
+                nextEntry.options = cleanedOptions;
+            } else {
+                delete nextEntry.options;
+            }
+        }
+
+        const nextTranslations = { ...translations };
+        if (Object.keys(nextEntry).length > 0) {
+            nextTranslations[code] = nextEntry;
+        } else {
+            delete nextTranslations[code];
+        }
+
+        updateField({
+            translations: Object.keys(nextTranslations).length > 0 ? nextTranslations : undefined,
+        });
+    };
+
+    return (
+        <div className="pt-2 border-t border-slate-200/80">
+            <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                className="flex items-center justify-between w-full text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+                <span>
+                    {t('ui.components.projects.manage.field_config_panel.translations', 'Translations')}
+                    {translatedCount > 0 ? ` (${translatedCount})` : ''}
+                </span>
+                <span className="text-slate-400">{open ? '−' : '+'}</span>
+            </button>
+            {open && (
+                <div className="mt-2 space-y-2.5">
+                    {locales.map((loc) => {
+                        const entry = translations[loc.code] ?? {};
+                        return (
+                            <div
+                                key={loc.code}
+                                className="p-2 bg-slate-50 border border-slate-200/80 space-y-1.5"
+                            >
+                                <div className="text-[11px] font-semibold text-slate-700">
+                                    {loc.native} ({loc.code})
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    <input
+                                        type="text"
+                                        placeholder={`${t('ui.components.projects.manage.field_config_panel.label', 'Label')}: ${field.label}`}
+                                        value={entry.label ?? ''}
+                                        onChange={(e) =>
+                                            updateLocaleTranslation(loc.code, {
+                                                label: e.target.value,
+                                            })
+                                        }
+                                        className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder={`${t('ui.components.projects.manage.field_config_panel.placeholder', 'Placeholder')}${field.placeholder ? `: ${field.placeholder}` : ''}`}
+                                        value={entry.placeholder ?? ''}
+                                        onChange={(e) =>
+                                            updateLocaleTranslation(loc.code, {
+                                                placeholder: e.target.value,
+                                            })
+                                        }
+                                        className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
+                                    />
+                                </div>
+                                {field.options && field.options.length > 0 && (
+                                    <div className="pt-1 space-y-1">
+                                        <div className="text-[10px] font-semibold uppercase text-slate-500">
+                                            {t('ui.components.projects.manage.field_config_panel.options', 'Options')}
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                            {field.options.map((opt) => (
+                                                <input
+                                                    key={opt}
+                                                    type="text"
+                                                    placeholder={opt}
+                                                    value={entry.options?.[opt] ?? ''}
+                                                    onChange={(e) =>
+                                                        updateLocaleTranslation(loc.code, {
+                                                            options: {
+                                                                ...(entry.options ?? {}),
+                                                                [opt]: e.target.value,
+                                                            },
+                                                        })
+                                                    }
+                                                    className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function renderTypeConfig(field: PresenterField, updateField: (patch: Partial<PresenterField>) => void) {
+    const { t } = useTranslation();
     const needsOptions =
         field.type === 'select' || field.type === 'radio' || field.type === 'multiselect';
 
@@ -48,7 +191,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 <div className="flex gap-2">
                     <input
                         type="text"
-                        placeholder="Add option(s) — press Enter (comma-separated supported)"
+                        placeholder={t("ui.components.projects.manage.field_config_panel.add_option_s_press_enter_comma_separated_s", "Add option(s) — press Enter (comma-separated supported)")}
                         onKeyDown={(e) => {
                             if (e.key !== 'Enter') return;
                             e.preventDefault();
@@ -76,8 +219,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#2c1f6d]">
-                        Geo Map Settings
-                    </span>
+                        {t("ui.components.projects.manage.field_config_panel.geo_map_settings", "Geo Map Settings")}</span>
                     <select
                         value=""
                         onChange={(e) => {
@@ -93,21 +235,20 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                         }}
                         className="px-2 py-1 border border-slate-200 bg-white text-[11px]"
                     >
-                        <option value="">Jump to region preset…</option>
-                        <option value="uk">United Kingdom (54.0, -2.5)</option>
-                        <option value="london">London (51.51, -0.13)</option>
-                        <option value="jordan">Jordan / Petra (30.33, 35.44)</option>
-                        <option value="mediterranean">Mediterranean (37.98, 23.73)</option>
-                        <option value="europe">Europe (48.86, 10.0)</option>
-                        <option value="world">World View (20.0, 0.0)</option>
+                        <option value="">{t("ui.components.projects.manage.field_config_panel.jump_to_region_preset", "Jump to region preset…")}</option>
+                        <option value="uk">{t("ui.components.projects.manage.field_config_panel.united_kingdom_54_0_2_5", "United Kingdom (54.0, -2.5)")}</option>
+                        <option value="london">{t("ui.components.projects.manage.field_config_panel.london_51_51_0_13", "London (51.51, -0.13)")}</option>
+                        <option value="jordan">{t("ui.components.projects.manage.field_config_panel.jordan_petra_30_33_35_44", "Jordan / Petra (30.33, 35.44)")}</option>
+                        <option value="mediterranean">{t("ui.components.projects.manage.field_config_panel.mediterranean_37_98_23_73", "Mediterranean (37.98, 23.73)")}</option>
+                        <option value="europe">{t("ui.components.projects.manage.field_config_panel.europe_48_86_10_0", "Europe (48.86, 10.0)")}</option>
+                        <option value="world">{t("ui.components.projects.manage.field_config_panel.world_view_20_0_0_0", "World View (20.0, 0.0)")}</option>
                     </select>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Center Lat
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.center_lat", "Center Lat")}</label>
                         <input
                             type="number"
                             step="0.0001"
@@ -128,8 +269,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     </div>
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Center Lng
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.center_lng", "Center Lng")}</label>
                         <input
                             type="number"
                             step="0.0001"
@@ -150,8 +290,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     </div>
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Zoom (1–18)
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.zoom_1_18", "Zoom (1–18)")}</label>
                         <input
                             type="number"
                             min={1}
@@ -173,8 +312,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 <div className="grid sm:grid-cols-12 gap-2 items-end">
                     <div className="sm:col-span-8">
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Basemap Tile URL
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.basemap_tile_url", "Basemap Tile URL")}</label>
                         <input
                             type="text"
                             value={
@@ -206,8 +344,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                                     })
                                 }
                             />
-                            Place search
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.place_search", "Place search")}</label>
                     </div>
                 </div>
             </div>
@@ -220,8 +357,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 <div className="grid sm:grid-cols-2 gap-2">
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Min Date
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.min_date", "Min Date")}</label>
                         <DatePicker
                             value={field.dateConfig?.min ?? ''}
                             onChange={(v) =>
@@ -234,8 +370,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     </div>
                     <div>
                         <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                            Max Date
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.max_date", "Max Date")}</label>
                         <DatePicker
                             value={field.dateConfig?.max ?? ''}
                             onChange={(v) =>
@@ -258,8 +393,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                                 })
                             }
                         />
-                        Include time
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.include_time", "Include time")}</label>
                     {field.type === 'daterange' && (
                         <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
                             <input
@@ -271,8 +405,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                                     })
                                 }
                             />
-                            Allow &quot;approximate / circa&quot; toggle
-                        </label>
+                            {t("ui.components.projects.manage.field_config_panel.allow_quot_approximate_circa_quot_toggle", "Allow \"approximate / circa\" toggle")}</label>
                     )}
                 </div>
             </div>
@@ -283,7 +416,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
         return (
             <div className="pt-2 border-t border-slate-200/80 grid sm:grid-cols-4 gap-2">
                 <div>
-                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Min</label>
+                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">{t("ui.components.projects.manage.field_config_panel.min", "Min")}</label>
                     <input
                         type="number"
                         value={field.sliderConfig?.min ?? 0}
@@ -296,7 +429,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Max</label>
+                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">{t("ui.components.projects.manage.field_config_panel.max", "Max")}</label>
                     <input
                         type="number"
                         value={field.sliderConfig?.max ?? 100}
@@ -309,7 +442,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Step</label>
+                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">{t("studio.legend.step", "Step")}</label>
                     <input
                         type="number"
                         step="any"
@@ -323,10 +456,10 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Unit</label>
+                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">{t("fields.measurement.unit", "Unit")}</label>
                     <input
                         type="text"
-                        placeholder="%, mm, °C"
+                        placeholder={t("ui.components.projects.manage.field_config_panel.mm_c", "%, mm, °C")}
                         value={field.sliderConfig?.unit ?? ''}
                         onChange={(e) =>
                             updateField({
@@ -345,8 +478,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 grid sm:grid-cols-3 gap-2">
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Max (e.g. 5 or 10)
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.max_e_g_5_or_10", "Max (e.g. 5 or 10)")}</label>
                     <input
                         type="number"
                         min={2}
@@ -361,7 +493,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">Style</label>
+                    <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">{t("ui.components.projects.manage.field_config_panel.style", "Style")}</label>
                     <select
                         value={field.ratingConfig?.style ?? 'numbers'}
                         onChange={(e) =>
@@ -374,14 +506,13 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                         }
                         className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
                     >
-                        <option value="numbers">Numbers (1–N)</option>
-                        <option value="stars">Stars (★)</option>
+                        <option value="numbers">{t("ui.components.projects.manage.field_config_panel.numbers_1_n", "Numbers (1–N)")}</option>
+                        <option value="stars">{t("ui.components.projects.manage.field_config_panel.stars", "Stars (★)")}</option>
                     </select>
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        High Label
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.high_label", "High Label")}</label>
                     <input
                         type="text"
                         placeholder="e.g. Very confident"
@@ -403,11 +534,10 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 grid sm:grid-cols-3 gap-2">
                 <div className="sm:col-span-2">
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Suggested Tags (comma-separated)
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.suggested_tags_comma_separated", "Suggested Tags (comma-separated)")}</label>
                     <input
                         type="text"
-                        placeholder="pottery, bronze, inscription"
+                        placeholder={t("ui.components.projects.manage.field_config_panel.pottery_bronze_inscription", "pottery, bronze, inscription")}
                         value={(field.tagsConfig?.suggestions ?? []).join(', ')}
                         onChange={(e) =>
                             updateField({
@@ -425,12 +555,11 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Max Tags
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.max_tags", "Max Tags")}</label>
                     <input
                         type="number"
                         min={1}
-                        placeholder="Unlimited"
+                        placeholder={t("ui.components.projects.manage.field_config_panel.unlimited", "Unlimited")}
                         value={field.tagsConfig?.maxTags ?? ''}
                         onChange={(e) =>
                             updateField({
@@ -452,8 +581,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-[200px]">
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Units (comma-separated)
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.units_comma_separated", "Units (comma-separated)")}</label>
                     <input
                         type="text"
                         value={(field.measurementConfig?.units ?? ['mm', 'cm', 'm', 'g', 'kg']).join(', ')}
@@ -484,8 +612,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                             })
                         }
                     />
-                    Allow &quot;estimated&quot; checkbox
-                </label>
+                    {t("ui.components.projects.manage.field_config_panel.allow_quot_estimated_quot_checkbox", "Allow \"estimated\" checkbox")}</label>
             </div>
         );
     }
@@ -506,8 +633,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                             })
                         }
                     />
-                    Allow custom hex color picker in addition to palette swatches
-                </label>
+                    {t("ui.components.projects.manage.field_config_panel.allow_custom_hex_color_picker_in_addition_", "Allow custom hex color picker in addition to palette swatches")}</label>
             </div>
         );
     }
@@ -517,8 +643,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 grid sm:grid-cols-3 gap-2">
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Country Code (ISO-2)
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.country_code_iso_2", "Country Code (ISO-2)")}</label>
                     <input
                         type="text"
                         maxLength={2}
@@ -537,8 +662,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Feature Class
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.feature_class", "Feature Class")}</label>
                     <select
                         value={field.geonamesConfig?.featureClass ?? ''}
                         onChange={(e) =>
@@ -551,18 +675,17 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                         }
                         className="w-full px-2 py-1 border border-slate-200 bg-white text-xs"
                     >
-                        <option value="">All classes</option>
-                        <option value="P">P — Populated places</option>
-                        <option value="S">S — Spots / buildings / sites</option>
-                        <option value="A">A — Administrative regions</option>
-                        <option value="T">T — Terrain / mountains</option>
-                        <option value="H">H — Hydrographic</option>
+                        <option value="">{t("ui.components.projects.manage.field_config_panel.all_classes", "All classes")}</option>
+                        <option value="P">{t("ui.components.projects.manage.field_config_panel.p_populated_places", "P — Populated places")}</option>
+                        <option value="S">{t("ui.components.projects.manage.field_config_panel.s_spots_buildings_sites", "S — Spots / buildings / sites")}</option>
+                        <option value="A">{t("ui.components.projects.manage.field_config_panel.a_administrative_regions", "A — Administrative regions")}</option>
+                        <option value="T">{t("ui.components.projects.manage.field_config_panel.t_terrain_mountains", "T — Terrain / mountains")}</option>
+                        <option value="H">{t("ui.components.projects.manage.field_config_panel.h_hydrographic", "H — Hydrographic")}</option>
                     </select>
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Max Results
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.max_results", "Max Results")}</label>
                     <input
                         type="number"
                         min={1}
@@ -588,8 +711,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 flex items-center gap-3">
                 <div className="w-40">
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Max Results
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.max_results", "Max Results")}</label>
                     <input
                         type="number"
                         min={1}
@@ -607,8 +729,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                     />
                 </div>
                 <p className="text-[11px] text-slate-500 pt-3">
-                    Uses local <code>public/data/nhle</code> shards when deployed, falling back to Historic England ArcGIS API.
-                </p>
+                    {t("ui.components.projects.manage.field_config_panel.uses_local", "Uses local")}<code>{t("ui.components.projects.manage.field_config_panel.public_data_nhle", "public/data/nhle")}</code> {t("ui.components.projects.manage.field_config_panel.shards_when_deployed_falling_back_to_histo", "shards when deployed, falling back to Historic England ArcGIS API.")}</p>
             </div>
         );
     }
@@ -618,8 +739,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
             <div className="pt-2 border-t border-slate-200/80 grid sm:grid-cols-3 gap-2">
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Rows
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.rows", "Rows")}</label>
                     <input
                         type="number"
                         min={2}
@@ -638,12 +758,11 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Max Characters
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.max_characters", "Max Characters")}</label>
                     <input
                         type="number"
                         min={50}
-                        placeholder="Unlimited"
+                        placeholder={t("ui.components.projects.manage.field_config_panel.unlimited", "Unlimited")}
                         value={field.markdownConfig?.maxLength ?? ''}
                         onChange={(e) =>
                             updateField({
@@ -658,8 +777,7 @@ export default function FieldConfigPanel({ field, updateField }: FieldConfigPane
                 </div>
                 <div>
                     <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
-                        Helper Text
-                    </label>
+                        {t("ui.components.projects.manage.field_config_panel.helper_text", "Helper Text")}</label>
                     <input
                         type="text"
                         placeholder="e.g. Supports Markdown"

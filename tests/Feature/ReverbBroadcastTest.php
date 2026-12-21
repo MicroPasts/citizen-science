@@ -228,7 +228,7 @@ class ReverbBroadcastTest extends TestCase
         Event::fake([ProjectListChanged::class]);
         Storage::put('tasks.csv', "name\n".str_repeat("task\n", 501));
 
-        (new ImportTasksFromCsv($project->id, 'tasks.csv'))->handle();
+        app()->call([new ImportTasksFromCsv($project->id, 'tasks.csv', null, 501), "handle"]);
 
         $this->assertSame(501, $project->tasks()->count());
         Event::assertDispatchedTimes(ProjectListChanged::class, 2);
@@ -254,11 +254,11 @@ class ReverbBroadcastTest extends TestCase
         ]);
         Event::fake([ProjectListChanged::class]);
         Storage::put('empty.json', '[]');
-        (new ImportTasksFromJson($project->id, 'empty.json'))->handle();
+        app()->call([new ImportTasksFromJson($project->id, 'empty.json'), "handle"]);
         Event::assertNotDispatched(ProjectListChanged::class);
 
         Storage::put('tasks.json', '[{"name":"one"}]');
-        (new ImportTasksFromJson($project->id, 'tasks.json'))->handle();
+        app()->call([new ImportTasksFromJson($project->id, 'tasks.json'), "handle"]);
         $this->assertSame(1, $project->tasks()->count());
         Event::assertDispatched(ProjectListChanged::class, fn (ProjectListChanged $event): bool => in_array('projects', array_map(fn ($channel) => $channel->name, $event->broadcastOn()), true));
     }
@@ -318,7 +318,7 @@ class ReverbBroadcastTest extends TestCase
         Storage::put('rollback.json', '[{"name":"one"}]');
 
         DB::beginTransaction();
-        (new ImportTasksFromJson($project->id, 'rollback.json'))->handle();
+        app()->call([new ImportTasksFromJson($project->id, 'rollback.json'), "handle"]);
         DB::rollBack();
 
         $this->assertSame(0, $project->tasks()->count());

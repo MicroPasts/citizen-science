@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import Pagination, { type Paginated } from '../Components/Pagination';
 import { useProjectListUpdates } from '../hooks/useProjectListUpdates';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface DashboardProject {
     id: number;
@@ -46,6 +47,7 @@ export default function Dashboard({
 }: {
     projects: Paginated<DashboardProject> | DashboardProject[];
 }) {
+    const { t } = useTranslation();
     const { auth } = usePage<{ auth?: { user?: { id: number; can_create_projects?: boolean } | null } }>().props;
     useProjectListUpdates(auth?.user ? `project-owner.${auth.user.id}` : null, true, 'projects');
     const projects = Array.isArray(projectsProp) ? projectsProp : projectsProp.data;
@@ -81,22 +83,18 @@ export default function Dashboard({
                 <div className="p-6 sm:p-7 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Curator Workspace
-                        </p>
+                            {t("ui.pages.dashboard.curator_workspace", "Curator Workspace")}</p>
                         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">
-                            Your Projects
-                        </h1>
+                            {t("ui.pages.dashboard.your_projects", "Your Projects")}</h1>
                         <p className="text-sm text-slate-500 mt-1">
-                            Build presenters, import tasks, and monitor crowdsourcing progress.
-                        </p>
+                            {t("ui.pages.dashboard.build_presenters_import_tasks_and_monitor_", "Build presenters, import tasks, and monitor crowdsourcing progress.")}</p>
                     </div>
                     {auth?.user?.can_create_projects && (
                         <Link
                             href="/projects/create"
                             className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg hover:opacity-95 transition"
                         >
-                            + New Project
-                        </Link>
+                            {t("nav.new_project", "+ New Project")}</Link>
                     )}
                 </div>
 
@@ -155,7 +153,7 @@ export default function Dashboard({
                             type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Filter projects…"
+                            placeholder={t("ui.pages.dashboard.filter_projects", "Filter projects…")}
                             className="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/30 focus:border-[var(--theme-accent)] transition"
                         />
                     </div>
@@ -164,26 +162,24 @@ export default function Dashboard({
                 {/* Project Grid */}
                 {projects.length === 0 ? (
                     <div className="p-12 rounded-2xl bg-[var(--theme-surface)] border border-dashed border-slate-300 text-center space-y-3">
-                        <p className="text-lg font-bold">No projects yet</p>
+                        <p className="text-lg font-bold">{t("ui.pages.dashboard.no_projects_yet", "No projects yet")}</p>
                         <p className="text-sm text-slate-500 max-w-md mx-auto">
-                            Create your first project to configure a presenter, import tasks, and start collecting contributions.
-                        </p>
+                            {t("ui.pages.dashboard.create_your_first_project_to_configure_a_p", "Create your first project to configure a presenter, import tasks, and start collecting contributions.")}</p>
                         {auth?.user?.can_create_projects && (
                             <Link
                                 href="/projects/create"
                                 className="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg transition"
                             >
-                                Create Project
-                            </Link>
+                                {t("ui.pages.dashboard.create_project", "Create Project")}</Link>
                         )}
                     </div>
                 ) : filteredProjects.length === 0 ? (
                     <div className="p-10 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] text-center text-sm text-slate-500">
-                        No projects match your current filter.
-                    </div>
+                        {t("ui.pages.dashboard.no_projects_match_your_current_filter", "No projects match your current filter.")}</div>
                 ) : (
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {filteredProjects.map((project, idx) => {
+    const { t } = useTranslation();
                             const pct =
                                 project.tasks_count > 0
                                     ? Math.round((project.completed_tasks_count / project.tasks_count) * 100)
@@ -219,8 +215,7 @@ export default function Dashboard({
                                                 </div>
                                             )}
                                             <span className="absolute bottom-2.5 right-3 text-[11px] font-medium px-2 py-0.5 bg-black/70 text-white">
-                                                {project.task_runs_count} runs
-                                            </span>
+                                                {project.task_runs_count} {t("ui.pages.admin.users.runs", "runs")}</span>
                                         </div>
 
                                         <div className="p-5 space-y-4">
@@ -236,8 +231,7 @@ export default function Dashboard({
                                             <div className="space-y-1.5">
                                                 <div className="flex justify-between text-xs font-medium text-slate-600">
                                                     <span>
-                                                        {project.completed_tasks_count} / {project.tasks_count} tasks
-                                                    </span>
+                                                        {project.completed_tasks_count} / {project.tasks_count} {t("ui.pages.classrooms.index.tasks", "tasks")}</span>
                                                     <span>{pct}%</span>
                                                 </div>
                                                 <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -255,14 +249,12 @@ export default function Dashboard({
                                             href={`/projects/${project.short_name}/manage`}
                                             className="flex-1 text-center px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-sm hover:shadow-md hover:opacity-95 transition"
                                         >
-                                            Manage &amp; Studio
-                                        </Link>
+                                            {t("ui.pages.dashboard.manage_and_studio", "Manage & Studio")}</Link>
                                         <Link
                                             href={`/projects/${project.short_name}/contribute`}
                                             className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm hover:bg-slate-50 transition"
                                         >
-                                            Contribute →
-                                        </Link>
+                                            {t("ui.pages.dashboard.contribute", "Contribute →")}</Link>
                                     </div>
                                 </article>
                             );

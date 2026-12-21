@@ -65,6 +65,12 @@ export interface NhleFieldConfig {
     limit?: number;
 }
 
+export interface PresenterFieldTranslation {
+    label?: string;
+    placeholder?: string;
+    options?: Record<string, string>;
+}
+
 export interface PresenterField {
     key: string;
     label: string;
@@ -93,6 +99,7 @@ export interface PresenterField {
     maxLength?: number;
     mapConfig?: MapFieldConfig;
     dateConfig?: DateFieldConfig;
+    translations?: Record<string, PresenterFieldTranslation>;
     sliderConfig?: SliderFieldConfig;
     ratingConfig?: RatingFieldConfig;
     tagsConfig?: TagsFieldConfig;

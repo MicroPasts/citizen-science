@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import UserAvatar from '../../Components/UserAvatar';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface RosterEntry {
     id: number;
@@ -30,6 +31,7 @@ export default function ClassroomShow({
     isOwner: boolean;
     roster: RosterEntry[];
 }) {
+    const { t } = useTranslation();
     return (
         <AppLayout>
             <div className="max-w-5xl mx-auto space-y-6">
@@ -40,7 +42,7 @@ export default function ClassroomShow({
                         </p>
                         <h1 className="text-2xl font-bold text-[#192036] mt-0.5">{classroom.name}</h1>
                         <p className="text-sm text-slate-600 mt-1">
-                            Assigned Project:{' '}
+                            {t("ui.pages.classrooms.show.assigned_project", "Assigned Project:")}{' '}
                             <Link
                                 href={`/projects/${classroom.project.short_name}/contribute`}
                                 className="font-semibold text-[#2c1f6d] underline"
@@ -51,15 +53,14 @@ export default function ClassroomShow({
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="px-3 py-2 bg-[#eef4f6] border border-slate-200 text-xs font-mono">
-                            Join Code: <strong className="text-[#2c1f6d]">{classroom.join_code}</strong>
+                            {t("ui.pages.classrooms.show.join_code", "Join Code:")}<strong className="text-[#2c1f6d]">{classroom.join_code}</strong>
                         </span>
                         {isOwner && (
                             <a
                                 href={`/classrooms/${classroom.id}/export`}
                                 className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] transition"
                             >
-                                Export CSV
-                            </a>
+                                {t("admin.users.export_csv", "Export CSV")}</a>
                         )}
                     </div>
                 </div>
@@ -68,17 +69,17 @@ export default function ClassroomShow({
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                             <tr>
-                                <th className="py-3 px-4">Student</th>
-                                <th className="py-3 px-4">Progress</th>
-                                <th className="py-3 px-4">Tasks</th>
-                                <th className="py-3 px-4">Status</th>
+                                <th className="py-3 px-4">{t("ui.pages.classrooms.show.student", "Student")}</th>
+                                <th className="py-3 px-4">{t("ui.pages.classrooms.show.progress", "Progress")}</th>
+                                <th className="py-3 px-4">{t("ui.pages.analytics.tasks", "Tasks")}</th>
+                                <th className="py-3 px-4">{t("admin.users.status", "Status")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {roster.length === 0 ? (
                                 <tr>
                                     <td colSpan={4} className="py-8 text-center text-xs text-slate-500">
-                                        No students have joined yet. Share join code{' '}
+                                        {t("ui.pages.classrooms.show.no_students_have_joined_yet_share_join_cod", "No students have joined yet. Share join code")}{' '}
                                         <strong className="font-mono">{classroom.join_code}</strong>.
                                     </td>
                                 </tr>
@@ -115,7 +116,7 @@ export default function ClassroomShow({
                                                         : 'bg-amber-50 text-amber-800 border-amber-200'
                                                 }`}
                                             >
-                                                {s.goal_met ? 'Goal Met' : 'In Progress'}
+                                                {s.goal_met ? t("ui.pages.classrooms.show.goal_met", "Goal Met") : t("ui.pages.classrooms.show.in_progress", "In Progress")}
                                             </span>
                                         </td>
                                     </tr>

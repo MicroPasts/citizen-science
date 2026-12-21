@@ -25,6 +25,7 @@ export default function ProjectTranslationsEditor({
     onChange,
     showExtendedFields = false,
 }: Props) {
+    const { t } = useTranslation();
     const { supportedLocales } = useTranslation();
     const activeCodes = Object.keys(translations);
     const availableToAdd = supportedLocales.filter(
@@ -66,16 +67,14 @@ export default function ProjectTranslationsEditor({
         <div className="space-y-4 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 className="text-sm font-semibold">Project Translations</h3>
+                    <h3 className="text-sm font-semibold">{t("ui.components.project_translations_editor.project_translations", "Project Translations")}</h3>
                     <p className="text-xs text-slate-500">
-                        Add only the languages your project needs. Untranslated fields fall back to the default language.
-                    </p>
+                        {t("ui.components.project_translations_editor.add_only_the_languages_your_project_needs_", "Add only the languages your project needs. Untranslated fields fall back to the default language.")}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <label className="text-xs font-medium text-slate-600">
-                        Default:
-                        <select
+                        {t("ui.components.project_translations_editor.default", "Default:")}<select
                             value={defaultLocale}
                             onChange={(e) => onDefaultLocaleChange(e.target.value)}
                             className="ml-1.5 rounded-md border border-[var(--theme-border)] bg-white px-2 py-1 text-xs font-semibold text-slate-800"
@@ -93,6 +92,7 @@ export default function ProjectTranslationsEditor({
             {activeCodes.length > 0 && (
                 <div className="space-y-3">
                     {activeCodes.map((code) => {
+    const { t } = useTranslation();
                         const meta = supportedLocales.find((l) => l.code === code);
                         const fields = translations[code] ?? {};
 
@@ -111,14 +111,13 @@ export default function ProjectTranslationsEditor({
                                         onClick={() => handleRemoveLocale(code)}
                                         className="text-xs font-medium text-red-600 hover:underline cursor-pointer"
                                     >
-                                        Remove
-                                    </button>
+                                        {t("ui.components.project_translations_editor.remove", "Remove")}</button>
                                 </div>
 
                                 <div className="grid gap-3">
                                     <div>
                                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                                            Project Title ({code.toUpperCase()})
+                                            {t("ui.components.project_translations_editor.project_title", "Project Title (")}{code.toUpperCase()})
                                         </label>
                                         <input
                                             type="text"
@@ -131,7 +130,7 @@ export default function ProjectTranslationsEditor({
 
                                     <div>
                                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                                            Short Description ({code.toUpperCase()})
+                                            {t("ui.components.project_translations_editor.short_description", "Short Description (")}{code.toUpperCase()})
                                         </label>
                                         <textarea
                                             rows={2}
@@ -145,7 +144,7 @@ export default function ProjectTranslationsEditor({
                                     {showExtendedFields && (
                                         <div>
                                             <label className="block text-xs font-medium text-slate-600 mb-1">
-                                                Goal / Research Context ({code.toUpperCase()})
+                                                {t("ui.components.project_translations_editor.goal_research_context", "Goal / Research Context (")}{code.toUpperCase()})
                                             </label>
                                             <textarea
                                                 rows={2}
@@ -183,8 +182,7 @@ export default function ProjectTranslationsEditor({
                         onClick={handleAddLocale}
                         className="inline-flex items-center gap-1 rounded-lg border border-indigo-600 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer transition"
                     >
-                        + Add translation
-                    </button>
+                        {t("ui.components.project_translations_editor.add_translation", "+ Add translation")}</button>
                 </div>
             )}
         </div>

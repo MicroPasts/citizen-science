@@ -15,6 +15,7 @@ const ADMIN_ITEMS: AdminNavItem[] = [
     { href: '/admin/badges', label: 'admin.nav.badges', fallback: 'Badges', roles: ['admin'] },
     { href: '/admin/templates', label: 'admin.nav.templates', fallback: 'Templates', roles: ['admin'] },
     { href: '/admin/locales', label: 'admin.nav.locales', fallback: 'Locales', roles: ['admin'] },
+    { href: '/admin/content-translations', label: 'admin.nav.content', fallback: 'Content & Translations', roles: ['admin'] },
     { href: '/admin/invites', label: 'admin.nav.invites', fallback: 'Invites', roles: ['admin'] },
     { href: '/admin/imports', label: 'admin.nav.imports', fallback: 'Imports', roles: ['admin'] },
     { href: '/admin/site-settings', label: 'admin.nav.site_settings', fallback: 'Site Settings', roles: ['admin'] },
@@ -43,7 +44,7 @@ export default function AdminSubNav() {
 
     return (
         <nav
-            aria-label="Admin navigation"
+            aria-label={t("ui.components.admin.admin_sub_nav.admin_navigation", "Admin navigation")}
             className="max-w-5xl mx-auto mb-6 border-b border-slate-200 flex flex-wrap items-center gap-1"
         >
             {visibleItems.map((item) => {

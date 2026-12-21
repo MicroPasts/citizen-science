@@ -5,7 +5,7 @@ import 'driver.js/dist/driver.css';
 import type { PresenterConfig, PresenterTemplateName } from '../../../Presenters/PresenterRenderer';
 import { PresenterField, TEMPLATE_PRESETS } from '../../../Presenters/templatePresets';
 import { useTranslation } from '../../../hooks/useTranslation';
-import FieldConfigPanel from './FieldConfigPanel';
+import FieldConfigPanel, { FieldTranslationsSection } from './FieldConfigPanel';
 import TemplatePreviewModal from '../../Presenters/TemplatePreviewModal';
 import OpenHeritageFeeds from './OpenHeritageFeeds';
 import {
@@ -149,10 +149,9 @@ export default function PresenterStudioSection({
         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-5">
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight">Presenter Studio</h2>
+                    <h2 className="text-xl font-bold tracking-tight">{t("ui.components.projects.manage.presenter_studio_section.presenter_studio", "Presenter Studio")}</h2>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Configure how volunteers see and answer each task in the browser.
-                    </p>
+                        {t("ui.components.projects.manage.presenter_studio_section.configure_how_volunteers_see_and_answer_ea", "Configure how volunteers see and answer each task in the browser.")}</p>
                 </div>
                 <div className="flex gap-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
                     <button
@@ -164,8 +163,7 @@ export default function PresenterStudioSection({
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        React Template
-                    </button>
+                        {t("ui.components.projects.manage.presenter_studio_section.react_template", "React Template")}</button>
                     <button
                         type="button"
                         onClick={() => form.setData('presenter_type', 'custom_html')}
@@ -175,8 +173,7 @@ export default function PresenterStudioSection({
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        Custom HTML / JS
-                    </button>
+                        {t("ui.pages.docs.custom_html_js", "Custom HTML / JS")}</button>
                 </div>
             </div>
 
@@ -197,26 +194,24 @@ export default function PresenterStudioSection({
                         <p className="font-bold">
                             {project.task_runs_count > 0
                                 ? `Danger — Active Campaign (${project.task_runs_count} task run${project.task_runs_count === 1 ? '' : 's'} recorded): Changing fields now will create inconsistent result frames.`
-                                : 'Important — Finalize your form fields before going live.'}
+                                : t("ui.components.projects.manage.presenter_studio_section.important_finalize_your_form_fields_before", "Important — Finalize your form fields before going live.")}
                         </p>
                         <button
                             type="button"
                             onClick={startStudioTour}
                             className="shrink-0 px-2.5 py-1 text-xs font-semibold rounded border border-current/30 hover:bg-white/60 cursor-pointer"
                         >
-                            Take a tour
-                        </button>
+                            {t("ui.components.projects.manage.presenter_studio_section.take_a_tour", "Take a tour")}</button>
                     </div>
                     <p className="opacity-90">
-                        Adding, removing, or renaming presenter fields after volunteers have started submitting answers will result in <strong>inconsistent result frames</strong> across exported CSV/JSON/JSON-LD datasets (earlier runs will lack the new keys). Test your presenter in <strong>Draft</strong> mode and clear test task runs in Settings before publishing.
-                    </p>
+                        {t("ui.components.projects.manage.presenter_studio_section.adding_removing_or_renaming_presenter_fiel", "Adding, removing, or renaming presenter fields after volunteers have started submitting answers will result in")}<strong>{t("ui.components.projects.manage.presenter_studio_section.inconsistent_result_frames", "inconsistent result frames")}</strong> {t("ui.components.projects.manage.presenter_studio_section.across_exported_csv_json_json_ld_datasets_", "across exported CSV/JSON/JSON-LD datasets (earlier runs will lack the new keys). Test your presenter in")}<strong>{t("ui.pages.projects.manage.draft", "Draft")}</strong> {t("ui.components.projects.manage.presenter_studio_section.mode_and_clear_test_task_runs_in_settings_", "mode and clear test task runs in Settings before publishing.")}</p>
                 </div>
             </div>
 
             {form.data.presenter_type === 'react' ? (
                 <div className="grid sm:grid-cols-2 gap-5">
                     <div data-tour="studio-template">
-                        <label className="block text-sm font-semibold mb-1.5">Template</label>
+                        <label className="block text-sm font-semibold mb-1.5">{t("ui.pages.admin.templates.template", "Template")}</label>
                         <select
                             value={form.data.presenter_config.template}
                             onChange={(e) => {
@@ -246,8 +241,7 @@ export default function PresenterStudioSection({
                                     (tpl) => tpl.slug === form.data.presenter_config.template
                                 ) && (
                                     <option value={form.data.presenter_config.template}>
-                                        {form.data.presenter_config.template} (Disabled by Admin)
-                                    </option>
+                                        {form.data.presenter_config.template} {t("ui.components.projects.manage.presenter_studio_section.disabled_by_admin", "(Disabled by Admin)")}</option>
                                 )}
                         </select>
                         <button
@@ -261,23 +255,20 @@ export default function PresenterStudioSection({
                             })}
                             className="block mt-1.5 text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
                         >
-                            Start a new adaptive template
-                        </button>
+                            {t("ui.pages.docs.start_a_new_adaptive_template", "Start a new adaptive template")}</button>
                         {form.data.presenter_config.template && (
                             <button
                                 type="button"
                                 onClick={() => setPreviewOpen(true)}
                                 className="mt-1.5 text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
                             >
-                                Preview template →
-                            </button>
+                                {t("ui.components.projects.manage.presenter_studio_section.preview_template", "Preview template →")}</button>
                         )}
                     </div>
 
                     <div>
                         <label className="block text-sm font-semibold mb-1.5">
-                            Default Question / Prompt
-                        </label>
+                            {t("ui.components.projects.manage.presenter_studio_section.default_question_prompt", "Default Question / Prompt")}</label>
                         <input
                             type="text"
                             value={form.data.presenter_config.question ?? ''}
@@ -295,8 +286,7 @@ export default function PresenterStudioSection({
                     {form.data.presenter_config.template === 'image_classification' ? (
                         <div className="sm:col-span-2">
                             <label className="block text-sm font-semibold mb-1.5">
-                                Choice Buttons (comma-separated)
-                            </label>
+                                {t("ui.components.projects.manage.presenter_studio_section.choice_buttons_comma_separated", "Choice Buttons (comma-separated)")}</label>
                             <input
                                 type="text"
                                 value={choicesText}
@@ -317,10 +307,9 @@ export default function PresenterStudioSection({
                         <div className="sm:col-span-2 space-y-3 pt-2 border-t border-slate-200">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h3 className="text-sm font-bold">Adapt Template Fields</h3>
+                                    <h3 className="text-sm font-bold">{t("ui.components.projects.manage.presenter_studio_section.adapt_template_fields", "Adapt Template Fields")}</h3>
                                     <p className="text-xs text-slate-500">
-                                        Rename, change type, remove, or add custom fields for this project.
-                                    </p>
+                                        {t("ui.components.projects.manage.presenter_studio_section.rename_change_type_remove_or_add_custom_fi", "Rename, change type, remove, or add custom fields for this project.")}</p>
                                 </div>
                                 <div className="flex gap-2">
                                     <button
@@ -334,7 +323,7 @@ export default function PresenterStudioSection({
                                         }}
                                         className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                                     >
-                                        {rawMode ? 'Visual Editor' : 'Edit Raw JSON'}
+                                        {rawMode ? t("ui.components.projects.manage.presenter_studio_section.visual_editor", "Visual Editor") : t("ui.pages.docs.edit_raw_json", "Edit Raw JSON")}
                                     </button>
                                     <button
                                         type="button"
@@ -357,8 +346,7 @@ export default function PresenterStudioSection({
                                         }}
                                         className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                                     >
-                                        Reset to Preset
-                                    </button>
+                                        {t("ui.components.projects.manage.presenter_studio_section.reset_to_preset", "Reset to Preset")}</button>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -377,8 +365,7 @@ export default function PresenterStudioSection({
                                         }}
                                         className="px-3 py-1.5 rounded-lg bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] text-xs font-semibold shadow-xs cursor-pointer"
                                     >
-                                        + Add Field
-                                    </button>
+                                        {t("ui.components.projects.manage.presenter_studio_section.add_field", "+ Add Field")}</button>
                                 </div>
                             </div>
 
@@ -440,6 +427,7 @@ export default function PresenterStudioSection({
                                         </div>
                                     )}
                                     {schema.map((field, idx) => {
+    const { t } = useTranslation();
                                         const updateField = (patch: Partial<PresenterField>) => {
                                             const updated = [...schema];
                                             updated[idx] = { ...field, ...patch };
@@ -492,7 +480,7 @@ export default function PresenterStudioSection({
                                                 <div className="grid grid-cols-12 gap-2 items-center">
                                                     <div className="col-span-4 flex items-center gap-1.5">
                                                         <span
-                                                            title="Drag to reorder field"
+                                                            title={t("ui.components.projects.manage.presenter_studio_section.drag_to_reorder_field", "Drag to reorder field")}
                                                             className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-[#2c1f6d] select-none px-1 text-sm leading-none"
                                                             aria-hidden="true"
                                                         >
@@ -504,7 +492,7 @@ export default function PresenterStudioSection({
                                                             onChange={(e) =>
                                                                 updateField({ label: e.target.value })
                                                             }
-                                                            placeholder="Field label"
+                                                            placeholder={t("ui.components.projects.manage.presenter_studio_section.field_label", "Field label")}
                                                             className="w-full px-2.5 py-1.5 border border-slate-200 bg-white text-xs"
                                                         />
                                                     </div>
@@ -560,8 +548,8 @@ export default function PresenterStudioSection({
                                                         }
                                                         className="col-span-2 px-2 py-1.5 border border-slate-200 bg-white text-xs"
                                                     >
-                                                        <option value="full">Full</option>
-                                                        <option value="half">Half</option>
+                                                        <option value="full">{t("ui.components.projects.manage.presenter_studio_section.full", "Full")}</option>
+                                                        <option value="half">{t("ui.components.projects.manage.presenter_studio_section.half", "Half")}</option>
                                                     </select>
                                                     <input
                                                         type="text"
@@ -571,7 +559,7 @@ export default function PresenterStudioSection({
                                                                 step: e.target.value || undefined,
                                                             })
                                                         }
-                                                        placeholder="Step (optional)"
+                                                        placeholder={t("ui.components.projects.manage.presenter_studio_section.step_optional", "Step (optional)")}
                                                         className="col-span-2 px-2 py-1.5 border border-slate-200 bg-white text-xs"
                                                     />
                                                     <button
@@ -583,7 +571,7 @@ export default function PresenterStudioSection({
                                                             })
                                                         }
                                                         className="col-span-1 min-w-7 min-h-7 inline-flex items-center justify-center px-1.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-                                                        aria-label="Remove field"
+                                                        aria-label={t("ui.components.projects.manage.presenter_studio_section.remove_field", "Remove field")}
                                                     >
                                                         <span aria-hidden="true">×</span>
                                                     </button>
@@ -598,7 +586,7 @@ export default function PresenterStudioSection({
                                                                 updateField({ required: e.target.checked })
                                                             }
                                                         />
-                                                        <span>Required field</span>
+                                                        <span>{t("ui.components.projects.manage.presenter_studio_section.required_field", "Required field")}</span>
                                                     </label>
 
                                                     {hasExtraConfig && (
@@ -621,6 +609,8 @@ export default function PresenterStudioSection({
                                                 {isExpanded && (
                                                     <FieldConfigPanel field={field} updateField={updateField} />
                                                 )}
+
+                                                <FieldTranslationsSection field={field} updateField={updateField} />
                                             </div>
                                         );
                                     })}
@@ -633,7 +623,7 @@ export default function PresenterStudioSection({
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span>
-                            Globals: <code className="px-1.5 py-0.5 rounded bg-slate-100">window.CITSCI_TASK</code>,{' '}
+                            {t("ui.components.projects.manage.presenter_studio_section.globals", "Globals:")}<code className="px-1.5 py-0.5 rounded bg-slate-100">window.CITSCI_TASK</code>,{' '}
                             <code className="px-1.5 py-0.5 rounded bg-slate-100">window.citsciSave(answer)</code>,{' '}
                             <code className="px-1.5 py-0.5 rounded bg-slate-100">window.citsciSkip()</code>
                         </span>
@@ -647,8 +637,7 @@ export default function PresenterStudioSection({
                             }
                             className="font-semibold text-[var(--theme-accent)] hover:underline cursor-pointer"
                         >
-                            Reset to starter HTML
-                        </button>
+                            {t("ui.components.projects.manage.presenter_studio_section.reset_to_starter_html", "Reset to starter HTML")}</button>
                     </div>
                     <textarea
                         rows={12}
@@ -667,17 +656,15 @@ export default function PresenterStudioSection({
             {form.data.presenter_type === 'react' && form.data.presenter_config.template !== 'image_classification' && (
                 <div className="p-4 border border-slate-200 bg-slate-50 space-y-3">
                     <div>
-                        <h3 className="text-sm font-bold">Save as a reusable adaptive template</h3>
-                        <p className="text-xs text-slate-500">Save the current fields and question for projects you manage. Its category is used for Open Badges.</p>
+                        <h3 className="text-sm font-bold">{t("ui.components.projects.manage.presenter_studio_section.save_as_a_reusable_adaptive_template", "Save as a reusable adaptive template")}</h3>
+                        <p className="text-xs text-slate-500">{t("ui.components.projects.manage.presenter_studio_section.save_the_current_fields_and_question_for_p", "Save the current fields and question for projects you manage. Its category is used for Open Badges.")}</p>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3">
                         <label className="text-sm">
-                            Template name
-                            <input className={inputClass} value={templateForm.data.name} onChange={(e) => templateForm.setData('name', e.target.value)} />
+                            {t("ui.components.projects.manage.presenter_studio_section.template_name", "Template name")}<input className={inputClass} value={templateForm.data.name} onChange={(e) => templateForm.setData('name', e.target.value)} />
                         </label>
                         <label className="text-sm">
-                            Badge category
-                            <select className={inputClass} value={templateForm.data.category} onChange={(e) => templateForm.setData('category', e.target.value)}>
+                            {t("ui.components.projects.manage.presenter_studio_section.badge_category", "Badge category")}<select className={inputClass} value={templateForm.data.category} onChange={(e) => templateForm.setData('category', e.target.value)}>
                                 {templateCategories.map((category) => <option key={category} value={category}>{category}</option>)}
                             </select>
                         </label>
@@ -701,7 +688,7 @@ export default function PresenterStudioSection({
                         }}
                         className={primaryBtnClass}
                     >
-                        {templateForm.processing ? 'Saving…' : 'Save new template'}
+                        {templateForm.processing ? t("admin.common.saving", "Saving…") : t("ui.components.projects.manage.presenter_studio_section.save_new_template", "Save new template")}
                     </button>
                 </div>
             )}
@@ -723,7 +710,7 @@ export default function PresenterStudioSection({
                     disabled={form.processing}
                     className={primaryBtnClass}
                 >
-                    {form.processing ? 'Saving…' : 'Save Presenter'}
+                    {form.processing ? t("admin.common.saving", "Saving…") : t("ui.pages.docs.save_presenter", "Save Presenter")}
                 </button>
             </div>
 

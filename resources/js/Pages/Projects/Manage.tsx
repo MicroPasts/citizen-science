@@ -10,6 +10,7 @@ import {
     primaryBtnClass,
     secondaryBtnClass,
 } from '../../Components/Projects/Manage/types';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const PresenterStudioSection = lazy(() => import('../../Components/Projects/Manage/PresenterStudioSection'));
 const TasksSection = lazy(() => import('../../Components/Projects/Manage/TasksSection'));
@@ -70,10 +71,10 @@ const sectionGroups: {
 ];
 
 function SectionFallback() {
+    const { t } = useTranslation();
     return (
         <div className="p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm text-sm text-slate-500">
-            Loading section…
-        </div>
+            {t("ui.pages.projects.manage.loading_section", "Loading section…")}</div>
     );
 }
 
@@ -92,6 +93,7 @@ export default function ManageProject({
     templateCategories?: string[];
     locales?: SupportedLocale[];
 }) {
+    const { t } = useTranslation();
     useProjectListUpdates(`project-tasks.${project.id}`, true, 'project,tasks');
     const hasTaskQuery =
         typeof window !== 'undefined' &&
@@ -115,8 +117,7 @@ export default function ManageProject({
                     <div className="space-y-1.5">
                         <div className="flex items-center gap-2 text-xs text-slate-500">
                             <Link href="/dashboard" className="hover:underline font-medium">
-                                Workspace
-                            </Link>
+                                {t("nav.workspace", "Workspace")}</Link>
                             <span>/</span>
                             <span className="font-mono">{project.short_name}</span>
                         </div>
@@ -136,7 +137,7 @@ export default function ManageProject({
                                         project.published ? 'bg-emerald-500' : 'bg-amber-500'
                                     }`}
                                 />
-                                {project.published ? 'Published' : 'Draft'}
+                                {project.published ? t("ui.pages.projects.manage.published", "Published") : t("ui.pages.projects.manage.draft", "Draft")}
                             </span>
                         </div>
                     </div>
@@ -146,14 +147,11 @@ export default function ManageProject({
                             href={`/projects/${project.short_name}/dashboard`}
                             className={secondaryBtnClass}
                         >
-                            Project Analytics
-                        </Link>
+                            {t("ui.pages.projects.manage.project_analytics", "Project Analytics")}</Link>
                         <Link href={`/projects/${project.short_name}/qa`} className={secondaryBtnClass}>
-                            QA Review
-                        </Link>
+                            {t("ui.pages.projects.manage.qa_review", "QA Review")}</Link>
                         <Link href={`/projects/${project.short_name}/contribute`} className={primaryBtnClass}>
-                            Open Presenter →
-                        </Link>
+                            {t("ui.pages.projects.manage.open_presenter", "Open Presenter →")}</Link>
                     </div>
                 </div>
 
@@ -174,7 +172,16 @@ export default function ManageProject({
                             className="p-5 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-xs"
                         >
                             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                {stat.label}
+                                {t(
+                                    stat.label === 'Total Tasks'
+                                        ? 'ui.pages.projects.manage.total_tasks'
+                                        : stat.label === 'Completed'
+                                          ? 'ui.pages.projects.manage.completed'
+                                          : stat.label === 'Task Runs'
+                                            ? 'ui.pages.projects.manage.task_runs'
+                                            : 'ui.pages.projects.manage.results',
+                                    stat.label
+                                )}
                             </p>
                             <p className="text-3xl font-bold mt-2 tracking-tight">{stat.value}</p>
                             <p className="text-xs text-slate-500 mt-1">{stat.sub}</p>
@@ -183,7 +190,7 @@ export default function ManageProject({
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[var(--theme-surface)] shadow-sm">
-                    <nav aria-label="Project workspace areas" className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200">
+                    <nav aria-label={t("ui.pages.projects.manage.project_workspace_areas", "Project workspace areas")} className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200">
                         {sectionGroups.map((group) => {
                             const isActive = activeGroup.key === group.key;
 
@@ -198,9 +205,11 @@ export default function ManageProject({
                                             : 'text-slate-600 hover:bg-slate-50 hover:text-[#192036]'
                                     }`}
                                 >
-                                    <span className="block text-sm font-bold">{group.label}</span>
+                                    <span className="block text-sm font-bold">
+                                        {t(`ui.projects.manage.group.${group.key}`, group.label)}
+                                    </span>
                                     <span className={`hidden sm:block mt-0.5 text-xs ${isActive ? 'text-white/70' : 'text-slate-500'}`}>
-                                        {group.description}
+                                        {t(`ui.projects.manage.group.${group.key}_description`, group.description)}
                                     </span>
                                 </button>
                             );

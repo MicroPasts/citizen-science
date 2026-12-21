@@ -64,14 +64,11 @@ export default function Leaderboard({
                 <div className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Community &amp; Open Badges
-                        </p>
+                            {t("ui.pages.leaderboard.community_and_open_badges", "Community & Open Badges")}</p>
                         <h1 className="text-3xl font-bold tracking-tight mt-0.5">
-                            Volunteer Leaderboard &amp; Badges
-                        </h1>
+                            {t("ui.pages.leaderboard.volunteer_leaderboard_and_badges", "Volunteer Leaderboard & Badges")}</h1>
                         <p className="text-sm text-slate-500 mt-1">
-                            Participation in the public leaderboard is completely optional and opt-in.
-                        </p>
+                            {t("ui.pages.leaderboard.participation_in_the_public_leaderboard_is", "Participation in the public leaderboard is completely optional and opt-in.")}</p>
                     </div>
                     {auth.user && (
                         <button
@@ -83,7 +80,7 @@ export default function Leaderboard({
                                     : 'bg-[var(--theme-accent)] text-[var(--theme-accent-fg)]'
                             }`}
                         >
-                            {optedIn ? '✓ Listed on Leaderboard (Opt Out)' : 'Opt In to Leaderboard'}
+                            {optedIn ? t("ui.pages.leaderboard.listed_on_leaderboard_opt_out", "✓ Listed on Leaderboard (Opt Out)") : t("ui.pages.leaderboard.opt_in_to_leaderboard", "Opt In to Leaderboard")}
                         </button>
                     )}
                 </div>
@@ -125,8 +122,7 @@ export default function Leaderboard({
                                                 rel="noreferrer"
                                                 className="font-semibold text-[var(--theme-accent)] hover:underline"
                                             >
-                                                JSON-LD ↗
-                                            </a>
+                                                {t("ui.pages.leaderboard.json_ld", "JSON-LD ↗")}</a>
                                         </div>
                                     </div>
                                 ))}
@@ -137,21 +133,20 @@ export default function Leaderboard({
 
                 {/* Opt-in Leaderboard Table */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-xl font-bold">Top Contributors (Opt-In)</h2>
+                    <h2 className="text-xl font-bold">{t("ui.pages.leaderboard.top_contributors_opt_in", "Top Contributors (Opt-In)")}</h2>
                     {leaders.length === 0 ? (
                         <p className="text-sm text-slate-500 py-4">
-                            No volunteers have opted in to the public leaderboard yet. Click <strong>Opt In to Leaderboard</strong> above to be the first!
-                        </p>
+                            {t("ui.pages.leaderboard.no_volunteers_have_opted_in_to_the_public_", "No volunteers have opted in to the public leaderboard yet. Click")}<strong>{t("ui.pages.leaderboard.opt_in_to_leaderboard", "Opt In to Leaderboard")}</strong> {t("ui.pages.leaderboard.above_to_be_the_first", "above to be the first!")}</p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                                        <th className="py-2.5 pr-4">Rank</th>
-                                        <th className="py-2.5 pr-4">Contributor</th>
-                                        <th className="py-2.5 pr-4">Project Types</th>
-                                        <th className="py-2.5 pr-4">Contributions</th>
-                                        <th className="py-2.5 text-right">Details</th>
+                                        <th className="py-2.5 pr-4">{t("ui.pages.leaderboard.rank", "Rank")}</th>
+                                        <th className="py-2.5 pr-4">{t("ui.pages.leaderboard.contributor", "Contributor")}</th>
+                                        <th className="py-2.5 pr-4">{t("ui.pages.leaderboard.project_types", "Project Types")}</th>
+                                        <th className="py-2.5 pr-4">{t("ui.pages.dashboard.contributions", "Contributions")}</th>
+                                        <th className="py-2.5 text-right">{t("ui.pages.leaderboard.details", "Details")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -186,8 +181,7 @@ export default function Leaderboard({
                                                     onClick={() => setSelectedLeader(leader)}
                                                     className="px-3 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 shadow-2xs cursor-pointer"
                                                 >
-                                                    View breakdown →
-                                                </button>
+                                                    {t("ui.pages.leaderboard.view_breakdown", "View breakdown →")}</button>
                                             </td>
                                         </tr>
                                     ))}
@@ -224,8 +218,7 @@ export default function Leaderboard({
                                     rel="noreferrer"
                                     className="inline-block pt-1 text-[11px] font-semibold text-[var(--theme-accent)] hover:underline"
                                 >
-                                    BadgeClass JSON-LD ↗
-                                </a>
+                                    {t("ui.pages.leaderboard.badgeclass_json_ld", "BadgeClass JSON-LD ↗")}</a>
                             </div>
                         ))}
                     </div>
@@ -243,27 +236,23 @@ export default function Leaderboard({
                             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                        Contributor Breakdown
-                                    </p>
+                                        {t("ui.pages.leaderboard.contributor_breakdown", "Contributor Breakdown")}</p>
                                     <h3 className="text-xl font-bold mt-0.5">{selectedLeader.name}</h3>
                                     <p className="text-xs text-slate-500 mt-1">
-                                        {selectedLeader.runs_count} total contributions across{' '}
-                                        {selectedLeader.projects_count} project(s)
-                                    </p>
+                                        {selectedLeader.runs_count} {t("ui.pages.leaderboard.total_contributions_across", "total contributions across")}{' '}
+                                        {selectedLeader.projects_count} {t("ui.pages.leaderboard.project_s", "project(s)")}</p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setSelectedLeader(null)}
                                     className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                                 >
-                                    Close ×
-                                </button>
+                                    {t("ui.pages.leaderboard.close", "Close ×")}</button>
                             </div>
 
                             <div className="space-y-2">
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    Project Types Participated In
-                                </h4>
+                                    {t("ui.pages.leaderboard.project_types_participated_in", "Project Types Participated In")}</h4>
                                 <div className="flex flex-wrap gap-2">
                                     {selectedLeader.project_types.length > 0 ? (
                                         selectedLeader.project_types.map((t) => (
@@ -275,17 +264,16 @@ export default function Leaderboard({
                                             </span>
                                         ))
                                     ) : (
-                                        <p className="text-xs text-slate-400">No project contributions yet.</p>
+                                        <p className="text-xs text-slate-400">{t("ui.pages.leaderboard.no_project_contributions_yet", "No project contributions yet.")}</p>
                                     )}
                                 </div>
                             </div>
 
                             <div className="space-y-3">
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    Projects
-                                </h4>
+                                    {t("nav.projects", "Projects")}</h4>
                                 {selectedLeader.projects.length === 0 ? (
-                                    <p className="text-sm text-slate-500">No project runs recorded yet.</p>
+                                    <p className="text-sm text-slate-500">{t("ui.pages.leaderboard.no_project_runs_recorded_yet", "No project runs recorded yet.")}</p>
                                 ) : (
                                     <ul className="space-y-2.5">
                                         {selectedLeader.projects.map((p) => (
@@ -303,8 +291,7 @@ export default function Leaderboard({
                                                     <p className="text-xs text-slate-500">{p.type}</p>
                                                 </div>
                                                 <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200">
-                                                    {p.runs} runs
-                                                </span>
+                                                    {p.runs} {t("ui.pages.admin.users.runs", "runs")}</span>
                                             </li>
                                         ))}
                                     </ul>

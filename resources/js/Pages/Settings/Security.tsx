@@ -128,14 +128,11 @@ export default function Security({
             <div className="max-w-3xl mx-auto space-y-6">
                 <div className="p-6 bg-white border border-slate-200 shadow-xs">
                     <p className="text-xs font-bold uppercase tracking-widest text-[#2c1f6d]">
-                        Account Protection
-                    </p>
+                        {t("ui.pages.settings.security.account_protection", "Account Protection")}</p>
                     <h1 className="text-2xl font-bold tracking-tight text-[#192036] mt-1">
-                        Security &amp; Multi-Factor Authentication
-                    </h1>
+                        {t("ui.pages.settings.security.security_and_multi_factor_authentication", "Security & Multi-Factor Authentication")}</h1>
                     <p className="text-sm text-slate-600 mt-1">
-                        Protect your curator and contributor account with a TOTP authenticator app, customize your avatar, and view connected social sign-in providers.
-                    </p>
+                        {t("ui.pages.settings.security.protect_your_curator_and_contributor_accou", "Protect your curator and contributor account with a TOTP authenticator app, customize your avatar, and view connected social sign-in providers.")}</p>
                 </div>
 
                 {/* Profile Avatar Card */}
@@ -144,10 +141,9 @@ export default function Security({
                         <div className="flex items-center gap-4">
                             <UserAvatar src={avatarUrl} name="Profile avatar" size="lg" expandable />
                             <div>
-                                <h2 className="text-lg font-bold text-[#192036]">Profile Avatar</h2>
+                                <h2 className="text-lg font-bold text-[#192036]">{t("ui.pages.settings.security.profile_avatar", "Profile Avatar")}</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    Upload a safe JPG, PNG, or WebP image (max 2 MB, 2048×2048px) or choose a curated heritage emblem.
-                                </p>
+                                    {t("ui.pages.settings.security.upload_a_safe_jpg_png_or_webp_image_max_2_", "Upload a safe JPG, PNG, or WebP image (max 2 MB, 2048×2048px) or choose a curated heritage emblem.")}</p>
                             </div>
                         </div>
                         {avatarUrl && (
@@ -156,8 +152,7 @@ export default function Security({
                                 onClick={() => router.delete('/settings/avatar', { preserveScroll: true })}
                                 className="px-3.5 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-slate-600 border border-slate-300 hover:border-red-400 hover:text-red-600 cursor-pointer transition"
                             >
-                                Remove Avatar
-                            </button>
+                                {t("ui.pages.settings.security.remove_avatar", "Remove Avatar")}</button>
                         )}
                     </div>
 
@@ -184,7 +179,7 @@ export default function Security({
                             disabled={avatarForm.processing || !avatarForm.data.avatar}
                             className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] disabled:opacity-50 cursor-pointer transition"
                         >
-                            {avatarForm.processing ? 'Uploading…' : 'Upload Avatar'}
+                            {avatarForm.processing ? t("ui.pages.admin.imports.uploading", "Uploading…") : t("ui.pages.settings.security.upload_avatar", "Upload Avatar")}
                         </button>
                         {avatarForm.errors.avatar && (
                             <p className="w-full text-xs text-red-600">{avatarForm.errors.avatar}</p>
@@ -193,8 +188,7 @@ export default function Security({
 
                     <div className="space-y-2 pt-2 border-t border-slate-100">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                            Or pick a curated heritage emblem
-                        </p>
+                            {t("ui.pages.settings.security.or_pick_a_curated_heritage_emblem", "Or pick a curated heritage emblem")}</p>
                         <div className="flex flex-wrap gap-2.5">
                             {AVATAR_PRESETS.map((preset) => (
                                 <button
@@ -231,11 +225,9 @@ export default function Security({
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
                             <h2 className="text-lg font-bold text-[#192036]">
-                                Authenticator App (TOTP MFA)
-                            </h2>
+                                {t("ui.pages.settings.security.authenticator_app_totp_mfa", "Authenticator App (TOTP MFA)")}</h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Compatible with Google Authenticator, 1Password, Apple Passwords, and Authy.
-                            </p>
+                                {t("ui.pages.settings.security.compatible_with_google_authenticator_1pass", "Compatible with Google Authenticator, 1Password, Apple Passwords, and Authy.")}</p>
                         </div>
                         <span
                             className={`px-3 py-1 text-xs font-bold uppercase tracking-wider border ${
@@ -246,22 +238,20 @@ export default function Security({
                                       : 'bg-slate-50 text-slate-600 border-slate-200'
                             }`}
                         >
-                            {twoFactorEnabled ? 'Enabled' : twoFactorPending ? 'Awaiting Confirmation' : 'Disabled'}
+                            {twoFactorEnabled ? t("admin.templates.enabled", "Enabled") : twoFactorPending ? t("ui.pages.settings.security.awaiting_confirmation", "Awaiting Confirmation") : t("admin.templates.disabled", "Disabled")}
                         </span>
                     </div>
 
                     {!twoFactorEnabled && !twoFactorPending && (
                         <div className="space-y-3">
                             <p className="text-sm text-slate-600">
-                                When MFA is enabled, you will be prompted for a 6-digit rotating code from your authenticator app each time you sign in.
-                            </p>
+                                {t("ui.pages.settings.security.when_mfa_is_enabled_you_will_be_prompted_f", "When MFA is enabled, you will be prompted for a 6-digit rotating code from your authenticator app each time you sign in.")}</p>
                             <button
                                 type="button"
                                 onClick={() => router.post('/settings/two-factor/enable')}
                                 className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] cursor-pointer transition"
                             >
-                                Enable Multi-Factor Authentication
-                            </button>
+                                {t("ui.pages.settings.security.enable_multi_factor_authentication", "Enable Multi-Factor Authentication")}</button>
                         </div>
                     )}
 
@@ -275,8 +265,7 @@ export default function Security({
                                 {manualSecret && (
                                     <div className="text-center">
                                         <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
-                                            Manual Setup Key
-                                        </p>
+                                            {t("ui.pages.settings.security.manual_setup_key", "Manual Setup Key")}</p>
                                         <code className="text-xs font-mono font-bold text-[#192036] select-all">
                                             {manualSecret}
                                         </code>
@@ -294,12 +283,10 @@ export default function Security({
                                 className="space-y-4"
                             >
                                 <p className="text-sm text-slate-600">
-                                    Scan the QR code with your authenticator app, then enter the 6-digit code below to activate MFA.
-                                </p>
+                                    {t("ui.pages.settings.security.scan_the_qr_code_with_your_authenticator_a", "Scan the QR code with your authenticator app, then enter the 6-digit code below to activate MFA.")}</p>
                                 <div>
                                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                                        6-Digit Confirmation Code
-                                    </label>
+                                        {t("ui.pages.settings.security.6_digit_confirmation_code", "6-Digit Confirmation Code")}</label>
                                     <input
                                         type="text"
                                         inputMode="numeric"
@@ -322,15 +309,13 @@ export default function Security({
                                         disabled={confirmForm.processing}
                                         className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] cursor-pointer transition"
                                     >
-                                        Confirm &amp; Activate
-                                    </button>
+                                        {t("ui.pages.settings.security.confirm_and_activate", "Confirm & Activate")}</button>
                                     <button
                                         type="button"
                                         onClick={() => router.delete('/settings/two-factor')}
                                         className="px-4 py-2.5 text-xs uppercase tracking-wider font-semibold bg-white text-slate-600 border border-slate-300 hover:border-red-400 hover:text-red-600 cursor-pointer transition"
                                     >
-                                        Cancel
-                                    </button>
+                                        {t("admin.users.cancel", "Cancel")}</button>
                                 </div>
                             </form>
                         </div>
@@ -341,11 +326,9 @@ export default function Security({
                             {recoveryCodes.length > 0 && (
                                 <div className="p-4 bg-slate-50 border border-slate-200 space-y-2">
                                     <p className="text-xs font-bold uppercase tracking-wider text-[#192036]">
-                                        Emergency Recovery Codes
-                                    </p>
+                                        {t("ui.pages.settings.security.emergency_recovery_codes", "Emergency Recovery Codes")}</p>
                                     <p className="text-xs text-slate-600">
-                                        Store these single-use codes in a password manager in case you lose access to your authenticator device.
-                                    </p>
+                                        {t("ui.pages.settings.security.store_these_single_use_codes_in_a_password", "Store these single-use codes in a password manager in case you lose access to your authenticator device.")}</p>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
                                         {recoveryCodes.map((c) => (
                                             <code
@@ -365,8 +348,7 @@ export default function Security({
                                     onClick={() => router.post('/settings/two-factor/recovery-codes')}
                                     className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] cursor-pointer transition"
                                 >
-                                    Regenerate Recovery Codes
-                                </button>
+                                    {t("ui.pages.settings.security.regenerate_recovery_codes", "Regenerate Recovery Codes")}</button>
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -376,55 +358,51 @@ export default function Security({
                                     }}
                                     className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white cursor-pointer transition"
                                 >
-                                    Disable MFA
-                                </button>
+                                    {t("ui.pages.settings.security.disable_mfa", "Disable MFA")}</button>
                             </div>
                         </div>
                     )}
                 </div>
 
                 <section className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
-                    <h2 className="text-base font-bold text-[#192036]">API tokens</h2>
+                    <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.settings.security.api_tokens", "API tokens")}</h2>
                     <p className="text-sm text-slate-600">
-                        Tokens inherit your API permissions and expire after 90 days. Treat them like passwords.
-                    </p>
+                        {t("ui.pages.settings.security.tokens_inherit_your_api_permissions_and_ex", "Tokens inherit your API permissions and expire after 90 days. Treat them like passwords.")}</p>
                     {newToken && (
                         <div className="p-4 border border-amber-300 bg-amber-50 space-y-2" role="status">
-                            <p className="text-sm font-semibold">Copy this token now. It will not be shown again.</p>
+                            <p className="text-sm font-semibold">{t("ui.pages.settings.security.copy_this_token_now_it_will_not_be_shown_a", "Copy this token now. It will not be shown again.")}</p>
                             <code className="block break-all select-all text-sm">{newToken}</code>
-                            <button type="button" className="text-sm underline" onClick={() => setNewToken(null)}>Done</button>
+                            <button type="button" className="text-sm underline" onClick={() => setNewToken(null)}>{t("ui.pages.settings.security.done", "Done")}</button>
                         </div>
                     )}
                     <form onSubmit={createToken} className="flex flex-wrap gap-2">
-                        <label htmlFor="api-token-name" className="sr-only">Token name</label>
+                        <label htmlFor="api-token-name" className="sr-only">{t("ui.pages.settings.security.token_name", "Token name")}</label>
                         <input
                             id="api-token-name"
                             value={tokenName}
                             onChange={(event) => setTokenName(event.target.value)}
-                            placeholder="Token name"
+                            placeholder={t("ui.pages.settings.security.token_name", "Token name")}
                             maxLength={100}
                             required
                             className="border border-slate-300 px-3 py-2 text-sm"
                         />
                         <button type="submit" disabled={tokenProcessing || newToken !== null} className="px-4 py-2 text-xs font-semibold bg-[#2c1f6d] text-white disabled:opacity-50">
-                            Create token
-                        </button>
+                            {t("ui.pages.settings.security.create_token", "Create token")}</button>
                     </form>
                     {tokenError && <p role="alert" className="text-sm text-red-700">{tokenError}</p>}
-                    {tokens.length === 0 ? <p className="text-sm text-slate-500">No API tokens yet.</p> : (
+                    {tokens.length === 0 ? <p className="text-sm text-slate-500">{t("ui.pages.settings.security.no_api_tokens_yet", "No API tokens yet.")}</p> : (
                         <ul className="divide-y divide-slate-200">
                             {tokens.map((token) => (
                                 <li key={token.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <p className="text-sm font-semibold">{token.name}</p>
                                         <p className="text-xs text-slate-500">
-                                            Expires: {token.expires_at ? new Date(token.expires_at).toLocaleDateString() : 'Never'}
-                                            {' · '}Last used: {token.last_used_at ? new Date(token.last_used_at).toLocaleDateString() : 'Never'}
+                                            {t("ui.pages.settings.security.expires", "Expires:")}{token.expires_at ? new Date(token.expires_at).toLocaleDateString() : t("ui.pages.admin.invites.never", "Never")}
+                                            {' · '}{t("ui.pages.settings.security.last_used", "Last used:")}{token.last_used_at ? new Date(token.last_used_at).toLocaleDateString() : t("ui.pages.admin.invites.never", "Never")}
                                         </p>
                                     </div>
                                     <button type="button" disabled={tokenProcessing} onClick={() => revokeToken(token.id)} className="text-sm text-red-700 underline disabled:opacity-50">
-                                        Revoke
-                                    </button>
+                                        {t("ui.pages.admin.invites.revoke", "Revoke")}</button>
                                 </li>
                             ))}
                         </ul>
@@ -481,7 +459,7 @@ export default function Security({
                 {/* Mailing List & GDPR Consent Preferences */}
                 <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-base font-bold text-[#192036]">Mailing List &amp; GDPR Consent</h2>
+                        <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.settings.security.mailing_list_and_gdpr_consent", "Mailing List & GDPR Consent")}</h2>
                         <span
                             className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
                                 marketingOptIn
@@ -489,7 +467,7 @@ export default function Security({
                                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                             }`}
                         >
-                            {marketingOptIn ? 'Subscribed' : 'Not subscribed'}
+                            {marketingOptIn ? t("ui.pages.settings.security.subscribed", "Subscribed") : t("ui.pages.settings.security.not_subscribed", "Not subscribed")}
                         </span>
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed">
@@ -498,12 +476,12 @@ export default function Security({
                     </p>
                     {marketingOptIn && marketingOptInAt && (
                         <p className="text-xs text-slate-500">
-                            Consent recorded on <span className="font-mono">{marketingOptInAt}</span>.
+                            {t("ui.pages.settings.security.consent_recorded_on", "Consent recorded on")}<span className="font-mono">{marketingOptInAt}</span>.
                         </p>
                     )}
                     {!marketingOptIn && marketingUnsubscribedAt && (
                         <p className="text-xs text-slate-500">
-                            Consent withdrawn on <span className="font-mono">{marketingUnsubscribedAt}</span>.
+                            {t("ui.pages.settings.security.consent_withdrawn_on", "Consent withdrawn on")}<span className="font-mono">{marketingUnsubscribedAt}</span>.
                         </p>
                     )}
                     <div>
@@ -522,22 +500,22 @@ export default function Security({
                                     : 'bg-[#2c1f6d] text-white border-[#2c1f6d] hover:bg-[#192036]'
                             }`}
                         >
-                            {marketingOptIn ? 'Withdraw Consent & Unsubscribe' : 'Opt In to Mailing List'}
+                            {marketingOptIn ? t("ui.pages.settings.security.withdraw_consent_unsubscribe", "Withdraw Consent & Unsubscribe") : t("ui.pages.settings.security.opt_in_to_mailing_list", "Opt In to Mailing List")}
                         </button>
                     </div>
                 </div>
 
                 {/* Connected Social Login */}
                 <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-2">
-                    <h2 className="text-base font-bold text-[#192036]">Connected Social Sign-In</h2>
+                    <h2 className="text-base font-bold text-[#192036]">{t("ui.pages.settings.security.connected_social_sign_in", "Connected Social Sign-In")}</h2>
                     <p className="text-sm text-slate-600">
                         {oauthProvider ? (
                             <>
-                                Signed in via{' '}
+                                {t("ui.pages.settings.security.signed_in_via", "Signed in via")}{' '}
                                 <strong className="capitalize text-[#2c1f6d]">{oauthProvider}</strong>.
                             </>
                         ) : (
-                            'No social provider linked yet. You can sign in with GitHub or Google using the same email address to link your account automatically.'
+                            t("ui.pages.settings.security.no_social_provider_linked_yet_you_can_sign", "No social provider linked yet. You can sign in with GitHub or Google using the same email address to link your account automatically.")
                         )}
                     </p>
                 </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { type PaginatedProjectTasks, secondaryBtnClass } from './types';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function TasksSection({
     shortName,
@@ -11,6 +12,7 @@ export default function TasksSection({
     tasks?: PaginatedProjectTasks;
     initialTaskSearch?: string;
 }) {
+    const { t } = useTranslation();
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
     const [taskSearch, setTaskSearch] = useState(initialTaskSearch);
 
@@ -18,10 +20,9 @@ export default function TasksSection({
         <section className="p-6 sm:p-8 bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight">Tasks &amp; Stored Data Inspector</h2>
+                    <h2 className="text-xl font-bold tracking-tight">{t("ui.components.projects.manage.tasks_section.tasks_and_stored_data_inspector", "Tasks & Stored Data Inspector")}</h2>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Inspect the exact JSON payload (<code className="text-xs">task.info</code>), source URI, license, and run counts held on each task
-                        {tasks && tasks.total > 0
+                        {t("ui.components.projects.manage.tasks_section.inspect_the_exact_json_payload", "Inspect the exact JSON payload (")}<code className="text-xs">task.info</code>{t("ui.components.projects.manage.tasks_section.source_uri_license_and_run_counts_held_on_", "), source URI, license, and run counts held on each task")}{tasks && tasks.total > 0
                             ? ` (showing ${tasks.from ?? 0}–${tasks.to ?? 0} of ${tasks.total.toLocaleString()})`
                             : ''}.
                     </p>
@@ -41,25 +42,25 @@ export default function TasksSection({
                         type="search"
                         value={taskSearch}
                         onChange={(e) => setTaskSearch(e.target.value)}
-                        placeholder="Search ID, URI, or JSON…"
+                        placeholder={t("ui.components.projects.manage.tasks_section.search_id_uri_or_json", "Search ID, URI, or JSON…")}
                         className="w-full sm:w-64 px-3 py-2 border border-slate-300 bg-white text-xs"
                     />
                     <button type="submit" className={secondaryBtnClass}>
-                        Search
-                    </button>
+                        {t("fields.common.search", "Search")}</button>
                 </form>
             </div>
 
             {!tasks || tasks.data.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500 border border-dashed border-slate-300">
                     {taskSearch
-                        ? 'No tasks match your search query.'
-                        : 'No tasks imported yet. Use the Import Tasks tab to add tasks.'}
+                        ? t("ui.components.projects.manage.tasks_section.no_tasks_match_your_search_query", "No tasks match your search query.")
+                        : t("ui.components.projects.manage.tasks_section.no_tasks_imported_yet_use_the_import_tasks", "No tasks imported yet. Use the Import Tasks tab to add tasks.")}
                 </div>
             ) : (
                 <>
                     <div className="divide-y divide-slate-200 border border-slate-200">
                         {tasks.data.map((task) => {
+    const { t } = useTranslation();
                             const open = expandedTaskId === task.id;
                             const infoTitle =
                                 typeof task.info?.title === 'string'
@@ -85,8 +86,7 @@ export default function TasksSection({
                                                     {task.state}
                                                 </span>
                                                 <span className="text-xs font-mono text-slate-500">
-                                                    {task.task_runs_count} / {task.n_answers} runs
-                                                </span>
+                                                    {task.task_runs_count} / {task.n_answers} {t("ui.pages.admin.users.runs", "runs")}</span>
                                                 {task.license && (
                                                     <span className="text-[11px] font-mono text-slate-500">
                                                         · {task.license}
@@ -110,7 +110,7 @@ export default function TasksSection({
                                             onClick={() => setExpandedTaskId(open ? null : task.id)}
                                             className={secondaryBtnClass}
                                         >
-                                            {open ? 'Hide JSON ▴' : 'Inspect JSON ▾'}
+                                            {open ? t("ui.components.projects.manage.tasks_section.hide_json", "Hide JSON ▴") : t("ui.components.projects.manage.tasks_section.inspect_json", "Inspect JSON ▾")}
                                         </button>
                                     </div>
 
@@ -118,8 +118,7 @@ export default function TasksSection({
                                         <div className="px-4 pb-4 pt-1 bg-slate-50 border-t border-slate-100 space-y-2">
                                             <div className="flex items-center justify-between">
                                                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                                    Stored task.info JSON Payload
-                                                </span>
+                                                    {t("ui.components.projects.manage.tasks_section.stored_task_info_json_payload", "Stored task.info JSON Payload")}</span>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -129,8 +128,7 @@ export default function TasksSection({
                                                     }
                                                     className="text-xs font-semibold text-[#2c1f6d] hover:underline cursor-pointer"
                                                 >
-                                                    Copy JSON
-                                                </button>
+                                                    {t("ui.components.projects.manage.tasks_section.copy_json", "Copy JSON")}</button>
                                             </div>
                                             <pre className="p-3.5 bg-slate-950 text-slate-100 text-xs font-mono overflow-x-auto max-h-80 leading-relaxed">
                                                 {JSON.stringify(task.info ?? {}, null, 2)}

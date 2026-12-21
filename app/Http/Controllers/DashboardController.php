@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\SiteContentService;
 use App\Services\SiteSettingsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,7 +11,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function home(Request $request, SiteSettingsService $settings): Response
+    public function home(Request $request, SiteSettingsService $settings, SiteContentService $content): Response
     {
         $siteSettings = $settings->all();
         if (($siteSettings['invite_only_enabled'] ?? false) && ! $request->user()) {
@@ -71,6 +72,7 @@ class DashboardController extends Controller
                 'license' => $license,
                 'sort' => $sort,
             ],
+            'homeContent' => $content->for(app()->getLocale()),
         ]);
     }
 

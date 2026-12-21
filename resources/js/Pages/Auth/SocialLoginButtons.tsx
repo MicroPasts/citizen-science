@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function SocialLoginButtons({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
+    const { t } = useTranslation();
     const verb = mode === 'signup' ? 'Sign up with' : 'Continue with';
 
     return (
@@ -8,8 +10,7 @@ export default function SocialLoginButtons({ mode = 'signin' }: { mode?: 'signin
             <div className="relative flex items-center py-1">
                 <div className="flex-grow border-t border-slate-200" />
                 <span className="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Or {mode === 'signup' ? 'register' : 'sign in'} with
-                </span>
+                    {t("ui.pages.auth.social_login_buttons.or", "Or")}{mode === 'signup' ? t("ui.pages.auth.social_login_buttons.register", "register") : t("ui.pages.auth.social_login_buttons.sign_in", "sign in")} {t("ui.pages.auth.social_login_buttons.with", "with")}</span>
                 <div className="flex-grow border-t border-slate-200" />
             </div>
 
@@ -25,7 +26,7 @@ export default function SocialLoginButtons({ mode = 'signin' }: { mode?: 'signin
                             d="M12 2C6.48 2 2 6.59 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 2.5-.35c.85 0 1.71.12 2.5.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.03 10.03 0 0 0 22 12.25C22 6.59 17.52 2 12 2Z"
                         />
                     </svg>
-                    <span>{verb} GitHub</span>
+                    <span>{verb} {t("ui.pages.auth.social_login_buttons.github", "GitHub")}</span>
                 </a>
 
                 <a
@@ -38,7 +39,7 @@ export default function SocialLoginButtons({ mode = 'signin' }: { mode?: 'signin
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84Z" />
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z" />
                     </svg>
-                    <span>{verb} Google</span>
+                    <span>{verb} {t("ui.pages.auth.social_login_buttons.google", "Google")}</span>
                 </a>
             </div>
         </div>

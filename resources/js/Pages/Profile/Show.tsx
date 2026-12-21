@@ -60,17 +60,15 @@ export default function VolunteerProfile({
                                 </span>
                             </div>
                             <p className="text-xs text-slate-500 mt-1">
-                                Contributor since {profile.member_since} ·{' '}
-                                <strong className="text-slate-800">{profile.total_runs}</strong> total contributions
-                            </p>
+                                {t("ui.pages.profile.show.contributor_since", "Contributor since")}{profile.member_since} ·{' '}
+                                <strong className="text-slate-800">{profile.total_runs}</strong> {t("ui.pages.profile.show.total_contributions", "total contributions")}</p>
                         </div>
                     </div>
                     <Link
                         href="/leaderboard"
                         className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] transition"
                     >
-                        Leaderboard →
-                    </Link>
+                        {t("ui.pages.profile.show.leaderboard", "Leaderboard →")}</Link>
                 </div>
 
                 {/* OpenBadges Showcase */}
@@ -114,10 +112,10 @@ export default function VolunteerProfile({
                 {/* Contributed Projects */}
                 <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-4">
                     <h2 className="text-sm font-bold uppercase tracking-wider text-[#192036]">
-                        Projects Contributed To ({projects.length})
+                        {t("ui.pages.profile.show.projects_contributed_to", "Projects Contributed To (")}{projects.length})
                     </h2>
                     {projects.length === 0 ? (
-                        <p className="text-xs text-slate-500">No public project contributions yet.</p>
+                        <p className="text-xs text-slate-500">{t("ui.pages.profile.show.no_public_project_contributions_yet", "No public project contributions yet.")}</p>
                     ) : (
                         <div className="divide-y divide-slate-100 border border-slate-200">
                             {projects.map((p) => (
@@ -128,8 +126,7 @@ export default function VolunteerProfile({
                                 >
                                     <span className="text-sm font-semibold text-[#192036]">{p.name}</span>
                                     <span className="font-mono text-xs text-[#2c1f6d] font-bold">
-                                        {p.runs_count} runs →
-                                    </span>
+                                        {p.runs_count} {t("ui.pages.profile.show.runs", "runs →")}</span>
                                 </Link>
                             ))}
                         </div>

@@ -262,7 +262,7 @@ export default function IiifAnnotatorPresenter({ projectShortName }: { projectSh
             <div className="p-5 bg-white border border-slate-200 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[#192036]">
-                        Captured Regions &amp; W3C Annotations ({annotations.length})
+                        Captured Regions & W3C Annotations ({annotations.length})
                     </h3>
                     <span className="text-xs text-slate-500">
                         Supports rectangles, polygons, and points

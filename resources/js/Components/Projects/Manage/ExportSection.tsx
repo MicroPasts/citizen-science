@@ -1,15 +1,16 @@
 import React from 'react';
 import OpenHeritageFeeds from './OpenHeritageFeeds';
 import type { ManagedProject } from './types';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function ExportSection({ project }: { project: ManagedProject }) {
+    const { t } = useTranslation();
     return (
         <section className="p-6 sm:p-8 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-6">
             <div>
-                <h2 className="text-xl font-bold tracking-tight">Export Data</h2>
+                <h2 className="text-xl font-bold tracking-tight">{t("ui.components.projects.manage.export_section.export_data", "Export Data")}</h2>
                 <p className="text-sm text-slate-500 mt-0.5">
-                    Download streamed CSV or JSON datasets for offline analysis.
-                </p>
+                    {t("ui.components.projects.manage.export_section.download_streamed_csv_or_json_datasets_for", "Download streamed CSV or JSON datasets for offline analysis.")}</p>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-5">
@@ -51,14 +52,12 @@ export default function ExportSection({ project }: { project: ManagedProject }) 
                                 href={`/projects/${project.short_name}/export/${item.slug}/csv`}
                                 className="flex-1 text-center px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 shadow-sm hover:shadow-md transition"
                             >
-                                Download CSV
-                            </a>
+                                {t("ui.components.projects.manage.export_section.download_csv", "Download CSV")}</a>
                             <a
                                 href={`/projects/${project.short_name}/export/${item.slug}/json`}
                                 className="flex-1 text-center px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-sm hover:shadow-md transition"
                             >
-                                Download JSON
-                            </a>
+                                {t("ui.components.projects.manage.export_section.download_json", "Download JSON")}</a>
                         </div>
                     </div>
                 ))}

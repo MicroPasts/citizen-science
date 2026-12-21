@@ -294,7 +294,7 @@ export default function OcrTranscriptionPresenter({
                                 <option>Secretary Hand</option>
                                 <option>Copperplate</option>
                                 <option>Blackletter / Gothic</option>
-                                <option>Mixed Print &amp; Manuscript</option>
+                                <option>Mixed Print & Manuscript</option>
                             </select>
                         </div>
                         <div>
@@ -316,7 +316,7 @@ export default function OcrTranscriptionPresenter({
                                 onChange={(e) => setStatus(e.target.value)}
                                 className="w-full px-2.5 py-1.5 border border-slate-200 bg-white"
                             >
-                                <option>Proofread &amp; Verified</option>
+                                <option>Proofread & Verified</option>
                                 <option>Needs Second Review</option>
                                 <option>Blank / No Text</option>
                             </select>

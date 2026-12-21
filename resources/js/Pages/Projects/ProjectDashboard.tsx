@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { getEcho } from '../../lib/echo';
 import { useProjectListUpdates } from '../../hooks/useProjectListUpdates';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ProjectMeta {
     id: number;
@@ -48,6 +49,7 @@ export default function ProjectDashboard({
     dailyVelocity: DayPoint[];
     topContributors: Contributor[];
 }) {
+    const { t } = useTranslation();
     useProjectListUpdates(`project-tasks.${project.id}`, true, 'stats,dailyVelocity,topContributors');
     const [stats, setStats] = useState<ProjectStats>(initialStats);
 
@@ -92,8 +94,7 @@ export default function ProjectDashboard({
                     <div>
                         <div className="flex items-center gap-2 text-xs text-slate-500">
                             <Link href="/dashboard" className="hover:underline font-medium">
-                                Workspace
-                            </Link>
+                                {t("nav.workspace", "Workspace")}</Link>
                             <span>/</span>
                             <Link
                                 href={`/projects/${project.short_name}/manage`}
@@ -102,14 +103,12 @@ export default function ProjectDashboard({
                                 {project.short_name}
                             </Link>
                             <span>/</span>
-                            <span>Analytics</span>
+                            <span>{t("ui.pages.projects.project_dashboard.analytics", "Analytics")}</span>
                         </div>
                         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
-                            {project.name} — Health &amp; Participation
-                        </h1>
+                            {project.name} {t("ui.pages.projects.project_dashboard.health_and_participation", "— Health & Participation")}</h1>
                         <p className="text-xs text-slate-500 mt-1">
-                            License: {project.license} · Target redundancy: {project.n_answers_default} answers/task
-                        </p>
+                            {t("ui.pages.projects.create.license", "License:")}{project.license} {t("ui.pages.projects.project_dashboard.target_redundancy", "· Target redundancy:")}{project.n_answers_default} {t("ui.pages.projects.project_dashboard.answers_task", "answers/task")}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -117,20 +116,17 @@ export default function ProjectDashboard({
                             href={`/projects/${project.short_name}/share-card`}
                             className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
                         >
-                            QR Share Card
-                        </Link>
+                            {t("ui.pages.projects.project_dashboard.qr_share_card", "QR Share Card")}</Link>
                         <Link
                             href={`/projects/${project.short_name}/manage`}
                             className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
                         >
-                            Manage Studio
-                        </Link>
+                            {t("ui.pages.projects.project_dashboard.manage_studio", "Manage Studio")}</Link>
                         <Link
                             href={`/projects/${project.short_name}/contribute`}
                             className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md hover:shadow-lg transition"
                         >
-                            Open Presenter →
-                        </Link>
+                            {t("ui.pages.projects.manage.open_presenter", "Open Presenter →")}</Link>
                     </div>
                 </div>
 
@@ -157,7 +153,7 @@ export default function ProjectDashboard({
 
                 {/* 14-Day Velocity */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-lg font-bold">14-Day Contribution Velocity</h2>
+                    <h2 className="text-lg font-bold">{t("ui.pages.analytics.14_day_contribution_velocity", "14-Day Contribution Velocity")}</h2>
                     <div className="grid grid-cols-14 gap-2 items-end h-36 pt-4">
                         {dailyVelocity.map((d) => {
                             const heightPct = Math.max(6, Math.round((d.runs / maxRuns) * 100));
@@ -179,19 +175,18 @@ export default function ProjectDashboard({
 
                 {/* Top Contributors for This Project */}
                 <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
-                    <h2 className="text-lg font-bold">Top Project Contributors</h2>
+                    <h2 className="text-lg font-bold">{t("ui.pages.projects.project_dashboard.top_project_contributors", "Top Project Contributors")}</h2>
                     {topContributors.length === 0 ? (
                         <p className="text-sm text-slate-500">
-                            No authenticated contributions recorded for this project yet.
-                        </p>
+                            {t("ui.pages.projects.project_dashboard.no_authenticated_contributions_recorded_fo", "No authenticated contributions recorded for this project yet.")}</p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                                        <th className="py-2 pr-4">Rank</th>
-                                        <th className="py-2 pr-4">Contributor</th>
-                                        <th className="py-2">Task Runs</th>
+                                        <th className="py-2 pr-4">{t("ui.pages.leaderboard.rank", "Rank")}</th>
+                                        <th className="py-2 pr-4">{t("ui.pages.leaderboard.contributor", "Contributor")}</th>
+                                        <th className="py-2">{t("ui.pages.analytics.task_runs", "Task Runs")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">

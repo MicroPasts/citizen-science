@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import 'vanilla-cookieconsent/dist/cookieconsent.css';
 import * as CookieConsent from 'vanilla-cookieconsent';
+import { useTranslation } from '../hooks/useTranslation';
 
 let initialized = false;
 
@@ -9,6 +10,8 @@ export function showCookiePreferences() {
 }
 
 export default function CookieConsentBanner() {
+    const { t } = useTranslation();
+
     useEffect(() => {
         if (initialized) {
             return;
@@ -40,30 +43,30 @@ export default function CookieConsentBanner() {
                 translations: {
                     en: {
                         consentModal: {
-                            title: 'We use cookies',
+                            title: t('common.cookie_title', 'We use cookies'),
                             description:
-                                'Essential cookies keep your session, language preference, and task progress working. Optional analytics cookies help us improve the platform.',
-                            acceptAllBtn: 'Accept all',
-                            acceptNecessaryBtn: 'Reject optional',
-                            showPreferencesBtn: 'Manage preferences',
+                                t('common.cookie_description', 'Essential cookies keep your session, language preference, and task progress working. Optional analytics cookies help us improve the platform.'),
+                            acceptAllBtn: t('common.accept_all', 'Accept all'),
+                            acceptNecessaryBtn: t('common.reject_optional', 'Reject optional'),
+                            showPreferencesBtn: t('common.manage_preferences', 'Manage preferences'),
                         },
                         preferencesModal: {
-                            title: 'Cookie preferences',
-                            acceptAllBtn: 'Accept all',
-                            acceptNecessaryBtn: 'Reject optional',
-                            savePreferencesBtn: 'Save preferences',
-                            closeIconLabel: 'Close',
+                            title: t('footer.cookie_preferences', 'Cookie preferences'),
+                            acceptAllBtn: t('common.accept_all', 'Accept all'),
+                            acceptNecessaryBtn: t('common.reject_optional', 'Reject optional'),
+                            savePreferencesBtn: t('common.save_preferences', 'Save preferences'),
+                            closeIconLabel: t('common.close', 'Close'),
                             sections: [
                                 {
-                                    title: 'Strictly necessary cookies',
+                                    title: t('common.necessary_cookies', 'Strictly necessary cookies'),
                                     description:
-                                        'Required for authentication, CSRF security, language selection, and saving your crowdsourcing contributions.',
+                                        t('common.necessary_cookies_description', 'Required for authentication, CSRF security, language selection, and saving your crowdsourcing contributions.'),
                                     linkedCategory: 'necessary',
                                 },
                                 {
-                                    title: 'Analytics cookies',
+                                    title: t('common.analytics_cookies', 'Analytics cookies'),
                                     description:
-                                        'Optional aggregated usage metrics to help us understand how researchers and volunteers use the platform.',
+                                        t('common.analytics_cookies_description', 'Optional aggregated usage metrics to help us understand how researchers and volunteers use the platform.'),
                                     linkedCategory: 'analytics',
                                 },
                             ],
@@ -72,7 +75,7 @@ export default function CookieConsentBanner() {
                 },
             },
         });
-    }, []);
+    }, [t]);
 
     return null;
 }

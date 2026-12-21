@@ -52,14 +52,17 @@ export default function AdaptiveFormPresenter({
     schema,
     i18nKey,
 }: Props) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     // Translate a presenter string via lang/*.json, falling back to the manifest text.
     const tr = (path: string, fallback: string): string =>
         i18nKey && fallback ? t(`presenter.${i18nKey}.${path}`, fallback) : fallback;
-    const trLabel = (f: PresenterField) => tr(`field.${f.key}.label`, f.label);
+    const trLabel = (f: PresenterField) =>
+        f.translations?.[locale]?.label || tr(`field.${f.key}.label`, f.label);
     const trPlaceholder = (f: PresenterField) =>
-        f.placeholder ? tr(`field.${f.key}.placeholder`, f.placeholder) : undefined;
-    const trOption = (f: PresenterField, opt: string) => tr(`field.${f.key}.option.${opt}`, opt);
+        f.translations?.[locale]?.placeholder ||
+        (f.placeholder ? tr(`field.${f.key}.placeholder`, f.placeholder) : undefined);
+    const trOption = (f: PresenterField, opt: string) =>
+        f.translations?.[locale]?.options?.[opt] || tr(`field.${f.key}.option.${opt}`, opt);
     const { task, progress, loading, submitting, completedAll, error, submitAnswer, skipTask } =
         useTaskPresenter<GenericTaskInfo, Record<string, unknown>>(projectShortName);
 

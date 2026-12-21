@@ -8,6 +8,7 @@ import ProjectHelpTour, { CustomHelpStep } from '../../Presenters/ProjectHelpTou
 import TaskSearch from '../../Components/Projects/TaskSearch';
 import { CitSciTask } from '../../sdk/citsci';
 import { SelectedTaskContext } from '../../sdk/useTaskPresenter';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ContributeProject {
     id: number;
@@ -42,8 +43,9 @@ interface CompletedSample {
 }
 
 function RecordFields({ fields }: { fields: Record<string, unknown> | null }) {
+    const { t } = useTranslation();
     if (!fields || Object.keys(fields).length === 0) {
-        return <p className="text-sm text-slate-500">No details available.</p>;
+        return <p className="text-sm text-slate-500">{t("ui.pages.projects.contribute.no_details_available", "No details available.")}</p>;
     }
 
     return (
@@ -61,6 +63,7 @@ function RecordFields({ fields }: { fields: Record<string, unknown> | null }) {
 }
 
 export default function Contribute({ project, projectCompleted, completedSamples }: { project: ContributeProject; projectCompleted: boolean; completedSamples: CompletedSample[] }) {
+    const { t } = useTranslation();
     const { auth } = usePage<{ auth: { user: { id: number; is_admin?: boolean } | null } }>().props;
     const [selection, setSelection] = useState<{ task: CitSciTask; revision: number } | null>(null);
     const [trainingFeedback, setTrainingFeedback] = useState<Record<string, unknown> | null>(null);
@@ -119,8 +122,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                 {trainingFeedback && (
                     <div className="p-4 bg-violet-50 border border-violet-200 space-y-2">
                         <p className="text-xs font-bold uppercase tracking-wider text-violet-800">
-                            Training reference
-                        </p>
+                            {t("ui.pages.projects.contribute.training_reference", "Training reference")}</p>
                         <pre className="text-xs text-slate-800 whitespace-pre-wrap">
                             {JSON.stringify(trainingFeedback, null, 2)}
                         </pre>
@@ -129,8 +131,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                             onClick={() => setTrainingFeedback(null)}
                             className="text-xs font-semibold text-violet-700 underline"
                         >
-                            Dismiss
-                        </button>
+                            {t("ui.pages.projects.contribute.dismiss", "Dismiss")}</button>
                     </div>
                 )}
                 {/* Project Header with Hyperlinked Logo, Attribution & Guided Tour */}
@@ -158,8 +159,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                             <div>
                                 <div className="flex items-center gap-2 text-xs text-slate-500">
                                     <Link href="/" className="hover:underline font-medium">
-                                        Projects
-                                    </Link>
+                                        {t("nav.projects", "Projects")}</Link>
                                     <span>/</span>
                                     <span className="font-mono">{project.short_name}</span>
                                 </div>
@@ -170,7 +170,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
                                         {project.attribution && (
                                             <span>
-                                                Attribution:{' '}
+                                                {t("ui.pages.projects.contribute.attribution", "Attribution:")}{' '}
                                                 <strong className="text-slate-700">
                                                     {project.attribution}
                                                 </strong>
@@ -183,8 +183,7 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                                 rel="noreferrer"
                                                 className="font-semibold text-[#2c1f6d] hover:underline"
                                             >
-                                                Project Website ↗
-                                            </a>
+                                                {t("ui.pages.projects.contribute.project_website", "Project Website ↗")}</a>
                                         )}
                                     </div>
                                 )}
@@ -210,29 +209,25 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                     href={`/projects/${project.short_name}/manage`}
                                     className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-[#2c1f6d] text-white border border-[#2c1f6d] hover:bg-[#192036] hover:border-[#192036] transition"
                                 >
-                                    Manage &amp; Import
-                                </Link>
+                                    {t("ui.pages.projects.contribute.manage_and_import", "Manage & Import")}</Link>
                             )}
                             <Link
                                 href={`/projects/${project.short_name}/share-card`}
                                 className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"
                             >
-                                Share / QR Card
-                            </Link>
+                                {t("ui.pages.projects.contribute.share_qr_card", "Share / QR Card")}</Link>
                             <Link
                                 href="/"
                                 className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"
                             >
-                                All Projects
-                            </Link>
+                                {t("ui.pages.projects.contribute.all_projects", "All Projects")}</Link>
                         </div>
                     </div>
 
                     {(project.goal_description || project.description) && (
                         <div className="pt-3 border-t border-slate-100 text-sm text-slate-600 leading-relaxed">
                             <span className="text-xs font-bold uppercase tracking-wider text-[#2c1f6d] mr-2">
-                                What we are trying to achieve:
-                            </span>
+                                {t("ui.pages.projects.contribute.what_we_are_trying_to_achieve", "What we are trying to achieve:")}</span>
                             {project.goal_description || project.description}
                         </div>
                     )}
@@ -289,31 +284,31 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                 </div>
                                 <div className="flex flex-col items-start justify-center gap-4 p-7 sm:p-10">
                                     <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">
-                                        {projectCompleted ? 'A shared achievement' : 'Thank you for contributing'}
+                                        {projectCompleted ? t("ui.pages.projects.contribute.a_shared_achievement", "A shared achievement") : t("ui.pages.projects.contribute.thank_you_for_contributing", "Thank you for contributing")}
                                     </p>
                                     <h2 id="project-complete-heading" className="text-3xl font-bold tracking-tight text-slate-900">
-                                        {projectCompleted ? 'Project complete!' : 'All tasks completed!'}
+                                        {projectCompleted ? t("ui.pages.projects.contribute.project_complete", "Project complete!") : t("ui.pages.projects.contribute.all_tasks_completed", "All tasks completed!")}
                                     </h2>
                                     <p className="leading-relaxed text-slate-600">
                                         {projectCompleted
-                                            ? 'Every task has received its required number of contributions. Thank you to everyone who helped make this possible.'
-                                            : 'You have completed every task currently available to you. Explore completed work below while the wider project continues.'}
+                                            ? t("ui.pages.projects.contribute.every_task_has_received_its_required_numbe", "Every task has received its required number of contributions. Thank you to everyone who helped make this possible.")
+                                            : t("ui.pages.projects.contribute.you_have_completed_every_task_currently_av", "You have completed every task currently available to you. Explore completed work below while the wider project continues.")}
                                     </p>
-                                    <p className="text-sm text-slate-500">Quality assurance may still be underway.</p>
+                                    <p className="text-sm text-slate-500">{t("ui.pages.projects.contribute.quality_assurance_may_still_be_underway", "Quality assurance may still be underway.")}</p>
                                     <Link href="/" className="inline-flex bg-indigo-900 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800">
-                                        Explore more projects
-                                    </Link>
+                                        {t("ui.pages.projects.contribute.explore_more_projects", "Explore more projects")}</Link>
                                 </div>
                             </div>
                         </section>
                         <section aria-labelledby="completed-samples-heading" className="mt-6 border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                            <h2 id="completed-samples-heading" className="text-xl font-bold text-slate-900">A sample of completed records</h2>
-                            <p className="mt-2 text-sm text-slate-600">Up to three tasks and their volunteer submissions are shown. Individual submissions can differ from the reviewed consensus.</p>
+                            <h2 id="completed-samples-heading" className="text-xl font-bold text-slate-900">{t("ui.pages.projects.contribute.a_sample_of_completed_records", "A sample of completed records")}</h2>
+                            <p className="mt-2 text-sm text-slate-600">{t("ui.pages.projects.contribute.up_to_three_tasks_and_their_volunteer_subm", "Up to three tasks and their volunteer submissions are shown. Individual submissions can differ from the reviewed consensus.")}</p>
                             {completedSamples.length === 0 ? (
-                                <p className="mt-4 text-sm text-slate-500">No completed records with submissions are available yet.</p>
+                                <p className="mt-4 text-sm text-slate-500">{t("ui.pages.projects.contribute.no_completed_records_with_submissions_are_", "No completed records with submissions are available yet.")}</p>
                             ) : (
                                 <div className="mt-4 space-y-4">
                                     {completedSamples.map((sample) => {
+    const { t } = useTranslation();
                                         const title = typeof sample.info?.title === 'string' ? sample.info.title : typeof sample.info?.question === 'string' ? sample.info.question : `Task #${sample.id}`;
                                         const imageUrl = [sample.info?.image_url, sample.info?.url_b, sample.info?.url_m]
                                             .find((url): url is string => typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(url));
@@ -322,34 +317,34 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <h3 className="font-semibold text-slate-900 break-words">{title}</h3>
                                                     <span className={`border px-2 py-1 text-xs font-semibold ${sample.qaApproved ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
-                                                        {sample.qaApproved ? 'Consensus QA approved' : 'Not QA reviewed'}
+                                                        {sample.qaApproved ? t("ui.pages.projects.contribute.consensus_qa_approved", "Consensus QA approved") : t("ui.pages.projects.contribute.not_qa_reviewed", "Not QA reviewed")}
                                                     </span>
                                                 </div>
-                                                {!sample.qaApproved && <p className="text-sm text-amber-900">These submissions have not been reviewed and may be inaccurate.</p>}
+                                                {!sample.qaApproved && <p className="text-sm text-amber-900">{t("ui.pages.projects.contribute.these_submissions_have_not_been_reviewed_a", "These submissions have not been reviewed and may be inaccurate.")}</p>}
                                                 <div className={`grid min-w-0 gap-4 ${imageUrl ? 'md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]' : ''}`}>
                                                     {imageUrl && <img src={imageUrl} alt="" loading="lazy" className="max-h-64 w-full object-contain" />}
                                                     <div className="min-w-0 space-y-3">
                                                         <details className="border border-slate-200 bg-slate-50 p-3">
                                                             <summary className="cursor-pointer text-sm font-semibold text-indigo-800">
-                                                                Volunteer submissions ({sample.submissions.length})
+                                                                {t("ui.pages.projects.contribute.volunteer_submissions", "Volunteer submissions (")}{sample.submissions.length})
                                                             </summary>
                                                             <div className="mt-3 space-y-3">
                                                                 {sample.submissions.map((submission, index) => (
                                                                     <div key={submission.id} className="border border-slate-200 bg-white p-3">
-                                                                        <p className="mb-2 text-xs font-semibold text-slate-600">Submission {index + 1}</p>
+                                                                        <p className="mb-2 text-xs font-semibold text-slate-600">{t("ui.pages.projects.contribute.submission", "Submission")}{index + 1}</p>
                                                                         <RecordFields fields={submission.info} />
                                                                     </div>
                                                                 ))}
                                                             </div>
                                                         </details>
                                                         <details className="border border-slate-200 bg-slate-50 p-3">
-                                                            <summary className="cursor-pointer text-sm font-semibold text-indigo-800">Task details</summary>
+                                                            <summary className="cursor-pointer text-sm font-semibold text-indigo-800">{t("ui.pages.projects.contribute.task_details", "Task details")}</summary>
                                                             <div className="mt-3 border border-slate-200 bg-white p-3"><RecordFields fields={sample.info} /></div>
                                                         </details>
                                                     </div>
                                                 </div>
                                                 {sample.qaApproved && sample.consensus && <div>
-                                                    <h4 className="mb-2 text-sm font-semibold text-slate-800">Reviewed consensus</h4>
+                                                    <h4 className="mb-2 text-sm font-semibold text-slate-800">{t("ui.pages.projects.contribute.reviewed_consensus", "Reviewed consensus")}</h4>
                                                     <RecordFields fields={sample.consensus} />
                                                 </div>}
                                             </article>

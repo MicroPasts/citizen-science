@@ -69,13 +69,11 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                     <form onSubmit={handleSubmit} className="p-6 space-y-6">
                         <fieldset className="space-y-4">
                             <legend className="text-xs font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 pb-1.5 w-full">
-                                1. Administrator Account
-                            </legend>
+                                {t("ui.pages.setup.1_administrator_account", "1. Administrator Account")}</legend>
 
                             <div>
                                 <label htmlFor={`${idPrefix}-name`} className="block text-xs font-semibold mb-1">
-                                    Full Name
-                                </label>
+                                    {t("ui.pages.setup.full_name", "Full Name")}</label>
                                 <input
                                     id={`${idPrefix}-name`}
                                     type="text"
@@ -92,8 +90,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
                             <div>
                                 <label htmlFor={`${idPrefix}-email`} className="block text-xs font-semibold mb-1">
-                                    Email Address
-                                </label>
+                                    {t("ui.pages.auth.forgot_password.email_address", "Email Address")}</label>
                                 <input
                                     id={`${idPrefix}-email`}
                                     type="email"
@@ -111,8 +108,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                             <div className="grid sm:grid-cols-2 gap-4">
                                 <div>
                                     <label htmlFor={`${idPrefix}-password`} className="block text-xs font-semibold mb-1">
-                                        Password (min 8 chars)
-                                    </label>
+                                        {t("ui.pages.setup.password_min_8_chars", "Password (min 8 chars)")}</label>
                                     <PasswordInput
                                         id={`${idPrefix}-password`}
                                         required
@@ -129,8 +125,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
                                 <div>
                                     <label htmlFor={`${idPrefix}-password-confirm`} className="block text-xs font-semibold mb-1">
-                                        Confirm Password
-                                    </label>
+                                        {t("ui.pages.auth.register.confirm_password", "Confirm Password")}</label>
                                     <PasswordInput
                                         id={`${idPrefix}-password-confirm`}
                                         required
@@ -146,13 +141,11 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
                         <fieldset className="space-y-4">
                             <legend className="text-xs font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 pb-1.5 w-full">
-                                2. Site Configuration
-                            </legend>
+                                {t("ui.pages.setup.2_site_configuration", "2. Site Configuration")}</legend>
 
                             <div>
                                 <label htmlFor={`${idPrefix}-site-name`} className="block text-xs font-semibold mb-1">
-                                    Platform / Site Name
-                                </label>
+                                    {t("ui.pages.setup.platform_site_name", "Platform / Site Name")}</label>
                                 <input
                                     id={`${idPrefix}-site-name`}
                                     type="text"
@@ -169,8 +162,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                             <div className="grid sm:grid-cols-2 gap-4">
                                 <div>
                                     <label htmlFor={`${idPrefix}-theme`} className="block text-xs font-semibold mb-1">
-                                        Active Theme
-                                    </label>
+                                        {t("ui.pages.setup.active_theme", "Active Theme")}</label>
                                     <select
                                         id={`${idPrefix}-theme`}
                                         value={form.data.theme}
@@ -187,8 +179,7 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
 
                                 <div>
                                     <label htmlFor={`${idPrefix}-locale`} className="block text-xs font-semibold mb-1">
-                                        Default Language
-                                    </label>
+                                        {t("ui.pages.setup.default_language", "Default Language")}</label>
                                     <select
                                         id={`${idPrefix}-locale`}
                                         value={form.data.default_locale}
@@ -212,17 +203,16 @@ export default function Setup({ defaults, themes, locales }: SetupProps) {
                                     className="mt-0.5"
                                 />
                                 <span>
-                                    <strong className="block text-slate-800">Seed example demo projects</strong>
+                                    <strong className="block text-slate-800">{t("ui.pages.setup.seed_example_demo_projects", "Seed example demo projects")}</strong>
                                     <span className="text-slate-600">
-                                        Leave unchecked to start with a clean, empty system.
-                                    </span>
+                                        {t("ui.pages.setup.leave_unchecked_to_start_with_a_clean_empt", "Leave unchecked to start with a clean, empty system.")}</span>
                                 </span>
                             </label>
                         </fieldset>
 
                         <div className="pt-2 flex items-center justify-between gap-4 border-t border-slate-200">
                             <p className="text-[11px] text-slate-500">
-                                Or run <code className="px-1 py-0.5 bg-slate-100">php artisan citsci:install</code>
+                                {t("ui.pages.setup.or_run", "Or run")}<code className="px-1 py-0.5 bg-slate-100">{t("ui.pages.setup.php_artisan_citsci_install", "php artisan citsci:install")}</code>
                             </p>
                             <button
                                 type="submit"
