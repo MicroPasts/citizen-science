@@ -110,7 +110,7 @@ class GeminiTextService
                 ."Notes: {$shortDescription}\n"
                 .'Respond ONLY with JSON: {"instructions": "...", "tips": ["...", "...", "..."]}.';
 
-            $raw = $this->generateText($prompt, 300);
+            $raw = $this->generateText($prompt, 600);
             if ($raw === null) {
                 return null;
             }
@@ -163,17 +163,16 @@ class GeminiTextService
             return null;
         }
 
-        $primaryModel = (string) config('services.gemini.model', 'gemini-3.5-flash');
         $models = array_values(array_unique([
-            $primaryModel,
-            'gemini-3.5-flash',
-            'gemini-3.1-flash-lite',
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
             'gemini-flash-latest',
+            (string) config('services.gemini.model', 'gemini-2.5-flash'),
         ]));
 
         foreach ($models as $model) {
             try {
-                $response = Http::timeout(10)
+                $response = Http::timeout(5)
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
                         'contents' => [
                             ['parts' => [['text' => $prompt]]],
@@ -189,6 +188,12 @@ class GeminiTextService
                     if (is_string($text) && trim($text) !== '') {
                         return trim($text);
                     }
+                } else {
+                    Log::warning('GeminiTextService non-2xx response', [
+                        'model' => $model,
+                        'status' => $response->status(),
+                        'body' => mb_substr($response->body(), 0, 500),
+                    ]);
                 }
             } catch (Throwable $e) {
                 Log::warning('GeminiTextService request failed', [

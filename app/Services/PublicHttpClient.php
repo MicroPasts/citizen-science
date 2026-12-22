@@ -47,7 +47,7 @@ class PublicHttpClient
 
             $address = $addresses[0];
             $resolvedAddress = str_contains($address, ':') ? "[{$address}]" : $address;
-            $curlOptions = [CURLOPT_PROXY => ''];
+            $curlOptions = [];
             if (! filter_var($parts['host'], FILTER_VALIDATE_IP)) {
                 $curlOptions[CURLOPT_RESOLVE] = ["{$parts['host']}:{$parts['port']}:{$resolvedAddress}"];
             }
