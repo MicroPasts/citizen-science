@@ -96,6 +96,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/settings/security', [TwoFactorController::class, 'showSettings'])->name('settings.security');
+    Route::post('/settings/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1')->name('settings.password.update');
     Route::post('/settings/api-tokens', [ApiTokenController::class, 'store'])->middleware('throttle:10,1')->name('settings.api-tokens.store');
     Route::delete('/settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('settings.api-tokens.destroy');
     Route::post('/settings/avatar', [TwoFactorController::class, 'updateAvatar'])->name('settings.avatar.update');

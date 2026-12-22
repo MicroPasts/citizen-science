@@ -6,6 +6,7 @@ import ProjectSurveyModal from '../../Components/ProjectSurveyModal';
 import PresenterRenderer, { PresenterConfig } from '../../Presenters/PresenterRenderer';
 import ProjectHelpTour, { CustomHelpStep } from '../../Presenters/ProjectHelpTour';
 import TaskSearch from '../../Components/Projects/TaskSearch';
+import ExportDrawer from '../../Components/Projects/ExportDrawer';
 import { CitSciTask } from '../../sdk/citsci';
 import { SelectedTaskContext } from '../../sdk/useTaskPresenter';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -211,6 +212,10 @@ export default function Contribute({ project, projectCompleted, completedSamples
                                 >
                                     {t("ui.pages.projects.contribute.manage_and_import", "Manage & Import")}</Link>
                             )}
+                            <ExportDrawer
+                                projectShortName={project.short_name}
+                                projectName={project.name}
+                            />
                             <Link
                                 href={`/projects/${project.short_name}/share-card`}
                                 className="px-4 py-2 text-xs uppercase tracking-wider font-semibold bg-white text-[#192036] border border-slate-300 hover:border-[#2c1f6d] hover:text-[#2c1f6d] transition"

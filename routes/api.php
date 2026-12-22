@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AiAssistantController;
 use App\Http\Controllers\Api\DataOutController;
 use App\Http\Controllers\Api\ExternalLookupController;
 use App\Http\Controllers\Api\OpenBadgesController;
@@ -49,6 +50,7 @@ Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
     Route::get('/openbadges/assertions/{uuid}.json', [OpenBadgesController::class, 'assertion']);
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/ai/draft-project-copy', [AiAssistantController::class, 'draftProjectCopy'])->middleware('throttle:10,1');
         Route::get('/projects/{project:short_name}/webhook-deliveries', [WebhookDeliveryController::class, 'index']);
         Route::post('/projects/{project:short_name}/webhook-deliveries/{delivery}/replay', [WebhookDeliveryController::class, 'replay']);
         Route::post('/projects/{project:short_name}/import/csv', [TaskImportController::class, 'importCsv']);

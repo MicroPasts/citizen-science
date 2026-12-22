@@ -64,6 +64,11 @@ export default function Security({
     const { t } = useTranslation();
     const confirmForm = useForm({ code: '' });
     const avatarForm = useForm<{ avatar: File | null }>({ avatar: null });
+    const passwordForm = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
     const [tokens, setTokens] = useState(apiTokens);
     const [tokenName, setTokenName] = useState('');
     const [newToken, setNewToken] = useState<string | null>(null);
@@ -218,6 +223,85 @@ export default function Security({
                             ))}
                         </div>
                     </div>
+                </div>
+
+                {/* Change Password Card */}
+                <div className="p-6 bg-white border border-slate-200 shadow-xs space-y-5">
+                    <div className="border-b border-slate-100 pb-4">
+                        <h2 className="text-lg font-bold text-[#192036]">
+                            {t('ui.pages.settings.security.change_password', 'Change Password')}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            {t('ui.pages.settings.security.change_password_desc', 'Update your account password using your current password.')}
+                        </p>
+                    </div>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            passwordForm.post('/settings/password', {
+                                preserveScroll: true,
+                                onSuccess: () => passwordForm.reset(),
+                            });
+                        }}
+                        className="space-y-4 max-w-md"
+                    >
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                {t('ui.pages.settings.security.current_password', 'Current Password')}
+                            </label>
+                            <input
+                                type="password"
+                                value={passwordForm.data.current_password}
+                                onChange={(e) => passwordForm.setData('current_password', e.target.value)}
+                                required
+                                autoComplete="current-password"
+                                className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                            {passwordForm.errors.current_password && (
+                                <p className="text-xs text-red-600 mt-1">{passwordForm.errors.current_password}</p>
+                            )}
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                {t('ui.pages.settings.security.new_password', 'New Password')}
+                            </label>
+                            <input
+                                type="password"
+                                value={passwordForm.data.password}
+                                onChange={(e) => passwordForm.setData('password', e.target.value)}
+                                required
+                                minLength={8}
+                                autoComplete="new-password"
+                                className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                            {passwordForm.errors.password && (
+                                <p className="text-xs text-red-600 mt-1">{passwordForm.errors.password}</p>
+                            )}
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                {t('ui.pages.settings.security.confirm_password', 'Confirm New Password')}
+                            </label>
+                            <input
+                                type="password"
+                                value={passwordForm.data.password_confirmation}
+                                onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)}
+                                required
+                                minLength={8}
+                                autoComplete="new-password"
+                                className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            disabled={passwordForm.processing}
+                            className="px-4 py-2 text-sm font-semibold text-white bg-[#192036] hover:bg-slate-800 disabled:opacity-50"
+                        >
+                            {passwordForm.processing
+                                ? t('ui.pages.settings.security.updating_password', 'Updating...')
+                                : t('ui.pages.settings.security.update_password', 'Update Password')}
+                        </button>
+                    </form>
                 </div>
 
                 {/* Two-Factor Authentication Card */}

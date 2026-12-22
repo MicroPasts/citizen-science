@@ -39,6 +39,44 @@ export default function CreateProject({
     const defaultTemplate = availableTemplates[0]?.slug ?? 'iiif_annotator';
     const [previewSlug, setPreviewSlug] = useState<string | null>(null);
 
+    const [aiDrafting, setAiDrafting] = useState(false);
+    const [aiError, setAiError] = useState<string | null>(null);
+
+    const handleAiDraft = async () => {
+        if (!data.name.trim()) {
+            setAiError('Enter a project name first.');
+            return;
+        }
+        setAiDrafting(true);
+        setAiError(null);
+        try {
+            const res = await fetch('/api/v1/ai/draft-project-copy', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: data.name,
+                    description: data.description || data.name,
+                    template: data.presenter_config.template,
+                }),
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                setAiError(json.message ?? 'Unable to generate draft.');
+                return;
+            }
+            const tips = Array.isArray(json.tips) && json.tips.length > 0
+                ? '\n\nTips:\n' + json.tips.map((tip: string) => `- ${tip}`).join('\n')
+                : '';
+            setData('description', `${json.instructions}${tips}`);
+        } catch {
+            setAiError('Network error while drafting.');
+        } finally {
+            setAiDrafting(false);
+        }
+    };
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         short_name: '',
@@ -128,7 +166,18 @@ export default function CreateProject({
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-semibold mb-1.5">{t("badge.admin.description", "Description")}</label>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <label className="block text-sm font-semibold">{t("badge.admin.description", "Description")}</label>
+                                    <button
+                                        type="button"
+                                        onClick={handleAiDraft}
+                                        disabled={aiDrafting}
+                                        className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 disabled:opacity-50 transition"
+                                    >
+                                        {aiDrafting ? 'Drafting...' : 'Draft with AI'}
+                                    </button>
+                                </div>
+                                {aiError && <p className="text-xs text-red-600 mb-1.5">{aiError}</p>}
                                 <textarea
                                     rows={3}
                                     value={data.description}

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ContributorReliability;
 use App\Models\TaskRun;
 use App\Services\Calibration\CalibrationScorerFactory;
+use App\Services\GeminiTextService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,7 +29,7 @@ class ScoreCalibrationRun implements ShouldBeUnique, ShouldQueue
         return "score-calibration-run:{$this->taskRunId}";
     }
 
-    public function handle(CalibrationScorerFactory $scorers): void
+    public function handle(CalibrationScorerFactory $scorers, GeminiTextService $gemini): void
     {
         $run = TaskRun::with(['task.taskCalibration'])->find($this->taskRunId);
         $calibration = $run?->task?->taskCalibration;
@@ -41,10 +42,23 @@ class ScoreCalibrationRun implements ShouldBeUnique, ShouldQueue
             ->score($run->info, $calibration->gold_payload ?? [], $calibration->scorer_config ?? []);
         $score = max(0.0, min(1.0, (float) $result['score']));
 
-        DB::transaction(function () use ($run, $score, $result) {
+        $details = is_array($result['details']) ? $result['details'] : [];
+        if ($score < 0.7) {
+            $hint = $gemini->calibrationHint(
+                $run->task_id,
+                is_array($run->task?->info) ? $run->task->info : [],
+                is_array($calibration->gold_payload) ? $calibration->gold_payload : [],
+                $run->info
+            );
+            if ($hint !== null) {
+                $details['ai_hint'] = $hint;
+            }
+        }
+
+        DB::transaction(function () use ($run, $score, $details) {
             $run->update([
                 'calibration_score' => $score,
-                'calibration_details' => $result['details'],
+                'calibration_details' => $details,
             ]);
 
             if (! $run->user_id) {

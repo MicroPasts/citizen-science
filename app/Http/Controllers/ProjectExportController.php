@@ -11,7 +11,7 @@ class ProjectExportController extends Controller
 {
     public function tasks(Request $request, Project $project, string $format): StreamedResponse
     {
-        abort_unless($project->owner_id === $request->user()->id, 403);
+        $this->authorizeExport($request, $project);
         abort_unless(in_array($format, ['csv', 'json'], true), 404);
 
         $filename = "{$project->short_name}-tasks.{$format}";
@@ -58,7 +58,7 @@ class ProjectExportController extends Controller
 
     public function taskRuns(Request $request, Project $project, string $format): StreamedResponse
     {
-        abort_unless($project->owner_id === $request->user()->id, 403);
+        $this->authorizeExport($request, $project);
         abort_unless(in_array($format, ['csv', 'json'], true), 404);
 
         $filename = "{$project->short_name}-task-runs.{$format}";
@@ -101,7 +101,7 @@ class ProjectExportController extends Controller
 
     public function results(Request $request, Project $project, string $format): StreamedResponse
     {
-        abort_unless($project->owner_id === $request->user()->id, 403);
+        $this->authorizeExport($request, $project);
         abort_unless(in_array($format, ['csv', 'json'], true), 404);
 
         $filename = "{$project->short_name}-results.{$format}";
@@ -142,5 +142,14 @@ class ProjectExportController extends Controller
                     }
                 });
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function authorizeExport(Request $request, Project $project): void
+    {
+        $user = $request->user();
+        abort_unless(
+            $user !== null && ($project->published || $project->owner_id === $user->id || $user->isAdmin()),
+            403
+        );
     }
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ExportDrawer from '../../Components/Projects/ExportDrawer';
 import { Link } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { getEcho } from '../../lib/echo';
@@ -112,6 +113,11 @@ export default function ProjectDashboard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                        <ExportDrawer
+                            projectShortName={project.short_name}
+                            projectName={project.name}
+                            buttonClassName="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
+                        />
                         <Link
                             href={`/projects/${project.short_name}/share-card`}
                             className="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white shadow-2xs hover:shadow-sm transition"
@@ -203,6 +209,31 @@ export default function ProjectDashboard({
                             </table>
                         </div>
                     )}
+                </section>
+
+                {/* Export Project Data (Registered Users) */}
+                <section className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] shadow-sm space-y-4">
+                    <h2 className="text-lg font-bold">
+                        {t("ui.pages.projects.project_dashboard.export_data", "Export Project Data")}
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                        {[
+                            { label: "Tasks (JSON)", href: `/projects/${project.short_name}/export/tasks/json` },
+                            { label: "Tasks (CSV)", href: `/projects/${project.short_name}/export/tasks/csv` },
+                            { label: "Task Runs (JSON)", href: `/projects/${project.short_name}/export/task-runs/json` },
+                            { label: "Task Runs (CSV)", href: `/projects/${project.short_name}/export/task-runs/csv` },
+                            { label: "Results (JSON)", href: `/projects/${project.short_name}/export/results/json` },
+                            { label: "Results (CSV)", href: `/projects/${project.short_name}/export/results/csv` },
+                        ].map((item) => (
+                            <a
+                                key={item.href}
+                                href={item.href}
+                                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+                            >
+                                {item.label}
+                            </a>
+                        ))}
+                    </div>
                 </section>
             </div>
         </AppLayout>

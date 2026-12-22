@@ -166,4 +166,21 @@ class AuthController extends Controller
 
         return redirect()->route('login')->with('success', 'Your password has been reset. You can now sign in.');
     }
+
+    public function changePassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $user->forceFill([
+            'password' => Hash::make($validated['password']),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        return back()->with('success', 'Your password has been updated.');
+    }
 }
