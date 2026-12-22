@@ -82,24 +82,32 @@ class GeminiTextService
     }
 
     /**
-     * #5: One-time project setup copy helper (volunteer instructions + help tips).
+     * #5: One-time project setup copy helper (volunteer instructions + help tips), grounded in template & fields.
      *
+     * @param  array<int, array<string, mixed>>  $fields
      * @return array{instructions: string, tips: array<int, string>}|null
      */
-    public function draftProjectCopy(string $projectName, string $shortDescription, string $template): ?array
+    public function draftProjectCopy(string $projectName, string $shortDescription, string $template, array $fields = []): ?array
     {
         if (! $this->isConfigured()) {
             return null;
         }
 
-        $cacheKey = 'gemini:copy:'.sha1($projectName.'|'.$shortDescription.'|'.$template);
+        $fieldSummary = array_map(
+            fn (array $f) => ($f['label'] ?? $f['name'] ?? 'field').' ('.($f['type'] ?? 'text').')',
+            $fields
+        );
+        $cacheKey = 'gemini:copy:'.sha1($projectName.'|'.$shortDescription.'|'.$template.'|'.json_encode($fieldSummary));
 
         /** @var array{instructions: string, tips: array<int, string>}|null $result */
-        $result = Cache::remember($cacheKey, now()->addDays(7), function () use ($projectName, $shortDescription, $template): ?array {
+        $result = Cache::remember($cacheKey, now()->addDays(7), function () use ($projectName, $shortDescription, $template, $fieldSummary): ?array {
+            $fieldsLine = $fieldSummary !== [] ? 'Fields: '.implode(', ', $fieldSummary)."\n" : '';
             $prompt = "Draft concise volunteer instructions and 3 short tips for a citizen-science project.\n"
+                ."Only reference the provided project details and fields; do not invent facts.\n"
                 ."Project: {$projectName}\n"
                 ."Template: {$template}\n"
-                ."Description: {$shortDescription}\n"
+                .$fieldsLine
+                ."Notes: {$shortDescription}\n"
                 .'Respond ONLY with JSON: {"instructions": "...", "tips": ["...", "...", "..."]}.';
 
             $raw = $this->generateText($prompt, 300);
@@ -125,6 +133,27 @@ class GeminiTextService
         });
 
         return $result;
+    }
+
+    /**
+     * Summarize where contributors disagreed on a conflicted task for QA reviewers.
+     *
+     * @param  array<int, array<string, mixed>>  $runs
+     */
+    public function summarizeQaConflict(int $taskId, array $runs): ?string
+    {
+        if (! $this->isConfigured() || $runs === []) {
+            return null;
+        }
+
+        $cacheKey = 'gemini:qa_conflict:'.$taskId.':'.md5((string) json_encode($runs));
+
+        return Cache::remember($cacheKey, now()->addDays(7), function () use ($runs): ?string {
+            $prompt = "Summarize in 1-2 concise sentences where these citizen-science submissions disagree. Be specific about the differing values.\n"
+                .'Submissions: '.json_encode($runs);
+
+            return $this->generateText($prompt, 120);
+        });
     }
 
     private function generateText(string $prompt, int $maxOutputTokens = 200): ?string

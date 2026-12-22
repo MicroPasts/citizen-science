@@ -51,6 +51,7 @@ Route::prefix('v1')->middleware(ThrottleApiV1::class)->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/ai/draft-project-copy', [AiAssistantController::class, 'draftProjectCopy'])->middleware('throttle:10,1');
+        Route::post('/ai/summarize-qa-conflict', [AiAssistantController::class, 'summarizeQaConflict'])->middleware('throttle:20,1');
         Route::get('/projects/{project:short_name}/webhook-deliveries', [WebhookDeliveryController::class, 'index']);
         Route::post('/projects/{project:short_name}/webhook-deliveries/{delivery}/replay', [WebhookDeliveryController::class, 'replay']);
         Route::post('/projects/{project:short_name}/import/csv', [TaskImportController::class, 'importCsv']);

@@ -60,6 +60,7 @@ export default function CreateProject({
                     name: data.name,
                     description: data.description || data.name,
                     template: data.presenter_config.template,
+                    fields: (data.presenter_config as Record<string, unknown>).fields ?? [],
                 }),
             });
             const json = await res.json();

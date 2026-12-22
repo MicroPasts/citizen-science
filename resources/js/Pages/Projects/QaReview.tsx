@@ -56,6 +56,33 @@ export default function QaReview({
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [pendingRemoval]);
 
+    const [aiSummaries, setAiSummaries] = useState<Record<number, string>>({});
+    const [aiLoadingId, setAiLoadingId] = useState<number | null>(null);
+
+    const summarizeConflict = async (task: QaTask) => {
+        setAiLoadingId(task.id);
+        try {
+            const res = await fetch('/api/v1/ai/summarize-qa-conflict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    task_id: task.id,
+                    runs: task.task_runs.map((r) => r.info),
+                }),
+            });
+            const json = await res.json();
+            if (res.ok && typeof json.summary === 'string') {
+                setAiSummaries((prev) => ({ ...prev, [task.id]: json.summary }));
+            } else {
+                setAiSummaries((prev) => ({ ...prev, [task.id]: json.message ?? 'Unable to summarize conflict.' }));
+            }
+        } catch {
+            setAiSummaries((prev) => ({ ...prev, [task.id]: 'Network error while summarizing.' }));
+        } finally {
+            setAiLoadingId(null);
+        }
+    };
+
     const getDraft = (task: QaTask) => {
         if (drafts[task.id] !== undefined) return drafts[task.id];
         const existing = task.results?.[0]?.info?.consensus ?? task.task_runs?.[0]?.info ?? {};
@@ -160,7 +187,22 @@ export default function QaReview({
                                                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
                                                     {t("ui.pages.projects.qa_review.stale_baseline", "Stale baseline")}</span>
                                             )}
+                                            {task.task_runs.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => summarizeConflict(task)}
+                                                    disabled={aiLoadingId === task.id}
+                                                    className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 disabled:opacity-50"
+                                                >
+                                                    {aiLoadingId === task.id ? 'Summarizing...' : 'Summarize Conflict (AI)'}
+                                                </button>
+                                            )}
                                         </div>
+                                        {aiSummaries[task.id] && (
+                                            <p className="mt-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
+                                                {aiSummaries[task.id]}
+                                            </p>
+                                        )}
                                         {typeof task.info?.title === 'string' && (
                                             <span className="text-xs font-semibold text-slate-700 truncate max-w-md">
                                                 {task.info.title}
